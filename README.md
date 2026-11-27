@@ -43,6 +43,8 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 - Inside a Task, use `###` for sub-headings.
 - Never rename a published question `id`: saved progress is keyed by it.
 - Keep AttackFlow labels at 24 characters or fewer.
+- Put `client:visible` as the first prop on `<AttackFlow>`.
+- Link to another room only with `<RoomLink slug="xss">Cross-Site Scripting</RoomLink>` (import it from `../../components/RoomLink.astro`). It fails the build if the room doesn't exist, so mention rooms that aren't published yet as plain text ("a later room").
 
 ## Deploying under a sub-path
 

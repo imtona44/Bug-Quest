@@ -1,0 +1,12 @@
+---
+import { getEntry } from 'astro:content';
+import { url } from '../lib/site';
+
+interface Props {
+  slug: string;
+}
+const { slug } = Astro.props;
+const room = await getEntry('rooms', slug);
+if (!room) throw new Error(`RoomLink: unknown room "${slug}"`);
+---
+<a href={url(`/rooms/${slug}/`)}><slot /></a>
