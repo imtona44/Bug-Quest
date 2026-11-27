@@ -130,8 +130,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 
 **How developers fix it**
 
-- Only accept paths on your own site, like `/orders` — never full addresses. Careful: `//evil.example` starts with `/` too, but browsers treat it as a different site. Compare against an allow-list instead of checking the first character.
-- Or keep a list of allowed destinations and refuse everything else.
+- Only send people to destinations on an allow-list you keep, and refuse everything else. Don't just check that the value starts with `/`: `//evil.example` and `/\evil.example` both start with `/`, but browsers can treat them as a different site.
 - Show a "you are leaving this site" page before going anywhere external.
 
 **How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens in a later room.

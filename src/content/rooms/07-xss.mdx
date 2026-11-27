@@ -131,7 +131,7 @@ The first `'` closes the text, `alert('XSS');` runs as its own command, and the 
 
 ### Shopify currency settings: the payload that waited (2015, $1,000)
 
-Store owners could choose how prices look, like `${{amount}}`. A hacker added `"><img src=x onerror=alert(document.domain)>` to that setting. The `"` closes the attribute the value sat in and the `>` closes the tag, so the `<img>` that follows is a brand-new tag. Nothing happened on the settings page — it was encoded there.
+Store owners could choose how prices look, like `${{amount}}`. A hacker added `"><img src=x onerror=alert(document.domain)>` to that setting. `">` is a common opener: if the value lands inside an HTML attribute, the `"` closes that attribute and the `>` closes the tag, so the `<img>` that follows becomes a brand-new tag. Nothing happened on the settings page — it was encoded there.
 
 But the same value also appeared, *not encoded*, on the store's social-media sales channel page. When another admin of the store opened that page, the fake image failed to load, its `onerror` handler fired, and the script ran. **Lesson:** a payload you submit in one place may fire somewhere else. Visit every page where your input shows up.
 

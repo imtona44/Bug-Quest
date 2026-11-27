@@ -22,9 +22,16 @@ describe('room content', () => {
     it('uses unique question ids', () => expect(new Set(ids).size).toBe(ids.length));
     it('declares the right question count in frontmatter', () => expect(declared).toBe(tags.length));
     it('hydrates every <Question> and <AttackFlow> with client:visible', () => {
-      const islands = src.match(/<(?:Question|AttackFlow)\b[\s\S]*?\/>/g) ?? [];
+      // id/room/client:visible come first on Question and client:visible first on AttackFlow,
+      // so the directive always appears before any '>' inside a prop value.
+      const islands = src.match(/<(?:Question|AttackFlow)\b/g) ?? [];
+      const hydratedTags = src.match(/<(?:Question|AttackFlow)\b[^>]*?\bclient:visible\b/gs) ?? [];
       expect(islands.length).toBeGreaterThan(0);
-      for (const tag of islands) expect(tag).toContain('client:visible');
+      expect(hydratedTags.length).toBe(islands.length);
+    });
+    it('numbers the tasks 1 to 5', () => {
+      const numbers = [...src.matchAll(/<Task\b[^>]*?\bn=\{(\d+)\}/gs)].map((m) => Number(m[1]));
+      expect(numbers).toEqual([1, 2, 3, 4, 5]);
     });
     it('keeps the five tasks in order', () => {
       const titles = [...src.matchAll(/<Task\b[^>]*?\btitle="([^"]+)"/gs)].map((m) => m[1]);

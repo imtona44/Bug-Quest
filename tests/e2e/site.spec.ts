@@ -1,9 +1,11 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 
-const roomPaths = readdirSync('src/content/rooms')
-  .filter((f) => f.endsWith('.mdx'))
-  .map((f) => `/rooms/${f.replace(/\.mdx$/, '').replace(/^\d+-/, '')}/`);
+const roomsDir = fileURLToPath(new URL('../../src/content/rooms/', import.meta.url));
+const roomFiles = readdirSync(roomsDir).filter((f) => f.endsWith('.mdx'));
+const roomPaths = roomFiles.map((f) => `/rooms/${f.replace(/\.mdx$/, '').replace(/^\d+-/, '')}/`);
+const roomTitles = roomFiles.map((f) => /^title:\s*(.+)$/m.exec(readFileSync(roomsDir + f, 'utf8'))![1].trim());
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
@@ -11,10 +13,11 @@ async function hydrated(page: Page, inner: string) {
   await expect(island).not.toHaveAttribute('ssr');
 }
 
-test('home lists both pilot rooms', async ({ page }) => {
+test('home lists every room', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Open Redirect/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Cross-Site Scripting/ })).toBeVisible();
+  for (const title of roomTitles) {
+    await expect(page.locator('a.room-card', { hasText: title })).toBeVisible();
+  }
 });
 
 test('XSS room: step through the attack, answer, and keep progress after reload', async ({ page }) => {
@@ -35,11 +38,13 @@ test('XSS room: step through the attack, answer, and keep progress after reload'
   await page.locator(form).getByRole('textbox').fill('Stored');
   await page.locator(form).getByRole('button', { name: 'Submit' }).click();
   await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
+  await expect(page.locator(form).getByText('Correct ✓')).toBeFocused();
   await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
 
   await page.reload();
   await hydrated(page, form);
   await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
+  await expect(page.locator(form).getByText('Correct ✓')).not.toBeFocused();
   await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
 });
 
@@ -67,6 +72,7 @@ test('Reveal answer leaves the question unsolved', async ({ page }) => {
   await expect(page.locator(form).getByText('Answer:')).toBeVisible();
   await expect(page.locator(form).getByText('Location', { exact: true })).toBeVisible();
   await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
+  expect(await page.evaluate(() => localStorage.getItem('bhr-progress-v1'))).toBeNull();
 });
 
 test('theme choice survives a reload', async ({ page }) => {
