@@ -102,7 +102,7 @@ A site sends a "your profile changed" email, and builds the email template by gl
 
 When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. The map said some Uber sites used Flask with **Jinja2**, a Python template engine, even though the site Orange Tsai was testing was built with different software.
 
-Orange Tsai set his name on `riders.uber.com` to `{{ '7'*7 }}`. The profile page showed it as plain text, but the "your profile changed" email greeted him as `7777777`. Python repeats a piece of text when you multiply it, so this showed a Python template engine was running his name. He then sent small Jinja2 instructions that listed some of the Python code available inside the template.
+Orange Tsai set his name on `riders.uber.com` to `{{ '7'*7 }}`. The profile page showed it as plain text, but the "your profile changed" email greeted him as `7777777`. Python repeats a piece of text when you multiply it, so this showed a Python template engine was running his name. The emails came from a separate Jinja2 service, just as the treasure map hinted. He then sent small Jinja2 instructions that listed some of the Python code available inside the template.
 
 He noted that a length limit on the name field stopped him going further, and reported it. Uber paid $10,000.
 
