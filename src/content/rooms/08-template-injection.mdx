@@ -24,7 +24,7 @@ Think of a mail merge: one letter with blanks, sent to thousands of people. *"De
 
 Websites do the same with a **template engine**: a page or email with blanks that get filled in. The engine treats anything inside its special brackets as an instruction. That's fine when the template is written by the developers. But if a site builds the template itself by gluing in text a visitor typed, the visitor's text can contain instructions too.
 
-Type your name as `{{7*7}}`. If the page or email then says 49, the engine just did maths you asked for. That's **template injection**. On the server (**SSTI**) it can go much further: reading files or running commands on the machine, which a later room covers. In the browser (**CSTI**), with engines like AngularJS, it usually leads to <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
+Type your name as `{{7*7}}`, a simple expression. If the page or email then says 49, the engine just did maths you asked for. That's **template injection**. On the server (**SSTI**) it can go much further: reading files or running commands on the machine, which a later room covers. In the browser (**CSTI**), with engines like AngularJS, it usually leads to <RoomLink slug="xss">Cross-Site Scripting</RoomLink> (XSS).
 
 Each engine has its own brackets:
 
@@ -63,7 +63,7 @@ A site sends a "your profile changed" email, and builds the email template by gl
       from: 'attacker',
       to: 'site',
       label: 'Name: {{7*7}}',
-      caption: 'The attacker changes their profile name to {{7*7}}, a harmless sum.',
+      caption: "The attacker changes their profile name to {{7*7}}, a harmless sum. (The real request would be URL-encoded; it's shown readable here.)",
       detail: 'POST /profile HTTP/1.1\nHost: app.example\n\nname={{7*7}}',
     },
     {
@@ -102,17 +102,17 @@ A site sends a "your profile changed" email, and builds the email template by gl
 
 When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. The map said some Uber sites used Flask with **Jinja2**, a Python template engine, even though the site Orange Tsai was testing was built with different software.
 
-Orange Tsai set his name on `riders.uber.com` to `{{1+1}}`. The profile page showed the name as plain text, but the "your profile changed" email greeted him as 2. He then tried a tiny Jinja2 loop, along the lines of `{% for c in [1,2,3] %}{{c,c,c}}{% endfor %}`, and the email showed the loop's output. His text was running inside Uber's email template: the emails were produced by a Jinja2 service behind the scenes, which is exactly what the treasure map had hinted at.
+Orange Tsai set his name on `riders.uber.com` to `{{ '7'*7 }}`. The profile page showed it as plain text, but the "your profile changed" email greeted him as `7777777`. Python repeats a piece of text when you multiply it, so this showed a Python template engine was running his name. He then sent small Jinja2 instructions that listed some of the Python code available inside the template.
 
-He stopped there and reported it, without trying to take over the server, and Uber paid $10,000.
+He noted that a length limit on the name field stopped him going further, and reported it. Uber paid $10,000.
 
-**Lessons:** check *everywhere* your input goes, including emails sent later. Learn what software a site uses. And stop once you've proved the bug.
+**Lessons:** check *everywhere* your input goes, including emails sent later. Learn what software a site uses. And once you've shown the bug is real, report it rather than pushing further.
 
 ### Unikrn: an error message that named the engine (2016, $400)
 
-While testing Unikrn, an eSports betting site, Peter Yaworski (the author of the book this course follows) set his profile name to `{{7*7}}` and used the "invite a friend" feature to invite himself. The invitation email arrived with an error message from **Smarty**, a PHP template engine. His input had reached a template.
+While testing Unikrn, an eSports betting site, Peter Yaworski (the author of the book this course follows) set his profile name to `{7*7}` and used the "invite a friend" feature to invite himself. The invitation email arrived with a template error from **Smarty**, a PHP template engine. His input had reached a template.
 
-Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read part of a system file, 100 characters at a time, as proof. Reading files goes further than most programs allow without asking first, so check the rules before you try anything like it. Unikrn fixed it within the hour.
+Next he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read the first 100 characters of a system file as proof. Reading files goes further than most programs allow without asking first, so check the rules before you try anything like it. Unikrn fixed it within the hour.
 
 **Lessons:** error messages are clues. When you find the engine's name, read its documentation for what its brackets can do.
 
@@ -143,7 +143,7 @@ Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the 
   room="template-injection"
   client:visible
   prompt={"You enter {{7*7}} and the page shows a number instead. Which number?"}
-  answer={['49']}
+  answer={['49', 'forty-nine', 'forty nine']}
   hint="Seven times seven."
 />
 
@@ -170,7 +170,7 @@ Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the 
   room="template-injection"
   client:visible
   prompt="Which template engine did the Unikrn error message reveal?"
-  answer={['Smarty']}
+  answer={['Smarty', 'smarty engine', 'the smarty engine', 'smarty template engine']}
   hint="It's a PHP engine that uses single braces."
 />
 
