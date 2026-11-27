@@ -7,6 +7,8 @@ with the author or publisher. [Get the book](https://nostarch.com/bughunting/).
 
 ## Run it
 
+Needs Node >= 22.23.4.
+
 ```sh
 npm install
 npm run dev        # http://localhost:4321
@@ -17,17 +19,19 @@ npm run dev        # http://localhost:4321
 ```sh
 npm run check      # types + content schema
 npm test           # unit tests
-npm run build && npx playwright install chromium && npm run test:e2e
+npx playwright install chromium && npm run test:e2e   # builds and serves the site itself
 ```
 
 ## Add a room
 
 1. Copy `src/content/rooms/07-xss.mdx` to `src/content/rooms/NN-your-slug.mdx`
-   (`NN` = book chapter; the URL becomes `/rooms/your-slug/`).
-2. Fill in the frontmatter. `questions` must equal the number of `<Question>` boxes.
+   (`NN` = book chapter; the URL becomes `/rooms/your-slug/`). For a room that spans
+   several chapters, use a single number prefix (e.g. `19-reports.mdx`) and put `"19–20"` in `chapter`.
+2. Update every frontmatter field: `title`, `order` (unique), `chapter`, `track`, `difficulty`,
+   `minutes`, `summary`, `sources`, `questions` (must equal the number of `<Question>` boxes).
 3. Keep the five tasks: The idea · Watch the attack · Real cases · Spot it / stop it · Check yourself.
 4. On every `<Question>`, put `id` and `room` first, then `client:visible`; `room` must equal your slug.
-5. Run `npm test` — the content test checks ids, counts and slugs.
+5. Run `npm test` — the content test checks ids, counts, slugs, task order and hydration.
 
 ### Writing rules
 
@@ -35,6 +39,10 @@ npm run build && npx playwright install chromium && npm run test:e2e
 - Write everything in your own words. Never copy text, figures or code listings from the book.
 - Link every real case to its public report in `sources`.
 - In MDX prose, put `<`, `>` and `{` inside inline code.
+- Task 1 must include a **Words to know** block.
+- Inside a Task, use `###` for sub-headings.
+- Never rename a published question `id`: saved progress is keyed by it.
+- Keep AttackFlow labels at 24 characters or fewer.
 
 ## Deploying under a sub-path
 
