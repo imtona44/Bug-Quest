@@ -78,7 +78,7 @@ Click **Next** to play the attack one step at a time. Each arrow is a message se
       from: 'victim',
       to: 'evil',
       label: 'GET /',
-      caption: 'Browsers always follow a redirect. The victim lands on evil.example and may not notice the address changed.',
+      caption: 'Browsers normally follow a redirect. The victim lands on evil.example and may not notice the address changed.',
       detail: 'GET / HTTP/1.1\nHost: evil.example',
     },
     {
@@ -130,11 +130,11 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 
 **How developers fix it**
 
-- Only accept paths on your own site, like `/orders` — never full addresses.
+- Only accept paths on your own site, like `/orders` — never full addresses. Careful: `//evil.example` starts with `/` too, but browsers treat it as a different site. Compare against an allow-list instead of checking the first character.
 - Or keep a list of allowed destinations and refuse everything else.
 - Show a "you are leaving this site" page before going anywhere external.
 
-**How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens in the OAuth room later on.
+**How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens in a later room.
 
 </Task>
 

@@ -29,6 +29,8 @@ const track = TRACKS.find((t) => t.id === d.track)!;
 
   <slot />
 
+  <p class="room-ethics">Only test websites that invite you to, such as bug bounty programs, and keep proofs harmless.</p>
+
   <section class="room-sources">
     <h2>Sources</h2>
     <ul>
@@ -52,6 +54,7 @@ const track = TRACKS.find((t) => t.id === d.track)!;
   .room-head h1 { margin: 0.4rem 0 0.3rem; font-size: clamp(1.8rem, 5vw, 2.4rem); }
   .room-summary { color: var(--muted); margin: 0; }
   .room-meta { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .room-ethics { margin-top: 2rem; padding: 0.8rem 1rem; border-left: 4px solid var(--warn); background: var(--panel); border-radius: var(--radius); }
   .room-sources { margin-top: 2.5rem; color: var(--muted); font-size: 0.95rem; }
   .room-sources h2 { color: var(--text); font-size: 1.2rem; }
   .room-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
