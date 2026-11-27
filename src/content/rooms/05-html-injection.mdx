@@ -100,11 +100,11 @@ Because it only works if someone is fooled into typing their password, Coinbase 
 
 ### Within Security: an error message you could rewrite (2016, $250)
 
-Within Security was a HackerOne security news site built with WordPress. When a login failed, its login page showed an error message taken straight from the address: `wp-login.php?error=access_denied`.
+Within Security was a HackerOne security news site built with WordPress. When something went wrong while signing in, its login page showed an error message taken straight from the address: `wp-login.php?error=access_denied`.
 
 A hacker replaced `access_denied` with a message of their own, along the lines of *"Your account has been hacked. Please call this number or email this address."* The site showed it above the login form, looking like an official warning. No HTML was needed, so this was content spoofing. It paid the program's minimum bounty.
 
-**Lesson:** look for address parameters whose text appears on the page.
+**Lesson:** look for parameters in the address (the `name=value` parts after `?`) whose text appears on the page.
 
 </Task>
 
@@ -114,7 +114,7 @@ A hacker replaced `access_denied` with a message of their own, along the lines o
 
 - Anywhere your words appear on a page: reviews, comments, profile fields, search results, error and status messages.
 - Try a harmless tag such as `<b>test</b>`. If "test" shows in bold, the site is including your HTML.
-- If tags are removed, try encoded versions: HTML entities (`&#60;b&#62;test`) and URL encoding (`%3Cb%3Etest`).
+- If tags are removed, try encoded versions: HTML entities (`&#60;b&#62;test&#60;/b&#62;`) and URL encoding (`%3Cb%3Etest`).
 - Text that comes straight from the address bar, like `?error=` or `?message=`, is a classic content-spoofing spot.
 - If HTML works, check whether scripts run too. That would be <RoomLink slug="xss">Cross-Site Scripting</RoomLink>, a far more serious bug.
 - Test safely: use obviously fake test text, and never build a form that really collects anyone's password.
@@ -134,7 +134,7 @@ A hacker replaced `access_denied` with a message of their own, along the lines o
   room="html-injection"
   client:visible
   prompt="A site lets you add your own HTML tags to its page, but no JavaScript runs. Is that HTML injection or XSS?"
-  answer={['HTML injection', 'html-injection', 'html']}
+  answer={['HTML injection', 'html-injection', 'html', 'htmli', 'html injection.']}
   hint="XSS needs code that runs."
 />
 
@@ -152,7 +152,7 @@ A hacker replaced `access_denied` with a message of their own, along the lines o
   room="html-injection"
   client:visible
   prompt={"Which HTML entity stands for the < character, as used in the Coinbase case?"}
-  answer={['&#60;', '&#060;', '&lt;']}
+  answer={['&#60;', '&#060;', '&#60', '&#x3c;', '&lt;']}
   hint="It's in the Words to know list."
 />
 
@@ -161,7 +161,7 @@ A hacker replaced `access_denied` with a message of their own, along the lines o
   room="html-injection"
   client:visible
   prompt="In the Within Security case, which address parameter's text appeared on the login page?"
-  answer={['error', 'the error parameter', 'error parameter']}
+  answer={['error', 'the error parameter', 'error parameter', 'error param', 'the error', '?error', 'error=', '?error=']}
   hint="Its normal value was access_denied."
 />
 
