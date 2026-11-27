@@ -1,0 +1,171 @@
+---
+title: Insecure Direct Object References (IDOR)
+order: 16
+chapter: "16"
+track: logic
+difficulty: easy
+minutes: 15
+summary: When changing a number in a request shows you someone else's data.
+sources:
+  - title: "Binary.com account access through the cashier PIN (HackerOne #98247)"
+    url: https://hackerone.com/reports/98247
+  - title: "Moneybird app creation for another business (HackerOne #135989)"
+    url: https://hackerone.com/reports/135989
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+
+<Task n={1} title="The idea">
+
+At a coat check you hand over your coat and get ticket 41. Later you hand back ticket 42 instead. A careless attendant fetches coat 42 and gives it to you, without asking whether it's yours.
+
+Websites hand out tickets too. Your invoice might live at `/invoice?id=1041`. If you change the number to `1042` and the site shows someone else's invoice, that's an **insecure direct object reference**, or **IDOR**.
+
+The number isn't the real problem. The problem is the missing question: *"is this person allowed to see this?"* The site checked that you're logged in, but never checked that the invoice belongs to you.
+
+**Words to know**
+
+- **Object** — anything a site stores: an invoice, a message, a file, an account.
+- **ID** — the label a site uses to find an object, often a number.
+- **Authentication** — checking *who you are* (logging in).
+- **Authorization** — checking *what you're allowed to do*. IDOR is a missing authorization check.
+- **UUID** — a long random ID, like `3f2b8c1e-…`, that's hard to guess.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+Alice has a normal account. She looks at her own invoice, then changes one number.
+
+<AttackFlow
+  client:visible
+  title="IDOR by changing an invoice number"
+  actors={[
+    { id: 'alice', label: 'Alice (attacker)', kind: 'attacker' },
+    { id: 'app', label: 'invoices.example', kind: 'server' },
+    { id: 'db', label: 'Database', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'alice',
+      to: 'app',
+      label: 'GET /invoice?id=1041',
+      caption: 'Alice opens her own invoice. The address shows its number.',
+      detail: 'GET /invoice?id=1041 HTTP/1.1\nHost: invoices.example\nCookie: session=alice…',
+    },
+    {
+      from: 'app',
+      to: 'alice',
+      label: "Alice's invoice",
+      caption: 'The site checks that she is logged in, finds invoice 1041 and shows it. All fine so far.',
+    },
+    {
+      from: 'alice',
+      to: 'app',
+      label: 'GET /invoice?id=1042',
+      caption: 'She changes the number by one and sends the request again.',
+      detail: 'GET /invoice?id=1042 HTTP/1.1\nHost: invoices.example\nCookie: session=alice…',
+    },
+    {
+      from: 'app',
+      to: 'db',
+      label: 'Find invoice 1042',
+      caption: 'The site looks up invoice 1042. It knows Alice is logged in, but never asks whether this invoice is hers.',
+    },
+    {
+      from: 'db',
+      to: 'app',
+      label: "Bob's invoice",
+      caption: 'The database returns the invoice. It belongs to Bob.',
+    },
+    {
+      from: 'app',
+      to: 'alice',
+      label: "Bob's invoice!",
+      caption: "Alice now sees Bob's name, address and bill. A tiny script could walk through every number the same way.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Binary.com: a PIN that opened other people's accounts (2015, $300)
+
+Binary.com is a trading site. Its cashier page quietly loaded a second page inside it (a frame) and passed along a value called `pin` in that page's address. The `pin` turned out to be just an account number that went up by one for each new account.
+
+Mahmoud Gamal tested with two accounts of his own. He noted account A's `pin`, logged in as account B, and swapped in A's `pin`. He could see account A's details and request withdrawals from it. Binary.com fixed it within a day.
+
+**Lessons:** test with two accounts you own, so you never touch a stranger's data. And use a proxy: the `pin` was in a request you couldn't see on the page itself.
+
+### Moneybird: building an app for a business you don't control (2016, $100)
+
+Moneybird is accounting software. A business owner can invite people with limited permissions. Only users with full permissions could create an "app" with access to the business's data. The request that created an app named the business with a long, random `administration_id`.
+
+Random IDs are hard to guess, but this one leaked: it appeared in the address bar whenever an invited user visited the business. The tester (the book's author, Peter Yaworski) used his limited account B to create a second business of its own, where it had full rights. He started creating an app there, caught the request in Burp, and swapped in account A's `administration_id`. The result was an app with full access to the business he was only allowed to use in limited ways.
+
+**Lesson:** a random ID is not protection if it shows up somewhere you can read. Check every parameter that names something.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Any value that names a thing: `id`, `user`, `account`, `order`, `invoice`, `file`, `ref`. Look in addresses, form data, JSON and cookies.
+- Create two accounts you own, A and B. Do something as A, then repeat the same request as B using A's IDs. Never use a real stranger's data.
+- Numbers that count up are the easiest to test. For random IDs, look for where they leak: page source, API responses, invitations, search results.
+- Don't stop at reading. Try editing and deleting too, but only your own test data.
+- Compare responses. Many `403` replies of the same size mean "access denied". A `200` with different content may mean you got in.
+
+**How developers fix it**
+
+- On every request, check on the server that the logged-in user is allowed this exact object.
+- Look objects up through the user ("this user's invoice 1042"), not by ID alone.
+- Random IDs make guessing harder, but they are not a fix on their own.
+- Add tests that try each action as a user who shouldn't be allowed.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="idor-check"
+  room="idor"
+  client:visible
+  prompt="IDOR happens when a site checks who you are, but not whether you're allowed to see this object. What is that missing check called?"
+  answer={['authorization', 'authorisation', 'access control', 'authorization check', 'an authorization check']}
+  hint="Not authentication, the other one."
+/>
+
+<Question
+  id="idor-accounts"
+  room="idor"
+  client:visible
+  prompt="How many accounts of your own should you create to test for IDOR safely?"
+  answer={['2', 'two']}
+  hint="Account A and account B."
+/>
+
+<Question
+  id="idor-uuid"
+  room="idor"
+  client:visible
+  prompt="What is the name for the long, random IDs that are hard to guess?"
+  answer={['UUID', 'UUIDs', 'GUID', 'universally unique identifier', 'universal unique identifier']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="idor-pin"
+  room="idor"
+  client:visible
+  prompt="In the Binary.com case, which value identified the account?"
+  answer={['pin', 'the pin']}
+  hint="It sounds like the code for a bank card."
+/>
+
+</Task>
