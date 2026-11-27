@@ -5,7 +5,9 @@ import { expect, test, type Page } from '@playwright/test';
 const roomsDir = fileURLToPath(new URL('../../src/content/rooms/', import.meta.url));
 const roomFiles = readdirSync(roomsDir).filter((f) => f.endsWith('.mdx'));
 const roomPaths = roomFiles.map((f) => `/rooms/${f.replace(/\.mdx$/, '').replace(/^\d+-/, '')}/`);
-const roomTitles = roomFiles.map((f) => /^title:\s*(.+)$/m.exec(readFileSync(roomsDir + f, 'utf8'))![1].trim());
+const roomTitles = roomFiles.map((f) =>
+  /^title:\s*(.+)$/m.exec(readFileSync(roomsDir + f, 'utf8'))![1].trim().replace(/^(['"])(.*)\1$/, '$2'),
+);
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
@@ -15,8 +17,10 @@ async function hydrated(page: Page, inner: string) {
 
 test('home lists every room', async ({ page }) => {
   await page.goto('/');
-  for (const title of roomTitles) {
-    await expect(page.locator('a.room-card', { hasText: title })).toBeVisible();
+  for (let i = 0; i < roomTitles.length; i++) {
+    const card = page.locator('a.room-card').filter({ has: page.getByRole('heading', { name: roomTitles[i], exact: true }) });
+    await expect(card).toHaveCount(1);
+    await expect(card).toHaveAttribute('href', roomPaths[i]);
   }
 });
 
