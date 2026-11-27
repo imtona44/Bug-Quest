@@ -1,0 +1,193 @@
+---
+title: Bug Bounty Basics
+order: 0
+chapter: "1"
+track: basics
+difficulty: easy
+minutes: 15
+summary: What really happens when you open a website, and what a bug bounty is.
+sources:
+  - title: "HTTP Semantics (RFC 9110)"
+    url: https://www.rfc-editor.org/rfc/rfc9110
+  - title: "An overview of HTTP (MDN Web Docs)"
+    url: https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Opening a website feels instant, but it's really a short conversation by letter. Your browser looks up the site's address, writes a request, posts it, and waits for a reply. Then it reads the reply and draws the page.
+
+Almost every bug in this course hides somewhere in that conversation: in what you send, or in how the site and the browser handle it. So before hunting bugs, it helps to watch one normal conversation from start to finish.
+
+A **vulnerability** is a weakness that lets someone do something they shouldn't be able to do, or see something they shouldn't be able to see. Often it isn't clever code at all. Imagine a site that keeps your profile private to friends, but lets *anyone* add you as a friend without asking. Nothing is "hacked", yet anyone can read your profile. Good hunters always ask: *how could a normal feature be misused?*
+
+A **bug bounty** is a reward a company pays to people who find vulnerabilities in its websites and report them responsibly.
+
+**Words to know**
+
+- **Client** — the computer that asks for something. Usually your browser.
+- **Server** — the computer that answers. It runs the website.
+- **Domain** — the human-friendly name of a site, like `shop.example`.
+- **IP address** — the number computers really use to find each other, like `203.0.113.10`.
+- **DNS** — the internet's phone book. It turns a domain into an IP address.
+- **HTTP request / response** — the message your browser sends, and the message the server sends back.
+- **Status code** — a three-digit number at the top of every response that says how it went, like `200` (OK) or `404` (not found).
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+There's no attack yet. This is the normal conversation every attack in later rooms will bend. Click **Next** to follow it.
+
+<AttackFlow
+  client:visible
+  title="What happens when you open a website"
+  actors={[
+    { id: 'browser', label: 'Your browser', kind: 'browser' },
+    { id: 'dns', label: 'DNS server', kind: 'server' },
+    { id: 'site', label: 'shop.example', kind: 'server' },
+  ]}
+  steps={[
+    {
+      from: 'browser',
+      to: 'browser',
+      label: 'Reads the domain',
+      caption: 'You type https://shop.example/ and press Enter. The browser picks out the domain, shop.example.',
+    },
+    {
+      from: 'browser',
+      to: 'dns',
+      label: 'Where is shop.example?',
+      caption: 'Computers find each other by number, not by name. So the browser asks a DNS server for the IP address.',
+    },
+    {
+      from: 'dns',
+      to: 'browser',
+      label: "It's 203.0.113.10",
+      caption: 'The DNS server looks the name up and answers with its IP address.',
+    },
+    {
+      from: 'browser',
+      to: 'site',
+      label: 'GET / HTTP/1.1',
+      caption: 'The browser connects to that address (port 443, because the address starts with https) and sends a request for the home page, which has the path /.',
+      detail: 'GET / HTTP/1.1\nHost: shop.example\nAccept: text/html\nUser-Agent: Mozilla/5.0 …',
+    },
+    {
+      from: 'site',
+      to: 'browser',
+      label: '200 OK + HTML',
+      caption: 'The server answers with status code 200 (it worked) and the page itself, written in HTML.',
+      detail: 'HTTP/1.1 200 OK\nContent-Type: text/html\n\n<html>\n  <head><title>Shop</title></head>\n  …\n</html>',
+    },
+    {
+      from: 'browser',
+      to: 'site',
+      label: 'GET /style.css, /app.js',
+      caption: 'The page mentions other files: styles, scripts and pictures. The browser requests each one, then draws the finished page.',
+    },
+  ]}
+/>
+
+Notice that the request is just text. Your browser writes it for you, but nothing stops a person from writing a different one. That idea is the heart of bug hunting.
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+This room has no single bug to retell. Instead, here's how the bug bounty world works, so the real cases in every other room make sense.
+
+### How a bug bounty program works
+
+A company that wants help finding weaknesses publishes a **program**: a page of rules saying which of its sites you may test (the **scope**), what kinds of testing are allowed, and what it pays. You test only what's in scope, report what you find, and the company's team checks your report. If it's valid, they fix it and pay a reward.
+
+Rewards range from tens of dollars to tens of thousands, depending on how much harm the bug could do. Some companies pay in other ways, like points or merchandise. A **vulnerability disclosure program** (VDP) is similar but pays nothing; it just gives honest people a safe way to report problems.
+
+Most programs run on platforms such as HackerOne, where many reports are made public after the bug is fixed. Every case in this course links to one of those public reports.
+
+### HTTP forgets you
+
+HTTP is **stateless**: every request arrives on its own, and the server remembers nothing about the one before. Picture a shop assistant with no memory at all: every time you speak, they've never met you.
+
+So how does a site know you're logged in? After you sign in, the server hands your browser a **cookie**, a small note the browser keeps. The browser shows that note with every later request to the same site, like flashing a membership card each time you speak. Whoever holds that card *is* you as far as the site is concerned, which is why so many attacks in this course try to steal a cookie, or trick your browser into using it.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**How hunters watch the conversation**
+
+- Hunters use a **proxy**, a tool that sits between the browser and the site and shows every request and response. Burp Suite and OWASP ZAP are the best known. Your browser's developer tools (press F12, then open the Network tab) show the same traffic in a simpler way.
+- Read the **method** of each request. It says what the browser wants:
+
+| Method | Meaning |
+|---|---|
+| GET | Fetch something. Should never change anything. |
+| POST | Do something: send a form, create a comment, buy an item. |
+| PUT / PATCH | Update something that already exists. |
+| DELETE | Remove something. |
+| OPTIONS | Ask the server what it allows. Browsers send this on their own for some requests. |
+
+- Read the **status code**. The first digit tells you the family:
+
+| Code | Family | Example |
+|---|---|---|
+| 2xx | Success | `200 OK` |
+| 3xx | Go somewhere else | `302 Found`, with a `Location` header |
+| 4xx | Your request was refused or wrong | `403 Forbidden`, `404 Not Found` |
+| 5xx | The server failed | `503 Service Unavailable` |
+
+**Staying on the right side of the line**
+
+- Only test sites whose program invites you, and only what's in scope.
+- Use your own accounts and test data. Never look at or change real people's information.
+- Keep proofs small and harmless, and report what you find to the company, not the public.
+
+Ready for your first real bug? Start with <RoomLink slug="open-redirect">Open Redirect</RoomLink>.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="dns"
+  room="basics"
+  client:visible
+  prompt="Which system turns a domain name like shop.example into an IP address?"
+  answer={['DNS', 'domain name system', 'dns server', 'a dns server']}
+  hint="It works like the internet's phone book."
+/>
+
+<Question
+  id="status-200"
+  room="basics"
+  client:visible
+  prompt="Which status code means the request worked?"
+  answer={['200', '200 ok']}
+  hint="It's the first code in the 2xx family."
+/>
+
+<Question
+  id="get-method"
+  room="basics"
+  client:visible
+  prompt="Which HTTP method should only fetch data and never change anything?"
+  answer={['GET']}
+  hint="It's the method your browser uses when you simply open a page."
+/>
+
+<Question
+  id="stateless"
+  room="basics"
+  client:visible
+  prompt="HTTP remembers nothing between requests. What one-word term describes that?"
+  answer={['stateless']}
+  hint="State-…"
+/>
+
+</Task>
