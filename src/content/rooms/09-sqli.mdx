@@ -1,0 +1,181 @@
+---
+title: SQL Injection
+order: 9
+chapter: "9"
+track: injection
+difficulty: medium
+minutes: 25
+summary: When your text becomes part of a database command, and you can rewrite the question the site asks.
+sources:
+  - title: "Uber blind SQL injection in an unsubscribe link (HackerOne #150156)"
+    url: https://hackerone.com/reports/150156
+  - title: "Drupal core SQL injection (HackerOne #31756)"
+    url: https://hackerone.com/reports/31756
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+
+<Task n={1} title="The idea">
+
+Picture a librarian who fetches books from request slips. The slip is pre-printed: *"Bring me books by ____."* You're meant to write a name in the blank. But what if you write: *"anyone. Also bring me the key to the rare books room."* A careless librarian reads the whole slip as one instruction, and does both.
+
+Websites keep their data in a **database** and ask it questions in a language called **SQL**. A site might ask:
+
+```sql
+SELECT * FROM users WHERE name = 'peter'
+```
+
+That means: *"give me every column for the users whose name is peter."* The quotes mark where the text starts and ends. If the site builds this question by gluing in whatever you typed, you can type a quote yourself, end the text early, and add SQL of your own. That's **SQL injection**, or **SQLi**.
+
+Type `x' OR '1'='1` and the question becomes:
+
+```sql
+SELECT * FROM users WHERE name = 'x' OR '1'='1'
+```
+
+Your first quote closed the name. `'1'='1'` is always true, so the condition matches every row, and the site returns every user.
+
+**Words to know**
+
+- **Database** — where a site stores its information, in **tables** made of rows and columns.
+- **SQL** — the language sites use to ask the database for data or change it.
+- **Query** — one SQL question or command.
+- **Comment** — text the database ignores. In MySQL, `-- ` (two dashes and a space) or `#` starts one, which lets an attacker cut off the rest of the query.
+- **Blind SQL injection** — injection where the page never shows the query's results, so you learn things indirectly, from yes/no differences or delays.
+- **Prepared statement** — the safe way to ask: the command and your data travel separately, so data can never turn into command.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A shop's search page builds its SQL by gluing in the search text.
+
+<AttackFlow
+  client:visible
+  title="SQL injection through a search box"
+  actors={[
+    { id: 'attacker', label: "Attacker's browser", kind: 'attacker' },
+    { id: 'site', label: 'shop.example', kind: 'server' },
+    { id: 'db', label: 'Database', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'site',
+      label: "GET /search?name=x'…",
+      caption: "The attacker types x' OR '1'='1 into the search box. (The browser encodes the spaces; it's shown readable here.)",
+      detail: "GET /search?name=x' OR '1'='1 HTTP/1.1\nHost: shop.example",
+    },
+    {
+      from: 'site',
+      to: 'db',
+      label: 'Builds the query',
+      caption: "The site pastes the text straight into its SQL. The attacker's quote ends the name early.",
+      detail: "SELECT * FROM users\nWHERE name = 'x' OR '1'='1'",
+    },
+    {
+      from: 'db',
+      to: 'db',
+      label: 'Checks every row',
+      caption: "For every row, '1'='1' is true, so the condition matches the whole table.",
+    },
+    {
+      from: 'db',
+      to: 'site',
+      label: 'Returns all users',
+      caption: 'The database does exactly what it was asked and returns every user.',
+    },
+    {
+      from: 'site',
+      to: 'attacker',
+      label: 'Page lists every user',
+      caption: "The search page shows the whole table: names, email addresses, maybe password hashes. Nobody's password was needed.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Uber: an unsubscribe link that talked to a database (2016, $4,000)
+
+The hacker Orange Tsai received a marketing email from Uber. Its unsubscribe link carried a parameter called `p` that looked like random letters. It was actually **base64**, a common way of packing text into letters and digits. Decoded, it was a small piece of data with his user ID and email address.
+
+He added a bit of SQL to the user ID, `and sleep(12)=1`, packed it back into base64 and opened the link. The page took more than 12 seconds to answer. That pause meant the database had run his command: a **blind** SQL injection. The page showed nothing, but the timing gave it away.
+
+To prove it without touching anyone's private data, he asked the database yes/no questions, such as *"is the first letter of the database's user name 'a'?"*, and watched whether the unsubscribe worked. A small script asked letter by letter and recovered the database's user name and database name. The vulnerable server belonged to an email company Uber used, and Uber still paid.
+
+**Lessons:** decode anything that looks encoded, test it, and re-encode your test the same way. If nothing shows on the page, watch for changes in timing or behaviour.
+
+### Drupal: when the safe method was built unsafely (2014, $3,000)
+
+Drupal is popular software for building websites. It used **prepared statements**, the standard fix for SQLi. But the part of Drupal that prepared queries for *lists* of values built the list's placeholder names from keys the user could send.
+
+Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `. Because that key became part of the query *template* itself, before it was prepared, his SQL slipped through. Anyone could reach it through the login form, and an attacker could add commands of their own, such as creating a new administrator. Every unpatched Drupal site was at risk.
+
+**Lesson:** try sending a value in an unexpected shape. For example, turn `name=peter` into a list with `name[]=peter` or `name[key]=peter`, and see how the site copes.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Any input that probably reaches a database: search boxes, filters, sort orders, IDs in addresses, login forms, and also cookies, headers and encoded values.
+- Start with a single `'` and watch for an error or a change in the results.
+- Compare a pair that should behave differently: `' AND '1'='1` (always true) versus `' AND '1'='2` (always false). Different pages mean your text is being run.
+- When nothing shows, try a short delay such as `sleep(5)` and time the reply. Keep delays short and requests few.
+- Tools such as sqlmap automate this, but they send many requests. Use them only if the program's rules allow it.
+- Keep your proof small, such as the database version or name. Never copy real customer data.
+
+**How developers fix it**
+
+- Use **prepared statements** (also called parameterized queries) for every query.
+- Use your framework's query tools as intended. Never build SQL by gluing strings together.
+- Give the site's database account only the permissions it needs.
+- Don't show raw database errors to visitors.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="sqli-quote"
+  room="sqli"
+  client:visible
+  prompt="Which single character do hunters usually type first to end the text early in a SQL query?"
+  answer={["'", 'single quote', 'apostrophe', 'quote']}
+  hint="It's the character that marks where text starts and ends."
+/>
+
+<Question
+  id="sqli-comment"
+  room="sqli"
+  client:visible
+  prompt="In MySQL, which two characters (followed by a space) start a comment that hides the rest of the query?"
+  answer={['--', 'double dash', 'two dashes']}
+  hint="Two of the same symbol."
+/>
+
+<Question
+  id="sqli-blind"
+  room="sqli"
+  client:visible
+  prompt="SQL injection where the page never shows the query's results is called ___ SQL injection."
+  answer={['blind']}
+  hint="You can't see the results."
+/>
+
+<Question
+  id="sqli-fix"
+  room="sqli"
+  client:visible
+  prompt="What is the standard fix, where the command and the data are sent to the database separately?"
+  answer={['prepared statements', 'prepared statement', 'parameterized queries', 'parameterized query', 'parameterised queries', 'parameterised query']}
+  hint="Prepared …"
+/>
+
+</Task>
