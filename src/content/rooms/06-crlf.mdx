@@ -27,9 +27,9 @@ HTTP messages are built from lines too. A reply starts with a status line, then 
 - **CR** (carriage return), written `\r`, URL-encoded as `%0d`
 - **LF** (line feed), written `\n`, URL-encoded as `%0a`
 
-Together they're called **CRLF**. If a site copies your input into a header without removing these characters, a `%0d%0a` in your input ends the site's header early, and whatever you type next becomes a new header. That's **CRLF injection**. Add a blank line and you can even end the headers and write your own page: **response splitting**.
+Together they're called **CRLF**. If a site copies your input into a header without removing these characters, a `%0d%0a` in your input ends the site's header early, and whatever you type next becomes a new header. That's **CRLF injection**. Add a blank line and you can end the headers early, and even make the browser see a second reply that you wrote: **response splitting**.
 
-Line breaks also play a part in a more advanced attack called request smuggling, which is beyond this room.
+A related, more advanced attack called request smuggling is beyond this room.
 
 **Words to know**
 
@@ -65,14 +65,14 @@ A shop remembers the last store you visited by copying a value from the address 
       from: 'victim',
       to: 'site',
       label: 'GET /remember?store=…',
-      caption: 'The victim clicks. Their browser sends the request, line break and all.',
+      caption: 'The victim clicks. Their browser sends the request, encoded line break and all.',
       detail: 'GET /remember?store=bob%0d%0aSet-Cookie:%20session=attacker123 HTTP/1.1\nHost: shop.example',
     },
     {
       from: 'site',
       to: 'site',
       label: 'Builds the reply',
-      caption: 'The site copies the store name into a cookie header and decodes %0d%0a into a real line break. That break ends its header early.',
+      caption: 'The site decodes the address, turning %0d%0a into a real line break, then copies the store name into a cookie header. That line break ends its header early.',
     },
     {
       from: 'site',
@@ -85,7 +85,7 @@ A shop remembers the last store you visited by copying a value from the address 
       from: 'victim',
       to: 'victim',
       label: 'Keeps the bad cookie',
-      caption: "Browsers obey every header, so the victim is now logged in to the attacker's account. If they save a card or an address, it goes to the attacker.",
+      caption: "The browser stores the planted cookie. If the shop accepts that session, the victim is now logged in to the attacker's account, and a card or address they save goes to the attacker.",
     },
   ]}
 />
@@ -96,7 +96,7 @@ A shop remembers the last store you visited by copying a value from the address 
 
 ### Shopify: a store name that split the reply (2015, $500)
 
-Shopify used an address on `v.shopify.com` to remember the last store you had logged in to, copying the store name from the address into a cookie. The hacker krankopwnz put `%0d%0a` into the store name, followed by new headers, a blank line and a tiny page.
+Shopify used an address on `v.shopify.com` to remember the last store you had logged in to, copying the store name from the address into a cookie without checking it. The hacker krankopwnz put `%0d%0a` into the store name, followed by new headers, a blank line and a tiny page.
 
 Shopify's reply then contained a second, attacker-written response, and the browser showed `<html>deface</html>`. With full control of a reply like that, an attacker could go on to serve a fake page or a script.
 
@@ -108,7 +108,7 @@ Twitter copied a parameter called `reported_tweet_id` into a cookie, but it was 
 
 He picked a Chinese character whose code number is `U+560A`. That number ends in `0A`, the same as LF. Sent as `%E5%98%8A`, it looked harmless and passed the filter. Twitter then turned it back into its code number and dropped the part it couldn't use, the `56`, leaving `0A`: a real line feed. The character `U+560D` gave him a carriage return the same way.
 
-With working line breaks he added a `Set-Cookie` header. He then showed the same trick could run a script on Twitter's login redirect that displayed a logged-in user's cookies, which is why the bounty was high.
+With working line breaks he added a `Set-Cookie` header. He then showed the same trick could run a script on Twitter's login redirect that displayed a logged-in user's cookies, which helps explain the $3,500 bounty.
 
 **Lesson:** a blocklist checks for specific characters. Try other encodings, such as multi-byte characters, and watch what the site turns them into.
 
@@ -120,14 +120,14 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
 
 - Any value the site copies into a reply's headers: cookies (`Set-Cookie`), redirects (`Location`), file downloads (`Content-Disposition`), language or currency settings.
 - Add `%0d%0a` and a harmless test header, like `%0d%0aX-Test:%20hello`. In your proxy, look for `X-Test: hello` on a line of its own in the raw reply.
-- If that's blocked, try `%0a` on its own, double encoding (`%250d%250a`), or multi-byte characters like `%E5%98%8A`.
-- If your input lands in a `Location` header, injection there can lead to an <RoomLink slug="open-redirect">Open Redirect</RoomLink> or even <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
+- If that's blocked, try `%0a` on its own (some servers accept a bare line feed), double encoding (`%250d%250a`, in case the site decodes twice), or multi-byte characters like `%E5%98%8A`.
+- If your input lands in a `Location` header, controlling it can give an <RoomLink slug="open-redirect">Open Redirect</RoomLink>, and a line break there can even lead to <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
 - Modern frameworks usually refuse line breaks in headers, so this bug is rarer today. It still turns up in custom code, older systems and proxies.
 - Test safely: inject only a harmless header like `X-Test`, never cookies or content that could reach other users or be stored in a shared cache.
 
 **How developers fix it**
 
-- Reject or remove CR and LF, including encoded forms, in anything that goes into a header.
+- Reject any value that still contains CR or LF after all decoding and conversion, before it goes into a header. Twitter's filter checked too early.
 - Set headers and cookies with your framework's functions, which refuse line breaks, instead of building header text by hand.
 - Accept only expected values (an allow-list), for example only known store names.
 
@@ -140,7 +140,7 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
   room="crlf"
   client:visible
   prompt="Which URL-encoded value is the carriage return (CR)?"
-  answer={['%0d']}
+  answer={['%0d', '0d']}
   hint="It comes first in %0d%0a."
 />
 
@@ -149,7 +149,7 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
   room="crlf"
   client:visible
   prompt="Which URL-encoded value is the line feed (LF)?"
-  answer={['%0a']}
+  answer={['%0a', '0a']}
   hint="It comes second in %0d%0a."
 />
 
@@ -158,7 +158,7 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
   room="crlf"
   client:visible
   prompt="In the Shopify case, the store name was copied into which kind of header?"
-  answer={['cookie', 'a cookie', 'set-cookie', 'cookie header', 'set-cookie header', 'a cookie header']}
+  answer={['cookie', 'cookies', 'a cookie', 'the cookie header', 'set-cookie', 'set cookie', 'cookie header', 'set-cookie header', 'set cookie header', 'a cookie header', 'a set-cookie header']}
   hint="It's the header that stores a small note in your browser."
 />
 
@@ -167,7 +167,7 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
   room="crlf"
   client:visible
   prompt="Twitter blocked CR and LF. What kind of characters did FileDescriptor use to sneak them through?"
-  answer={['multi-byte characters', 'multibyte characters', 'multi-byte', 'multibyte', 'unicode characters', 'unicode', 'chinese characters', 'utf-8 characters']}
+  answer={['multi-byte characters', 'multi-byte character', 'multibyte characters', 'multibyte character', 'multi byte characters', 'multi-byte', 'multibyte', 'unicode characters', 'unicode character', 'unicode', 'chinese characters', 'chinese character', 'utf-8 characters', 'utf-8', 'non-ascii characters']}
   hint="Characters that take several bytes to store."
 />
 
