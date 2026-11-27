@@ -1,0 +1,183 @@
+---
+title: HTTP Parameter Pollution (HPP)
+order: 3
+chapter: "3"
+track: client-side
+difficulty: medium
+minutes: 20
+summary: When sending the same parameter twice makes a site check one value but use the other.
+sources:
+  - title: "Twitter unsubscribe HPP (Mert Tasci's write-up)"
+    url: https://blog.mert.ninja/twitter-hpp-vulnerability/
+  - title: "HackerOne social sharing buttons HPP (HackerOne #105953)"
+    url: https://hackerone.com/reports/105953
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Imagine a bank form where the "From account" box appears twice by mistake. You fill the first box with your own account and the second with someone else's. The clerk who checks your ID reads the first box and nods. The cashier who moves the money reads the second box. Two people, one form, two different answers.
+
+Websites read **parameters**: the `name=value` pairs in an address or a form (see the anatomy of an address in <RoomLink slug="basics">Bug Bounty Basics</RoomLink>). Normally each name appears once:
+
+```
+/transfer?from=111&to=222&amount=50
+```
+
+But nothing stops you sending a name twice:
+
+```
+/transfer?from=111&to=222&amount=50&from=999
+```
+
+There's no single rule for what happens next. PHP keeps the **last** value, Java servers running on Tomcat keep the **first**, and ASP.NET joins **both** with a comma. **HTTP parameter pollution** (HPP) is when you add or repeat parameters and the site does something its developers never planned, usually because two parts of the site disagree about which value counts.
+
+**Words to know**
+
+- **Parameter** — a `name=value` pair sent with a request, like `from=111`.
+- **Query string** — the part of an address after `?` that holds the parameters, separated by `&`.
+- **Server-side HPP** — the repeated parameter confuses code on the server.
+- **Client-side HPP** — the extra parameter ends up in a link or form the site gives back to the browser.
+- **Signature** — a code a site builds from some values so it can tell if anyone changed them, often in a parameter like `sig`.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A newsletter site lets people unsubscribe with a signed link. One part of the site checks the signature; another part does the unsubscribing.
+
+<AttackFlow
+  client:visible
+  title="HTTP parameter pollution on an unsubscribe link"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'check', label: 'Signature check', kind: 'server' },
+    { id: 'action', label: 'Unsubscribe code', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'check',
+      label: '?uid=111&sig=ab12',
+      caption: "The attacker has an unsubscribe link for their own account, 111. The sig value is a signature the site made from uid=111.",
+      detail: 'GET /unsubscribe?uid=111&sig=ab12 HTTP/1.1\nHost: news.example',
+    },
+    {
+      from: 'attacker',
+      to: 'check',
+      label: '?uid=222&sig=ab12',
+      caption: "They change uid to a victim's account, 222.",
+      detail: 'GET /unsubscribe?uid=222&sig=ab12 HTTP/1.1\nHost: news.example',
+    },
+    {
+      from: 'check',
+      to: 'attacker',
+      label: '403 Bad signature',
+      caption: "The check works: the signature was made for 111, not 222, so the request is refused.",
+    },
+    {
+      from: 'attacker',
+      to: 'check',
+      label: '?uid=111&uid=222&sig=…',
+      caption: 'Now they send both values: their own uid first, the victim’s second, with their own valid signature.',
+      detail: 'GET /unsubscribe?uid=111&uid=222&sig=ab12 HTTP/1.1\nHost: news.example',
+    },
+    {
+      from: 'check',
+      to: 'action',
+      label: 'Signature OK',
+      caption: 'The signature check reads the first uid (111). It matches the signature, so the request is passed on.',
+    },
+    {
+      from: 'action',
+      to: 'action',
+      label: 'Unsubscribes 222',
+      caption: 'The unsubscribe code reads the last uid and unsubscribes the victim. Two parts of the same site disagreed about which uid counts.',
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Twitter: two IDs, one signature (2015, $700)
+
+Twitter's notification emails had unsubscribe links containing a `uid` (the user's ID) and a `sig` (a signature made from that ID). Mert Tasci changed `uid` to another user's ID and got an error, because the signature no longer matched. Many people would have stopped there.
+
+He kept going and sent the link with **two** `uid` parameters. This time it worked: another user was unsubscribed. Twitter checked the signature against one of the `uid` values but carried out the unsubscribe with the other.
+
+**Lesson:** when a change fails because something is checked, try sending both values. And be persistent: the first "no" isn't always the final answer.
+
+### HackerOne: share buttons that shared the wrong link (2015, $500)
+
+HackerOne's blog posts had buttons to share a post on Facebook and Twitter. The site built each share link from the address of the page you were reading, putting it in a parameter called `u`.
+
+A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. The Facebook share link the page built then contained **two** `u` parameters, and Facebook used the last one. Anyone sharing the post would actually share a link to a completely different site. Adding `&text=…` also changed the ready-made tweet text.
+
+**Lesson:** look for features that copy the current address into links for other services: share buttons, "return to" links and page numbers.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Requests where one value is *checked* and then *used*: signatures (`sig`, `hash`, `token`), ownership checks, payment amounts.
+- Send the same parameter twice with different values, in both orders, and watch which one wins. Try it in form data and JSON too.
+- Links the site builds from your input. Put an encoded `&` (`%26`) inside a value, like `page=2%26action=edit`, and see whether it turns into a separate parameter in the generated link.
+- When one change fails, don't stop. Ask how the site might be checking it, and how to make the checker and the doer read different values.
+- Test safely: use two accounts you own (one as "attacker", one as "victim"), and never act on real people's accounts or money.
+
+**How developers fix it**
+
+- Reject requests that repeat a parameter that should only appear once.
+- Read each parameter once and pass that single value to every part of the code, so the checker and the doer always agree.
+- Sign the whole request (all the parameters), not one value at a time.
+- Build links with a proper URL builder that encodes every value, instead of gluing strings together.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="hpp-duplicate"
+  room="hpp"
+  client:visible
+  prompt="HTTP parameter pollution is about sending the same ___ more than once in a request."
+  answer={['parameter', 'parameters', 'a parameter', 'the same parameter']}
+  hint="It's a name=value pair."
+/>
+
+<Question
+  id="hpp-php"
+  room="hpp"
+  client:visible
+  prompt="When PHP receives the same parameter twice, which value does it keep: the first or the last?"
+  answer={['last', 'the last', 'the last one', 'the last value']}
+  hint="Look at the list of server rules in Task 1."
+/>
+
+<Question
+  id="hpp-amp"
+  room="hpp"
+  client:visible
+  prompt="Which URL-encoded value stands for the & character?"
+  answer={['%26']}
+  hint="It's in the Where hunters look list."
+/>
+
+<Question
+  id="hpp-twitter"
+  room="hpp"
+  client:visible
+  prompt="In the Twitter case, which parameter did Mert Tasci send twice?"
+  answer={['uid', 'the uid', 'uid parameter', 'user id']}
+  hint="It held the user's ID."
+/>
+
+</Task>
