@@ -112,9 +112,9 @@ Domain names are read **from the right**: the end decides who owns the address. 
 
 HackerOne shows a warning page — called an **interstitial** — before sending you to another website. Links to HackerOne's own addresses skip the warning, because they're trusted.
 
-HackerOne's help desk ran on a service called Zendesk, and a `hackerone.com/zendesk_session` link forwarded visitors to Zendesk with no warning. The hacker Mahmoud Jamal noticed that *anyone* can create their own Zendesk help desk and add JavaScript to its design. So Jamal built a link that started on hackerone.com, passed through to a Zendesk desk of Jamal's own, and let the script there forward the browser to an evil site. No warning appeared at any point.
+HackerOne's help desk ran on a service called Zendesk, and a `hackerone.com/zendesk_session` link forwarded visitors to Zendesk with no warning. The hacker Mahmoud Jamal noticed that *anyone* can create their own Zendesk help desk and add JavaScript to its design. So Jamal built a link that started on hackerone.com, passed through to a Zendesk help desk Jamal had set up, and let the script there forward the browser to an evil site. No warning appeared at any point.
 
-Zendesk first said this wasn't a bug. Jamal kept digging until Jamal could show the whole chain, and HackerOne paid. Their fix was to treat `zendesk_session` links as external, so the warning page appears.
+Zendesk first said this wasn't a bug. Jamal kept digging until they could show the whole chain, and HackerOne paid. Their fix was to treat `zendesk_session` links as external, so the warning page appears.
 
 **Lessons:** if you only control part of an address, try characters that change its meaning, like `.` or `@`. And notice the outside services a site uses — each one is a new place to look.
 

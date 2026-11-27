@@ -119,7 +119,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
 - Try command separators one at a time, because sites often block `;` but forget the others: `&&` (run the next command if the first works), `|` (pass output to the next command), backticks or `$(…)` (run a command inside another), and a line break (`%0a`).
 - If nothing shows on the page, use a delay like `sleep 5`, or make the server request your own server, to see whether your command ran (the same out-of-band idea as in XXE).
 - Look for leaked secrets in public code repositories and JavaScript files, and for outdated libraries with published bugs.
-- Test safely: a single harmless command like `id` (or a short `sleep`) is the usual proof for command injection. Check the program's rules, and ask before anything more: no reading data, changing files or reverse shells. If you find a leaked secret, report it; don't use it to log in or sign anything without permission.
+- Test safely: a single harmless command like `id` (or a short `sleep`) is the usual proof for command injection. Unlike template injection, where maths is enough, this bug can only be shown by running a command. Check the program's rules, and ask before anything more: no reading data, changing files or reverse shells. If you find a leaked secret, report it; don't use it to log in or sign anything without permission.
 
 **How developers fix it**
 

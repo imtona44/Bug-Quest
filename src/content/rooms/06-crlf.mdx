@@ -104,7 +104,7 @@ Shopify's reply then contained a second, attacker-written response, and the brow
 
 ### Twitter: sneaking line breaks past a filter (2015, $3,500)
 
-Twitter copied a parameter called `reported_tweet_id` into a cookie, but it was careful: it turned LF into a space and refused requests containing CR. FileDescriptor knew that some systems mishandle characters that take several bytes to store.
+Twitter copied a parameter called `reported_tweet_id` into a cookie, but it was careful: it turned LF into a space and refused requests containing CR. FileDescriptor knew that some systems mishandle characters that take several bytes (a byte is the basic unit of computer memory; one byte holds one plain letter) to store.
 
 FileDescriptor picked a Chinese character whose code number is `U+560A`. That number ends in `0A`, the same as LF. Sent as `%E5%98%8A`, it looked harmless and passed the filter. Twitter then turned it back into its code number and dropped the part it couldn't use, the `56`, leaving `0A`: a real line feed. The character `U+560D` gave a carriage return the same way.
 

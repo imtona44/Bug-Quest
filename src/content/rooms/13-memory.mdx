@@ -100,7 +100,7 @@ A program written in C expects a name of up to 10 letters.
 
 PHP is written in C. Max Spelsberg found an **integer overflow** in `ftp_genlist()`, part of PHP's tools for talking to file servers. While collecting a list of files from a server, PHP counted the incoming data in a number with a fixed maximum. If a server sent more than about 4 GB, the count wrapped around, the buffer PHP set aside was far too small, and the incoming data overflowed it.
 
-Spelsberg's proof was a small server that sent just over that limit. PHP crashed.
+Spelsberg's proof was a small server Spelsberg wrote that sent just over that limit. PHP crashed.
 
 **Lesson:** "safe" languages inherit the bugs of the C code they're built on.
 

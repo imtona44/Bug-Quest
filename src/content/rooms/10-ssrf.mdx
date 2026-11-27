@@ -26,7 +26,7 @@ Lots of websites fetch addresses on your behalf: link previews, "import from a U
 
 It's a cousin of <RoomLink slug="csrf">Cross-Site Request Forgery (CSRF)</RoomLink>: CSRF tricks a *visitor's browser* into sending requests, while SSRF tricks the *server*.
 
-Two kinds of addresses are especially interesting (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink> for IP addresses):
+A few kinds of addresses are especially interesting (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink> for IP addresses):
 
 - **Private IP addresses**, used only inside networks: `10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x`.
 - `127.0.0.1`, which always means "this same machine" (**localhost**).
@@ -95,9 +95,9 @@ A site on AWS offers an "image preview" feature that fetches any address you giv
 
 When the gaming community ESEA launched its bug bounty program, Brett Buerhaus searched Google for its older `.php` pages (with a search like `site:play.esea.net ext:php`) and found `media_preview.php?url=`. A parameter called `url` is a classic SSRF clue.
 
-Buerhaus pointed it at a site of Buerhaus's own, which gave an error: ESEA only wanted images. An address ending in `.png` worked. Buerhaus then looked for a way to make the check see `.png` while the server fetched the normal page. A couple of common tricks didn't work, but changing the end of the address from `/1.png` to `?.png` did: the address still ended in `.png`, yet the server fetched the site's home page and treated the `.png` part as a harmless parameter.
+Buerhaus pointed the parameter at a site they owned, and ESEA returned an error because it only wanted images. An address ending in `.png` worked. They then looked for a way to make the check see `.png` while the server fetched an ordinary page from their site. A couple of common tricks didn't work, but changing the end of the address from `/1.png` to `?.png` did: the address still ended in `.png`, yet the server fetched their site's home page and treated the `.png` part as a harmless parameter.
 
-Buerhaus first showed that the page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, Buerhaus pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. Buerhaus stopped there and reported it.
+They first showed that their page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, Buerhaus pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. They stopped there and reported it.
 
 **Lessons:** a parameter that takes an address is worth testing. And show the strongest *safe* proof: an internal host name tells a company far more than "it fetched my site".
 
@@ -120,7 +120,7 @@ Ahrens then had Burp's Intruder tool (which sends many requests automatically) t
 - Then try internal targets: `http://127.0.0.1`, `http://localhost`, private ranges, and `http://169.254.169.254/` for cloud metadata.
 - If those are blocked, try other ways of writing the same address, such as `127.1` or the number `2130706433`. Or have your own server reply with a redirect to the internal address. It's the same idea as an <RoomLink slug="open-redirect">Open Redirect</RoomLink>, but aimed at the server instead of a visitor.
 - For blind SSRF, compare how long replies take and which errors appear for different addresses and ports.
-- Test safely: stop at a harmless proof like a host name. Don't request the access-key path, and never use any keys you see. Scanning internal addresses or ports needs the program's OK; keep it to a handful of requests.
+- Test safely: stop at a harmless proof like a host name. Don't request the access-key path, and never use any keys you see. Scanning internal addresses or ports needs the program's rules to allow it; keep it to a handful of requests.
 
 **How developers fix it**
 
