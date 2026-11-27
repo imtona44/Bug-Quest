@@ -27,7 +27,7 @@ HTTP messages are built from lines too. A reply starts with a status line, then 
 - **CR** (carriage return), written `\r`, URL-encoded as `%0d`
 - **LF** (line feed), written `\n`, URL-encoded as `%0a`
 
-Together they're called **CRLF**. If a site copies your input into a header without removing these characters, a `%0d%0a` in your input ends the site's header early, and whatever you type next becomes a new header. That's **CRLF injection**. Add a blank line and you can end the headers early, and even make the browser see a second reply that you wrote: **response splitting**.
+Together they're called **CRLF**. If a site copies your input into a header without removing these characters, a `%0d%0a` in your input ends the site's header early, and whatever you type next becomes a new header. That's **CRLF injection**, and adding a header this way is called header injection. Add a blank line and you can end the headers early, and even make the browser see a second reply that you wrote: **response splitting**.
 
 A related, more advanced attack called request smuggling is beyond this room.
 
@@ -123,7 +123,7 @@ With working line breaks he added a `Set-Cookie` header. He then showed the same
 - If that's blocked, try `%0a` on its own (some servers accept a bare line feed), double encoding (`%250d%250a`, in case the site decodes twice), or multi-byte characters like `%E5%98%8A`.
 - If your input lands in a `Location` header, controlling it can give an <RoomLink slug="open-redirect">Open Redirect</RoomLink>, and a line break there can even lead to <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
 - Modern frameworks usually refuse line breaks in headers, so this bug is rarer today. It still turns up in custom code, older systems and proxies.
-- Test safely: inject only a harmless header like `X-Test`, never cookies or content that could reach other users or be stored in a shared cache.
+- Test safely: inject only a harmless header like `X-Test`, never cookies or content that could reach other users or be stored in a shared cache (a saved copy of a reply that is served to many visitors).
 
 **How developers fix it**
 

@@ -34,7 +34,7 @@ But nothing stops you sending a name twice:
 /transfer?from=111&to=222&amount=50&from=999
 ```
 
-There's no single rule for what happens next:
+There's no single rule for what happens next. Different server software disagrees:
 
 - PHP keeps the **last** value.
 - Java servers running on Tomcat keep the **first**.
@@ -121,7 +121,7 @@ He kept going and sent the link with **two** `uid` parameters. This time it work
 
 ### HackerOne: share buttons that shared the wrong link (2015, $500)
 
-HackerOne's blog posts had buttons to share a post on Facebook and Twitter. The site built each share link from the address of the page you were reading, putting it in a parameter called `u`.
+HackerOne's blog posts had buttons to share a post on Facebook and Twitter. The site built each share link from the address of the page you were reading, putting it in a parameter (for Facebook's link, one called `u`).
 
 A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. The Facebook share link the page built then contained **two** `u` parameters, and Facebook used the last one. Anyone sharing the post would actually share a link to a completely different site. Adding `&text=…` also changed the ready-made tweet text. This is client-side HPP: the extra parameter ended up in a link the page handed back to the browser.
 
