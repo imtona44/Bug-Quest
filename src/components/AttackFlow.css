@@ -45,9 +45,9 @@
   border-radius: 8px;
   background: var(--bg);
   border: 1px solid var(--line);
-  overflow-x: auto;
   font-size: 0.85rem;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .flow-controls button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .flow-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.75rem; }

@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { clampStep, validateFlow, type Actor, type FlowStep } from '../lib/flow';
 import './AttackFlow.css';
 
@@ -23,6 +23,19 @@ export default function AttackFlow({ title, actors, steps }: Props) {
   const width = Math.max(actors.length, 1) * COL;
   const height = TOP + steps.length * ROW + 16;
   const current = step > 0 ? steps[step - 1] : undefined;
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // On narrow screens the diagram is wider than its box: keep the current arrow centred.
+  useEffect(() => {
+    const box = scrollRef.current;
+    if (!box || !current || box.scrollWidth <= box.clientWidth) return;
+    const svg = box.querySelector('svg');
+    if (!svg) return;
+    const scale = svg.getBoundingClientRect().width / width;
+    const mid = ((x(current.from) + x(current.to)) / 2) * scale;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollTo({ left: Math.max(0, mid - box.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' });
+  }, [step]);
 
   function onKey(e: KeyboardEvent) {
     if (e.key === 'ArrowRight') {
@@ -42,7 +55,7 @@ export default function AttackFlow({ title, actors, steps }: Props) {
       onKeyDown={onKey}
       aria-label={`${title}. Use the Next and Back buttons or the arrow keys to step through.`}
     >
-      <div className="flow-scroll">
+      <div className="flow-scroll" ref={scrollRef}>
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} style={{ maxWidth: width, minWidth: Math.min(520, width) }}>
           <defs>
             <marker id={`${uid}-m`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

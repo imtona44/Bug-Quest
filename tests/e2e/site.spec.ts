@@ -101,3 +101,31 @@ test.describe('phone width', () => {
     });
   }
 });
+
+test.describe('attack diagram on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test('keeps the current step in view and wraps long requests', async ({ page }) => {
+    await page.goto('/rooms/xss/');
+    await hydrated(page, '.flow');
+    const flow = page.locator('.flow').first();
+    const box = flow.locator('.flow-scroll');
+    const next = flow.getByRole('button', { name: 'Next →' });
+
+    await next.click();
+    const detail = flow.locator('.flow-detail');
+    expect(await detail.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+
+    for (let i = 0; i < 4; i++) await next.click(); // step 5: victim's browser → evil.example (right edge)
+    await expect(flow.getByText('5 / 6')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const b = await box.boundingBox();
+        const a = await flow.locator('.flow-step.is-current .flow-arrow').boundingBox();
+        if (!b || !a) return false;
+        const mid = a.x + a.width / 2;
+        return mid >= b.x && mid <= b.x + b.width;
+      })
+      .toBe(true);
+  });
+});
