@@ -1,0 +1,181 @@
+---
+title: Server-Side Request Forgery (SSRF)
+order: 10
+chapter: "10"
+track: server-side
+difficulty: medium
+minutes: 25
+summary: When you can make a website's own server fetch an address you choose, including places only it can reach.
+sources:
+  - title: "ESEA SSRF and querying AWS metadata (Brett Buerhaus's write-up)"
+    url: http://buer.haus/2016/04/18/esea-server-side-request-forgery-and-querying-aws-meta-data/
+  - title: "Google internal DNS SSRF (Julien Ahrens's write-up)"
+    url: https://www.rcesecurity.com/2017/03/ok-google-give-me-all-your-internal-dns-information/
+questions: 5
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Imagine an office with a staff-only archive room. You can't go in, but the office runner can. You hand the runner a slip: *"Please fetch the document at this location."* If the runner never checks where the location is, you can write "the archive, top shelf" and they'll bring it straight back to you.
+
+Lots of websites fetch addresses on your behalf: link previews, "import from a URL", profile pictures from a link, PDF makers, **webhooks** (messages a site sends to an address you choose when something happens). Behind most companies' websites sits an **internal network** of machines the public internet can't reach. If the site's server fetches whatever address you give it, you can point it inside. That's **server-side request forgery**, or **SSRF**.
+
+It's a cousin of <RoomLink slug="csrf">Cross-Site Request Forgery (CSRF)</RoomLink>: CSRF tricks a *visitor's browser* into sending requests, while SSRF tricks the *server*.
+
+Two kinds of addresses are especially interesting (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink> for IP addresses):
+
+- **Private IP addresses**, used only inside networks: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, and `127.0.0.1`, which always means "this same machine" (**localhost**).
+- `169.254.169.254`: on cloud hosts such as Amazon Web Services (AWS), this address answers questions about the server itself. This **cloud metadata** service can hand out details like the server's name and, on some setups, temporary access keys.
+
+Sometimes you can make the server send a request but can't see the reply. That's **blind SSRF**: you learn things indirectly, from how long replies take or which error you get.
+
+**Words to know**
+
+- **Internal network** — a company's private machines, reachable from its own servers but not from the internet.
+- **Private IP address** — an address reserved for use inside a network, like `10.0.0.5`.
+- **Localhost** — `127.0.0.1`, the address a machine uses to talk to itself.
+- **Cloud metadata** — a service at `169.254.169.254` that tells a cloud server about itself.
+- **Webhook** — a message a site sends to an address you choose when something happens.
+- **Blind SSRF** — SSRF where you can't see the reply to the request you caused.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A site on AWS offers an "image preview" feature that fetches any address you give it.
+
+<AttackFlow
+  client:visible
+  title="SSRF reaching cloud metadata"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'site', label: 'app.example', kind: 'server' },
+    { id: 'meta', label: 'Cloud metadata', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'site',
+      label: '?url=http://169.254…',
+      caption: "Instead of an image address, the attacker gives the preview feature the address of the cloud's metadata service.",
+      detail: 'GET /preview?url=http://169.254.169.254/latest/meta-data/ HTTP/1.1\nHost: app.example',
+    },
+    {
+      from: 'site',
+      to: 'meta',
+      label: 'GET /latest/meta-data/',
+      caption: "The server fetches the address for them. From inside the cloud, 169.254.169.254 is reachable; from the internet, it isn't.",
+    },
+    {
+      from: 'meta',
+      to: 'site',
+      label: 'Server details',
+      caption: "The metadata service answers anyone asking from inside: the server's name, network details and, on some setups, the path to temporary access keys.",
+      detail: 'hostname\ninstance-id\nlocal-ipv4\niam/security-credentials/',
+    },
+    {
+      from: 'site',
+      to: 'attacker',
+      label: 'Shows the reply',
+      caption: "The preview feature shows the fetched text to the attacker. Information that should never leave the server is now on their screen.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### ESEA: from an image preview to cloud metadata (2016, $1,000)
+
+When the gaming community ESEA launched its bug bounty program, Brett Buerhaus searched Google for its older `.php` pages (with a search like `site:play.esea.net ext:php`) and found `media_preview.php?url=`. A parameter called `url` is a classic SSRF clue.
+
+Pointing it at his own site gave an error: ESEA only wanted images. An address ending in `.png` worked. He then tried tricks to make the check see `.png` while the server fetched his normal page. Adding a null byte failed, and extra slashes failed, but changing `/1.png` to `?1.png` worked: the address still ended in `.png`, yet the server fetched his home page and treated `1.png` as a harmless parameter.
+
+He first showed that his page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, he pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. He stopped there and reported it.
+
+**Lessons:** a parameter that takes an address is worth testing. And show the strongest *safe* proof: an internal host name tells a company far more than "it fetched my site".
+
+### Google: a DNS tool that could look inside (2017)
+
+Google's G Suite Toolbox included a tool for looking up a domain's DNS records, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, Google's own machine. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed.
+
+He then had Burp try addresses in the private `10.x.x.x` range until one internal DNS server answered. A quick search showed Google's internal sites lived under `corp.google.com`, so he guessed names there and found `ad.corp.google.com`. The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
+
+**Lessons:** read error messages closely, because "did not respond" and "not allowed" mean very different things. Internal names are valuable proof that you've reached inside.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Any feature that fetches an address you supply: link previews, "import from URL", avatar-from-link, PDF or screenshot makers, file converters and webhooks.
+- First point it at a server you control (or a free request-catching service) to confirm the server really makes the request, and see what it sends.
+- Then try internal targets: `http://127.0.0.1`, `http://localhost`, private ranges, and `http://169.254.169.254/` for cloud metadata.
+- If those are blocked, try other ways of writing the same address, such as `127.1` or the number `2130706433`. Or have your own server reply with a redirect to the internal address, the same trick behind an <RoomLink slug="open-redirect">Open Redirect</RoomLink>.
+- For blind SSRF, compare how long replies take and which errors appear for different addresses and ports.
+- Test safely: stop at a harmless proof like a host name. Don't request the access-key path, never use any keys you see, and don't flood internal machines with requests.
+
+**How developers fix it**
+
+- Only fetch from an allow-list of hosts and schemes (for example, only `https` to known image servers).
+- Look up the address the name points to and refuse private, localhost and `169.254.x.x` addresses, and check again after every redirect.
+- Turn off following redirects for server-side fetches, or re-check each step.
+- On AWS, require IMDSv2, the newer metadata service that needs a special token a simple fetch can't send, and give each server the fewest permissions possible.
+- Run fetching code on a separate machine that can't reach the internal network.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="ssrf-who"
+  room="ssrf"
+  client:visible
+  prompt="CSRF tricks a visitor's browser into sending requests. In SSRF, what is tricked into sending them?"
+  answer={['server', 'the server', 'web server', 'the web server', "the site's server", "the website's server", 'the website', 'website']}
+  hint="It's in the name: server-side."
+/>
+
+<Question
+  id="ssrf-localhost"
+  room="ssrf"
+  client:visible
+  prompt="Which IP address always means 'this same machine'?"
+  answer={['127.0.0.1', '127.1', 'localhost']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="ssrf-metadata"
+  room="ssrf"
+  client:visible
+  prompt="Which IP address answers questions about the server itself on cloud hosts like AWS?"
+  answer={['169.254.169.254', 'http://169.254.169.254', 'http://169.254.169.254/']}
+  hint="It starts with 169.254."
+/>
+
+<Question
+  id="ssrf-blind"
+  room="ssrf"
+  client:visible
+  prompt="SSRF where you can't see the reply is called ___ SSRF."
+  answer={['blind', 'blind ssrf']}
+  hint="You can't see."
+/>
+
+<Question
+  id="ssrf-esea-trick"
+  room="ssrf"
+  client:visible
+  prompt="In the ESEA case, which character did Brett Buerhaus put in front of 1.png to get past the image check?"
+  answer={['?', 'question mark', 'a question mark', '?1.png']}
+  hint="It turned 1.png into a parameter."
+/>
+
+</Task>
