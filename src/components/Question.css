@@ -1,0 +1,36 @@
+.question {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.question.is-solved { border-left-color: var(--accent); }
+.question.is-wrong { border-left-color: var(--danger); }
+.question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
+.question-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.question-row input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  font: inherit;
+  font-family: var(--font-mono);
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+.question-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.question-feedback { margin: 0.6rem 0 0; font-weight: 600; }
+.question-feedback.ok { color: var(--accent); }
+.question-feedback.bad { color: var(--danger); animation: question-shake 0.3s; }
+.question-tools { display: flex; gap: 1rem; margin-top: 0.5rem; }
+.question-hint { margin: 0.5rem 0 0; color: var(--muted); }
+@keyframes question-shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question-feedback.bad { animation: none; }
+}
