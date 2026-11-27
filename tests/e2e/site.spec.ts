@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
+import { STORAGE_KEY } from '../../src/lib/progress';
 
 const roomsDir = fileURLToPath(new URL('../../src/content/rooms/', import.meta.url));
 const roomFiles = readdirSync(roomsDir).filter((f) => f.endsWith('.mdx'));
@@ -11,7 +12,7 @@ const roomTitles = roomFiles.map((f) =>
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
-  await island.scrollIntoViewIfNeeded();
+  await island.locator('> *').first().scrollIntoViewIfNeeded();
   await expect(island).not.toHaveAttribute('ssr');
 }
 
@@ -65,7 +66,7 @@ test('a wrong answer is rejected and not saved', async ({ page }) => {
   await hydrated(page, form);
   await expect(page.locator(form).getByText('Correct ✓')).toHaveCount(0);
   await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-  expect(await page.evaluate(() => localStorage.getItem('bhr-progress-v1'))).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 });
 
 test('Reveal answer leaves the question unsolved', async ({ page }) => {
@@ -76,7 +77,7 @@ test('Reveal answer leaves the question unsolved', async ({ page }) => {
   await expect(page.locator(form).getByText('Answer:')).toBeVisible();
   await expect(page.locator(form).getByText('Location', { exact: true })).toBeVisible();
   await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-  expect(await page.evaluate(() => localStorage.getItem('bhr-progress-v1'))).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 });
 
 test('theme choice survives a reload', async ({ page }) => {

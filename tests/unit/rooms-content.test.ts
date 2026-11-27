@@ -41,6 +41,13 @@ describe('room content', () => {
       const task1 = src.split(/<Task\b/)[1] ?? '';
       expect(task1).toContain('**Words to know**');
     });
+    it('links to other rooms only through <RoomLink>', () => {
+      expect(src).not.toMatch(/\]\(\/rooms\/|href="\/rooms\//);
+    });
+    it('has a "Test safely" bullet in Spot it / stop it', () => {
+      const task4 = src.split(/<Task\b/)[4] ?? '';
+      expect(task4).toContain('Test safely');
+    });
     it('sets room to the file slug on every <Question>', () => {
       expect(rooms.length).toBe(tags.length);
       expect(rooms.every((r) => r === slug)).toBe(true);
