@@ -103,11 +103,11 @@ This time the "attack" is a good hunt, from the policy page to the bounty.
 
 ### Mathias Karlsson: don't shout hello before you cross the pond (2016)
 
-Mathias Karlsson, one of the best-known hunters, noticed that Firefox on a Mac would load an odd address like `http://example.com..evil.com` as if it were example.com, while Flash treated it as part of evil.com. Put together, that looked like a way around the browser's **same-origin rule**, which stops one site reading another site's data. Karlsson checked the top 10,000 websites and found about 7% looked exploitable, including yahoo.com.
+Mathias Karlsson, an experienced hunter, noticed that Firefox on a Mac would load an odd address like `http://example.com..evil.com` as if it were example.com, while Flash (a browser plug-in many sites used then) treated it as part of evil.com. Put together, that looked like a way around the browser's **same-origin rule**, which stops one site reading another site's data. Karlsson checked the 10,000 most popular websites and found about 7% looked exploitable, including yahoo.com.
 
-Karlsson wrote it up, had a colleague reproduce it on another computer, updated Firefox, and it still worked. Then came the realisation: the **operating system** hadn't been updated. After updating it, the bug was gone. Apple had already fixed it months earlier. The title comes from a Swedish saying: don't celebrate before you're safely across.
+According to the book this course follows, Karlsson wrote it up, had a coworker reproduce it on another computer, updated Firefox, and it still worked. Then came the realisation: the **operating system** hadn't been updated. After updating it, the bug was gone; the book says it had been reported and fixed six months earlier. The title comes from a Swedish saying: don't celebrate before you're safely across.
 
-**Lesson:** before reporting, reconfirm on fully up-to-date software, and check whether the bug is already known.
+**Lesson:** before reporting, reconfirm on fully up-to-date software, and check whether the bug is already known. A bug someone already reported is a **duplicate**, and duplicates usually aren't paid.
 
 ### Tanner Emek: reading an old report pays (2017, $15,250)
 
@@ -121,13 +121,15 @@ Tanner Emek read a publicly disclosed Shopify report and worked out exactly what
 
 **Where hunters look**
 
-- Read the policy first. Peter Yaworski (the author of the book this course follows) lost reputation points on their very first report: the bug was already known and on the program's "don't report" list.
+- Read the policy first. In the book this course follows, its author Peter Yaworski describes losing reputation points on their very first report: the bug was already known, and the program had asked hunters not to report it.
 - Do recon: list subdomains, notice the software in use, and map every feature with your proxy running.
 - Either pick a goal (for example "find an SSRF") or work through a checklist, and look for signals: errors, delays, input that comes back, checks you can skip.
 - Follow new features, engineering blogs and changing JavaScript files. New code means new bugs.
-- Test safely: proof means the smallest harmless demonstration. Then stop. Anything more, such as reading data, changing things or scanning, needs the program's rules or your question first.
+- Test safely: proof means the smallest harmless demonstration. Then stop. Anything more, such as reading data, changing things or scanning, needs the program's rules to allow it, or you ask first.
 
 **How to write a report that gets fixed**
+
+This sample uses `alert(document.domain)`, the usual harmless proof: it only pops up a box naming the site. The hunter tests with their own two test accounts and deletes the test review straight afterwards.
 
 ```text
 Title: Stored XSS in product reviews on shop.example
@@ -135,23 +137,33 @@ Title: Stored XSS in product reviews on shop.example
 Summary: A review containing a script runs in other visitors' browsers.
 
 Steps to reproduce:
-1. Log in as a test user and open /products/42.
+1. Log in as my test account (test-a) and open
+   https://shop.example/products/42
 2. Post the review: <b>xss123</b><script>alert(document.domain)</script>
-3. Open /products/42 in another browser as a second test user.
+3. Open the same page in another browser as my second test account (test-b).
 4. An alert showing shop.example appears.
+5. I deleted the test review straight afterwards.
 
-Impact: Any visitor who reads the reviews runs the attacker's script.
+Impact: Every shopper who opens this product's reviews runs the attacker's
+script on shop.example, so it could act as them, for example changing
+their account details.
 Proof: screenshot and a 30-second video attached.
 Suggested fix: Encode review text before adding it to the page.
-Tested on: Firefox 133, Windows 11, 28 Nov 2026.
+Tested on: Firefox (latest version), Windows 11, 28 Nov 2026.
 ```
+
+The book this course follows gives this advice for reports:
 
 - Give exact steps a triager can follow, the full address and parameters, and the browser and system you used.
 - Explain the real impact for *this* company, not the worst thing imaginable.
 - Add proof: screenshots or a short video (under two minutes).
 - Reconfirm before sending: a fresh session, up-to-date software, and no protection you missed (for example a CSRF token sent in a header).
 - Be patient and polite. Expect a first reply within about five business days. If you disagree with a bounty, ask politely how it was decided, and compare only with that same company's reports.
-- Your statistics on bug bounty platforms follow you. Invalid reports can keep you out of private programs.
+- Your statistics on bug bounty platforms follow you. Invalid reports can affect your invitations to private programs.
+
+**Where to go next**
+
+That's the whole course. A good first step: pick one program, read its policy, and spend your first sessions only on recon with your proxy running (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink>). When you spot a signal, come back to the matching room, such as <RoomLink slug="xss">Cross-Site Scripting (XSS)</RoomLink> or <RoomLink slug="idor">Insecure Direct Object References (IDOR)</RoomLink>, and test it the safe way.
 
 </Task>
 
@@ -188,8 +200,8 @@ Tested on: Firefox 133, Windows 11, 28 Nov 2026.
   id="rep-days"
   room="reports"
   client:visible
-  prompt="About how many business days should you wait for a first reply before politely asking?"
-  answer={['5', 'five', '5 days', 'five days', '5 business days', 'five business days']}
+  prompt="About how many business days should you expect to wait for a first reply?"
+  answer={['5', 'five', '5 days', 'five days', '5 business days', 'five business days', '5 working days', 'five working days', 'within 5 days', 'within five days', 'about 5', 'about five']}
   hint="About a working week."
 />
 
