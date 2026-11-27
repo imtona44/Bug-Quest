@@ -94,7 +94,11 @@ test.describe('phone width', () => {
       await page.goto(path);
       await expect(page.locator('h1').first()).toBeVisible();
       const islands = page.locator('astro-island');
-      for (let i = 0; i < (await islands.count()); i++) await islands.nth(i).scrollIntoViewIfNeeded();
+      for (let i = 0; i < (await islands.count()); i++) {
+        // astro-island is display:contents (zero-size box), so scroll its rendered child into view instead
+        await islands.nth(i).locator('> *').first().scrollIntoViewIfNeeded();
+        await expect(islands.nth(i)).not.toHaveAttribute('ssr');
+      }
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
       const flows = page.locator('.flow');
