@@ -17,6 +17,7 @@ test('XSS room: step through the attack, answer, and keep progress after reload'
 
   await hydrated(page, '.flow');
   const flow = page.locator('.flow').first();
+  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
   await expect(flow.getByText('0 / 6')).toBeVisible();
   const next = flow.getByRole('button', { name: 'Next →' });
   for (let i = 0; i < 6; i++) await next.click();
@@ -45,6 +46,12 @@ test('a wrong answer is rejected and not saved', async ({ page }) => {
   await page.locator(form).getByRole('button', { name: 'Submit' }).click();
   await expect(page.locator(form).getByText('Not quite — try again.')).toBeVisible();
   await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
+
+  await page.reload();
+  await hydrated(page, form);
+  await expect(page.locator(form).getByText('Correct ✓')).toHaveCount(0);
+  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
+  expect(await page.evaluate(() => localStorage.getItem('bhr-progress-v1'))).toBeNull();
 });
 
 test.describe('phone width', () => {
@@ -52,8 +59,23 @@ test.describe('phone width', () => {
   for (const path of ['/', '/rooms/open-redirect/', '/rooms/xss/']) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await page.goto(path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-      expect(overflow).toBeLessThanOrEqual(0);
+      await expect(page.locator('h1').first()).toBeVisible();
+      const islands = page.locator('astro-island');
+      for (let i = 0; i < (await islands.count()); i++) await islands.nth(i).scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+      if (path === '/rooms/xss/') {
+        const flow = page.locator('.flow').first();
+        const next = flow.getByRole('button', { name: 'Next →' });
+        for (let i = 0; i < 6; i++) await next.click();
+        await expect(flow.getByText('6 / 6')).toBeVisible();
+      }
+      const overflow = await page.evaluate(() => ({
+        root: document.documentElement.scrollWidth - window.innerWidth,
+        body: document.body.scrollWidth - window.innerWidth,
+      }));
+      expect(overflow.root).toBeLessThanOrEqual(0);
+      expect(overflow.body).toBeLessThanOrEqual(0);
     });
   }
 });
