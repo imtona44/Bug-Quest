@@ -112,7 +112,7 @@ To prove it without touching anyone's private data, he asked the database yes/no
 
 ### Drupal: when the safe method was built unsafely (2014, $3,000)
 
-Drupal is popular software for building websites. It used **prepared statements**, the standard fix for SQLi. But the part of Drupal that prepared queries for *lists* of values built the list's placeholder names from keys the user could send.
+Drupal is popular software for building websites, and this bug was in Drupal 7. It used **prepared statements**, the standard fix for SQLi. But the part of Drupal that prepared queries for *lists* of values built the list's placeholder names from keys the user could send.
 
 Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `. Because that key became part of the query *template* itself, before it was prepared, his SQL slipped through. Anyone could reach it through the login form, and an attacker could add commands of their own, such as creating a new administrator. Every unpatched Drupal site was at risk.
 
@@ -126,7 +126,9 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
 
 - Any input that probably reaches a database: search boxes, filters, sort orders, IDs in addresses, login forms, and also cookies, headers and encoded values.
 - Start with a single `'` and watch for an error or a change in the results.
-- Compare a pair that should behave differently: `' AND '1'='1` (always true) versus `' AND '1'='2` (always false). Different pages mean your text is being run.
+- Compare a pair that should behave differently, added after a normal value: `peter' AND '1'='1` (always true) versus `peter' AND '1'='2` (always false). If the value is a number with no quotes, like `id=5`, use `5 AND 1=1` versus `5 AND 1=2`. Different pages mean your text is being run.
+- Never use "always true" tests like `OR '1'='1` on forms that change data, such as delete, update or login. The condition can match every row and change or wipe real data. Prefer the `AND` pair above, which can only narrow results.
+- In an address, `#` starts a fragment and spaces get encoded, so send `#` as `%23` and make sure a trailing space after `--` survives (for example as `--+` or `-- -`).
 - When nothing shows, try a short delay such as `sleep(5)` and time the reply. Keep delays short and requests few.
 - Tools such as sqlmap automate this, but they send many requests. Use them only if the program's rules allow it.
 - Keep your proof small, such as the database version or name. Never copy real customer data.
@@ -147,7 +149,7 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
   room="sqli"
   client:visible
   prompt="Which single character do hunters usually type first to end the text early in a SQL query?"
-  answer={["'", 'single quote', 'apostrophe', 'quote']}
+  answer={["'", 'single quote', 'single quotes', 'apostrophe', 'quote', 'a quote', 'a single quote']}
   hint="It's the character that marks where text starts and ends."
 />
 
@@ -156,7 +158,7 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
   room="sqli"
   client:visible
   prompt="In MySQL, which two characters (followed by a space) start a comment that hides the rest of the query?"
-  answer={['--', 'double dash', 'two dashes']}
+  answer={['--', 'double dash', 'two dashes', '2 dashes', 'dash dash', 'two hyphens', 'double hyphen']}
   hint="Two of the same symbol."
 />
 
@@ -165,7 +167,7 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
   room="sqli"
   client:visible
   prompt="SQL injection where the page never shows the query's results is called ___ SQL injection."
-  answer={['blind']}
+  answer={['blind', 'blind sql injection', 'blind sqli']}
   hint="You can't see the results."
 />
 
@@ -174,7 +176,7 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
   room="sqli"
   client:visible
   prompt="What is the standard fix, where the command and the data are sent to the database separately?"
-  answer={['prepared statements', 'prepared statement', 'parameterized queries', 'parameterized query', 'parameterised queries', 'parameterised query']}
+  answer={['prepared statements', 'prepared statement', 'parameterized queries', 'parameterized query', 'parameterised queries', 'parameterised query', 'parameterised statements', 'parameterized statements']}
   hint="Prepared …"
 />
 
