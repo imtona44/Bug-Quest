@@ -106,9 +106,9 @@ Shopify's reply then contained a second, attacker-written response, and the brow
 
 Twitter copied a parameter called `reported_tweet_id` into a cookie, but it was careful: it turned LF into a space and refused requests containing CR. FileDescriptor knew that some systems mishandle characters that take several bytes to store.
 
-He picked a Chinese character whose code number is `U+560A`. That number ends in `0A`, the same as LF. Sent as `%E5%98%8A`, it looked harmless and passed the filter. Twitter then turned it back into its code number and dropped the part it couldn't use, the `56`, leaving `0A`: a real line feed. The character `U+560D` gave him a carriage return the same way.
+FileDescriptor picked a Chinese character whose code number is `U+560A`. That number ends in `0A`, the same as LF. Sent as `%E5%98%8A`, it looked harmless and passed the filter. Twitter then turned it back into its code number and dropped the part it couldn't use, the `56`, leaving `0A`: a real line feed. The character `U+560D` gave a carriage return the same way.
 
-With working line breaks he added a `Set-Cookie` header. He then showed the same trick could run a script on Twitter's login redirect that displayed a logged-in user's cookies, which helps explain the $3,500 bounty.
+With working line breaks FileDescriptor added a `Set-Cookie` header, then showed the same trick could run a script on Twitter's login redirect that displayed a logged-in user's cookies, which helps explain the $3,500 bounty.
 
 **Lesson:** a blocklist checks for specific characters. Try other encodings, such as multi-byte characters, and watch what the site turns them into.
 

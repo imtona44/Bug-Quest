@@ -105,9 +105,9 @@ S3 picks the bucket from the name in the address, which is why the attacker need
 
 ### Snapchat: a forgotten CDN setup (2016, $3,000)
 
-Fastly is a **CDN**. The address `fastly.sc-cdn.net` pointed at Fastly, but the service behind it had been cancelled and the record left behind. The hacker Ebrietas created his own Fastly setup that claimed the name and put a harmless `takeover.html` page on it as proof.
+Fastly is a **CDN**. The address `fastly.sc-cdn.net` pointed at Fastly, but the service behind it had been cancelled and the record left behind. The hacker Ebrietas created their own Fastly setup that claimed the name and put a harmless `takeover.html` page on it as proof.
 
-The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked the domain's security certificate (the file that proves a site's identity for https) on Censys, a search engine for internet scan data, to confirm Snapchat owned it. He thought the address was probably unused. According to the book this course follows, Snapchat replied that a small number of people on an old version of the app were still loading content from it, so an attacker could have served them their own files.
+The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting, Ebrietas checked the domain's security certificate (the file that proves a site's identity for https) on Censys, a search engine for internet scan data, to confirm Snapchat owned it. Ebrietas thought the address was probably unused. According to the book this course follows, Snapchat replied that a small number of people on an old version of the app were still loading content from it, so an attacker could have served them their own files.
 
 **Lessons:** confirm who owns a domain before reporting. And "unused" addresses are often still used by something.
 

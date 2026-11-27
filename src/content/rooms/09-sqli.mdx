@@ -102,11 +102,11 @@ A site's member search page builds its SQL by gluing in the search text.
 
 ### Uber: an unsubscribe link that talked to a database (2016, $4,000)
 
-The hacker Orange Tsai received a marketing email from Uber. Its unsubscribe link carried a parameter called `p` that looked like random letters. It was actually **base64**, a common way of packing text into letters and digits. Decoded, it was a small piece of data with his user ID and email address.
+The hacker Orange Tsai received a marketing email from Uber. Its unsubscribe link carried a parameter called `p` that looked like random letters. It was actually **base64**, a common way of packing text into letters and digits. Decoded, it was a small piece of data with Tsai's user ID and email address.
 
-He added a bit of SQL to the user ID, `and sleep(12)=1`, packed it back into base64 and opened the link. The page took more than 12 seconds to answer. That pause meant the database had run his command: a **blind** SQL injection. The page showed nothing, but the timing gave it away.
+Tsai added a bit of SQL to the user ID, `and sleep(12)=1`, packed it back into base64 and opened the link. The page took more than 12 seconds to answer. That pause meant the database had run that command: a **blind** SQL injection. The page showed nothing, but the timing gave it away.
 
-To prove it without touching anyone's private data, he asked the database yes/no questions, such as *"is the first letter of the database's user name 'a'?"*, and watched whether the unsubscribe worked. A small script asked letter by letter and recovered the database's user name and database name. The vulnerable server belonged to an email company Uber used, and Uber still paid.
+To prove it without touching anyone's private data, Tsai asked the database yes/no questions, such as *"is the first letter of the database's user name 'a'?"*, and watched whether the unsubscribe worked. A small script asked letter by letter and recovered the database's user name and database name. The vulnerable server belonged to an email company Uber used, and Uber still paid.
 
 **Lessons:** decode anything that looks encoded, test it, and re-encode your test the same way. If nothing shows on the page, watch for changes in timing or behaviour.
 
@@ -114,7 +114,7 @@ To prove it without touching anyone's private data, he asked the database yes/no
 
 Drupal is popular software for building websites, and this bug was in Drupal 7. It used **prepared statements**, the standard fix for SQLi. But the part of Drupal that prepared queries for *lists* of values built the list's placeholder names (the named blanks in the query template, like `:name_0`) from keys the user could send.
 
-Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `. Because that key became part of the query *template* itself, before it was prepared, his SQL slipped through. Anyone could reach it through the login form, and an attacker could add commands of their own, such as creating a new administrator. Every unpatched Drupal site was at risk.
+Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `. Because that key became part of the query *template* itself, before it was prepared, that SQL slipped through. Anyone could reach it through the login form, and an attacker could add commands of their own, such as creating a new administrator. Every unpatched Drupal site was at risk.
 
 **Lesson:** try sending a value in an unexpected shape. For example, turn `name=peter` into a list with `name[]=peter` or `name[key]=peter`, and see how the site copes.
 

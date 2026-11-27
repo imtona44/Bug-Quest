@@ -115,7 +115,7 @@ A newsletter site lets people unsubscribe with a signed link. One part of the si
 
 Twitter's notification emails had unsubscribe links containing a `uid` (the user's ID) and a `sig` (a signature made from that ID). Mert Tasci changed `uid` to another user's ID and got an error, because the signature no longer matched. Many people would have stopped there.
 
-He kept going and sent the link with **two** `uid` parameters. This time it worked: another user was unsubscribed. Twitter checked the signature against one of the `uid` values but carried out the unsubscribe with the other. This is server-side HPP: the confusion happened inside Twitter's servers.
+Tasci kept going and sent the link with **two** `uid` parameters. This time it worked: another user was unsubscribed. Twitter checked the signature against one of the `uid` values but carried out the unsubscribe with the other. This is server-side HPP: the confusion happened inside Twitter's servers.
 
 **Lesson:** when a change fails because something is checked, try sending both values. And be persistent: the first "no" isn't always the final answer.
 

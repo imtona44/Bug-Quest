@@ -102,17 +102,17 @@ A site sends a "your profile changed" email, and builds the email template by gl
 
 When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. The map said some Uber sites used Flask with **Jinja2**, a Python template engine, even though the site Orange Tsai was testing was built with different software.
 
-Orange Tsai set his name on `riders.uber.com` to `{{ '7'*7 }}`. The profile page showed it as plain text, but the "your profile changed" email greeted him as `7777777`. Python repeats a piece of text when you multiply it, so this showed a Python template engine was running his name. The emails came from a separate Jinja2 service, just as the treasure map hinted. He then sent small Jinja2 instructions that listed some of the Python code available inside the template.
+Orange Tsai set their name on `riders.uber.com` to `{{ '7'*7 }}`. The profile page showed it as plain text, but the "your profile changed" email greeted Tsai as `7777777`. Python repeats a piece of text when you multiply it, so this showed a Python template engine was running that name. The emails came from a separate Jinja2 service, just as the treasure map hinted. Tsai then sent small Jinja2 instructions that listed some of the Python code available inside the template.
 
-He noted that a length limit on the name field stopped him going further, and reported it. Uber paid $10,000.
+Tsai noted that a length limit on the name field stopped them going further, and reported it. Uber paid $10,000.
 
 **Lessons:** check *everywhere* your input goes, including emails sent later. Learn what software a site uses. And once you've shown the bug is real, report it rather than pushing further.
 
 ### Unikrn: an error message that named the engine (2016, $400)
 
-While testing Unikrn, an eSports betting site, Peter Yaworski (the author of the book this course follows) set his profile name to `{7*7}` and used the "invite a friend" feature to invite himself. The invitation email arrived with a template error from **Smarty**, a PHP template engine. His input had reached a template.
+While testing Unikrn, an eSports betting site, Peter Yaworski (the author of the book this course follows) set their profile name to `{7*7}` and used the "invite a friend" feature to invite themselves. The invitation email arrived with a template error from **Smarty**, a PHP template engine. That input had reached a template.
 
-Next he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read the first 100 characters of a system file as proof. Reading files goes further than most programs allow without asking first, so check the rules before you try anything like it. Unikrn fixed it within the hour.
+Next Yaworski tried `{$smarty.version}` as the name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. Yaworski used them to print a test word, then to read the first 100 characters of a system file as proof. Reading files goes further than most programs allow without asking first, so check the rules before you try anything like it. Unikrn fixed it within the hour.
 
 **Lessons:** error messages are clues. When you find the engine's name, read its documentation for what its brackets can do.
 

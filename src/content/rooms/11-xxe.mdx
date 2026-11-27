@@ -113,9 +113,9 @@ Google's Toolbar had a gallery where developers could upload XML files describin
 
 ### Wikiloc: a hiking trail that phoned home (2015, paid in merchandise)
 
-Wikiloc lets people share outdoor trails by uploading `.gpx` files. David Sopas first downloaded a real trail file so his upload would match what the site expected. He added an external entity pointing at **his own website** and used it as the trail's name. When he uploaded it, Wikiloc's server sent a request to his site: proof that the parser followed external entities, without reading any files.
+Wikiloc lets people share outdoor trails by uploading `.gpx` files. David Sopas first downloaded a real trail file so the upload would match what the site expected. Sopas added an external entity pointing at **a website of Sopas's own** and used it as the trail's name. When Sopas uploaded it, Wikiloc's server sent a request to that site: proof that the parser followed external entities, without reading any files.
 
-The page didn't show the result, so he went **out-of-band**. His upload made Wikiloc load a second DTD from his server, which built an entity that sent the contents of `/etc/issue` (a file naming the operating system) back to his server inside a web address. Wikiloc rewarded him with merchandise.
+The page didn't show the result, so Sopas went **out-of-band**. The upload made Wikiloc load a second DTD from Sopas's server, which built an entity that sent the contents of `/etc/issue` (a file naming the operating system) back to that server inside a web address. Wikiloc rewarded Sopas with merchandise.
 
 **Lessons:** keep the file's normal structure and add your entity where text is used. When the page shows nothing, make the server send the data to you.
 

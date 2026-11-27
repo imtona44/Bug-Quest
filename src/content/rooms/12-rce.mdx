@@ -97,15 +97,15 @@ A site offers a "check if a website is up" tool, which runs `ping` with whatever
 
 ImageMagick is a hugely popular **library** for processing images. In May 2016 serious flaws, nicknamed ImageTragick, were made public: certain image formats (such as MVG and SVG) could tell ImageMagick to fetch an outside file, and that address was passed to a system command without being cleaned, so extra commands could slip in. ImageMagick also guesses a file's type from its contents, not its name, so a malicious file with an innocent name, like `exploit.png`, could get past simple upload checks.
 
-After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. He first tested the published example file on his own server to make sure it worked. Then he uploaded it as his profile image on Polyvore, a site owned by Yahoo. The file made Polyvore's server run `id` and send the result to his server.
+After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. Sadeghipour first tested the published example file on a server of their own to make sure it worked. Then Sadeghipour uploaded it as a profile image on Polyvore, a site owned by Yahoo. The file made Polyvore's server run `id` and send the result to that server.
 
 **Lessons:** follow published bugs in popular libraries and check whether sites have patched them. Rehearse on your own server first.
 
 ### Algolia: a secret key on GitHub (2016, $500)
 
-Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. He found a **secret key** for a Ruby on Rails app (Rails is a popular framework for building websites in the Ruby language) that had been committed publicly by mistake.
+Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. Prins found a **secret key** for a Ruby on Rails app (Rails is a popular framework for building websites in the Ruby language) that had been committed publicly by mistake.
 
-That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, he could sign a cookie of his own containing an object that runs code as it's loaded. Using a public exploit for exactly this, he got a **reverse shell** on the server. He ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell or writing a file goes further than most programs allow today without asking first.
+That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, Prins could sign a cookie containing an object that runs code as it's loaded. Using a public exploit for exactly this, Prins got a **reverse shell** on the server, ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell or writing a file goes further than most programs allow today without asking first.
 
 **Lessons:** secrets leak into public code more often than you'd think. And deserializing data an attacker controls is dangerous.
 

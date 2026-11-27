@@ -93,7 +93,7 @@ No JavaScript ran at any point. The whole attack relied on the visitor trusting 
 
 Coinbase let users write reviews of apps. It removed HTML tags from reviews, so typing `<h1>This is a test</h1>` just showed the words.
 
-A hacker wrote the same tags as **HTML entities** instead: every character as its number code, starting with `&#60;` for `<`. Coinbase's filter didn't recognise those as tags and let them through. Then Coinbase's own code decoded those codes back into real characters before putting the review on the page, so they became working HTML. He used it to show a username box and a password box inside a review.
+A hacker wrote the same tags as **HTML entities** instead: every character as its number code, starting with `&#60;` for `<`. Coinbase's filter didn't recognise those as tags and let them through. Then Coinbase's own code decoded those codes back into real characters before putting the review on the page, so they became working HTML. The hacker used it to show a username box and a password box inside a review.
 
 Because it only works if someone is fooled into typing their password, Coinbase paid less than for a bug that needs no help from the victim.
 

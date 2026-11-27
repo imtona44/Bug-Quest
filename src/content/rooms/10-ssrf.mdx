@@ -95,17 +95,17 @@ A site on AWS offers an "image preview" feature that fetches any address you giv
 
 When the gaming community ESEA launched its bug bounty program, Brett Buerhaus searched Google for its older `.php` pages (with a search like `site:play.esea.net ext:php`) and found `media_preview.php?url=`. A parameter called `url` is a classic SSRF clue.
 
-Pointing it at his own site gave an error: ESEA only wanted images. An address ending in `.png` worked. He then looked for a way to make the check see `.png` while the server fetched his normal page. A couple of common tricks didn't work, but changing the end of the address from `/1.png` to `?.png` did: the address still ended in `.png`, yet the server fetched his home page and treated the `.png` part as a harmless parameter.
+Buerhaus pointed it at a site of Buerhaus's own, which gave an error: ESEA only wanted images. An address ending in `.png` worked. Buerhaus then looked for a way to make the check see `.png` while the server fetched the normal page. A couple of common tricks didn't work, but changing the end of the address from `/1.png` to `?.png` did: the address still ended in `.png`, yet the server fetched the site's home page and treated the `.png` part as a harmless parameter.
 
-He first showed that his page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, he pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. He stopped there and reported it.
+Buerhaus first showed that the page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, Buerhaus pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. Buerhaus stopped there and reported it.
 
 **Lessons:** a parameter that takes an address is worth testing. And show the strongest *safe* proof: an internal host name tells a company far more than "it fetched my site".
 
 ### Google: a DNS tool that could look inside (2017)
 
-Google's G Suite Toolbox included a tool for looking up a domain's DNS entries, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, the tool's own server. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed. This is still SSRF, just through a DNS tool instead of a web fetch: the tool sent network requests for him, from inside Google's network.
+Google's G Suite Toolbox included a tool for looking up a domain's DNS entries, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, the tool's own server. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed. This is still SSRF, just through a DNS tool instead of a web fetch: the tool sent network requests for Ahrens, from inside Google's network.
 
-He then had Burp's Intruder tool (which sends many requests automatically) try a long list of internal addresses until one internal DNS server answered. Google's internal sites lived under `corp.google.com`, and he found the internal name `ad.corp.google.com` by trying names under it (it also appears in publicly available code). The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
+Ahrens then had Burp's Intruder tool (which sends many requests automatically) try a long list of internal addresses until one internal DNS server answered. Google's internal sites lived under `corp.google.com`, and Ahrens found the internal name `ad.corp.google.com` by trying names under it (it also appears in publicly available code). The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
 
 **Lessons:** read error messages closely, because "did not respond" and "not allowed" mean very different things. Internal names are valuable proof that you've reached inside.
 
