@@ -1,7 +1,61 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SITE_NAME } from '../lib/site';
+import RoomCard from '../components/RoomCard.astro';
+import { getRooms } from '../lib/rooms';
+import { TRACKS } from '../lib/tracks';
+import { BOOK, SITE_NAME } from '../lib/site';
+
+const rooms = await getRooms();
+const groups = TRACKS.map((t) => ({ ...t, rooms: rooms.filter((r) => r.data.track === t.id) })).filter(
+  (g) => g.rooms.length > 0,
+);
 ---
-<BaseLayout title={SITE_NAME} description="Learn web hacking from real bug bounty reports.">
-  <h1>{SITE_NAME}</h1>
+<BaseLayout title={SITE_NAME} description="Learn how real websites get hacked, one plain-English room at a time.">
+  <section class="hero">
+    <p class="eyebrow">Free · Beginner friendly · Nothing to install</p>
+    <h1>Learn how real websites get hacked</h1>
+    <p class="lede">
+      Each room takes one kind of web bug, explains it in plain words, lets you watch the attack step by step, and
+      retells real bug bounty reports that paid out. Then you answer a few questions to check you've got it.
+    </p>
+    <ol class="how">
+      <li><strong>Read the idea</strong> — an everyday analogy, no jargon.</li>
+      <li><strong>Watch the attack</strong> — click through it one step at a time.</li>
+      <li><strong>Check yourself</strong> — answer questions; your progress is saved in this browser.</li>
+    </ol>
+    <p class="note">
+      Only test websites that invite you to, such as bug bounty programs. Rooms follow the chapters of
+      <a href={BOOK.url}><cite>{BOOK.title}</cite></a>.
+    </p>
+  </section>
+
+  {
+    groups.map((g) => (
+      <section class="track" aria-labelledby={`track-${g.id}`}>
+        <h2 id={`track-${g.id}`}>{g.label}</h2>
+        <p class="track-blurb">{g.blurb}</p>
+        <ul class="room-grid">
+          {g.rooms.map((room) => (
+            <li>
+              <RoomCard room={room} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
 </BaseLayout>
+
+<style>
+  .hero { padding: 1.5rem 0 1rem; }
+  .eyebrow { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin: 0; }
+  .hero h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 0.4rem 0 0.8rem; }
+  .lede { font-size: 1.1rem; color: var(--muted); margin: 0; }
+  .how { margin: 1.2rem 0; padding-left: 1.3rem; }
+  .how li { margin: 0.3rem 0; }
+  .note { font-size: 0.9rem; color: var(--muted); }
+  .track { margin-top: 2rem; }
+  .track h2 { margin-bottom: 0.2rem; }
+  .track-blurb { margin: 0 0 1rem; color: var(--muted); }
+  .room-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+</style>
