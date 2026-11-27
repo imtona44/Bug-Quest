@@ -1,0 +1,70 @@
+---
+import '../styles/global.css';
+import { BOOK, SITE_NAME, url } from '../lib/site';
+
+interface Props {
+  title: string;
+  description: string;
+}
+const { title, description } = Astro.props;
+const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('bhr-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-row">
+        <a class="brand" href={url('/')}>{SITE_NAME}</a>
+        <button class="theme-toggle" type="button" aria-label="Switch between light and dark theme">◐</button>
+      </div>
+    </header>
+    <main id="main" class="wrap">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>
+          Rooms follow the chapters of <a href={BOOK.url}><cite>{BOOK.title}</cite></a> by {BOOK.author}
+          ({BOOK.publisher}, {BOOK.year}). This is an independent study guide, not affiliated with the author or
+          publisher — read the book for the full story.
+        </p>
+      </div>
+    </footer>
+    <script>
+      document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'light' ? 'dark' : 'light';
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('bhr-theme', next);
+        } catch {}
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .site-header { border-bottom: 1px solid var(--line); background: var(--panel); }
+  .header-row { display: flex; align-items: center; justify-content: space-between; min-height: 56px; }
+  .brand { font-weight: 800; color: var(--text); text-decoration: none; letter-spacing: 0.01em; }
+  .brand::before { content: '▸ '; color: var(--accent); }
+  .theme-toggle { padding: 0.3rem 0.6rem; font-size: 1.1rem; }
+  .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; padding: 1.5rem 0; }
+</style>
