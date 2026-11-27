@@ -1,0 +1,177 @@
+---
+title: Cross-Site Request Forgery (CSRF)
+order: 4
+chapter: "4"
+track: client-side
+difficulty: easy
+minutes: 20
+summary: When another website makes your logged-in browser do things you never asked for.
+sources:
+  - title: "Shopify Twitter disconnect CSRF (HackerOne #111216)"
+    url: https://hackerone.com/reports/111216
+  - title: "Instacart delivery zones CSRF (HackerOne #157993)"
+    url: https://hackerone.com/reports/157993
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Imagine an office where the mailroom will act on any letter that arrives on your company's letterhead. You never write a bad letter. But a stranger slips one into your outgoing tray, the office stamps your letterhead on it as usual, and the mailroom obeys.
+
+Your browser works like that office. Once you're logged in to a site, your browser attaches that site's **cookie** to *every* request it sends there, no matter which page caused the request. So if a site only checks the cookie, a completely different website can make your browser send a request that looks exactly like you. That's **cross-site request forgery**, or **CSRF** (often said "sea-surf").
+
+The attacker never sees your cookie. They don't need to: your own browser hands it over.
+
+If cookies and requests are new to you, start with <RoomLink slug="basics">Bug Bounty Basics</RoomLink>.
+
+**Words to know**
+
+- **Cookie** — a small note a site asks your browser to keep and send back with every request to that site.
+- **Session** — your logged-in state. A session cookie is what proves "this is Bob" to the site.
+- **Forged request** — a request your browser sent on your behalf, but that you never meant to make.
+- **CSRF token** — a secret, random value a site puts in its own forms. Another website can't read it, so it can't include it.
+- **SameSite** — a cookie setting that tells the browser not to send the cookie when the request comes from a different site.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+Bob is logged in to his bank and then visits a page the attacker controls.
+
+<AttackFlow
+  client:visible
+  title="CSRF attack on a bank transfer"
+  actors={[
+    { id: 'victim', label: "Bob's browser", kind: 'browser' },
+    { id: 'bank', label: 'bank.example', kind: 'server' },
+    { id: 'evil', label: 'evil.example', kind: 'attacker' },
+  ]}
+  steps={[
+    {
+      from: 'victim',
+      to: 'bank',
+      label: 'Logs in',
+      caption: "Bob logs in to his bank. The bank's reply sets a session cookie, and Bob's browser keeps it.",
+      detail: 'HTTP/1.1 200 OK\nSet-Cookie: session=8f3a…',
+    },
+    {
+      from: 'victim',
+      to: 'evil',
+      label: 'Opens a link',
+      caption: "Later, still logged in, Bob opens a link from an email. It leads to the attacker's page.",
+    },
+    {
+      from: 'evil',
+      to: 'victim',
+      label: 'Page with hidden form',
+      caption: 'The page contains an invisible form aimed at the bank, and a tiny script that submits it the moment the page loads.',
+      detail: "<form action=\"https://bank.example/transfer\" method=\"POST\">\n  <input type=\"hidden\" name=\"to\" value=\"attacker\">\n  <input type=\"hidden\" name=\"amount\" value=\"500\">\n</form>\n<script>document.forms[0].submit()</script>",
+    },
+    {
+      from: 'victim',
+      to: 'bank',
+      label: 'POST /transfer + cookie',
+      caption: "Bob's browser sends the form to the bank and, as always, attaches Bob's bank cookie.",
+      detail: 'POST /transfer HTTP/1.1\nHost: bank.example\nCookie: session=8f3a…\n\nto=attacker&amount=500',
+    },
+    {
+      from: 'bank',
+      to: 'victim',
+      label: 'Transfer done',
+      caption: "The bank sees a valid cookie and checks nothing else, so it moves the money. Bob never clicked anything on the bank's site.",
+    },
+  ]}
+/>
+
+In real browsers today, a cookie's **SameSite** setting can stop step 4. Task 4 explains why hunters still find CSRF anyway.
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Shopify: an image that unplugged Twitter (2016, $500)
+
+A Shopify app let shop owners connect their Twitter account so they could tweet about products. It also had a link to disconnect the account, and that link did its job with a plain GET request: just visiting the address was enough.
+
+A hacker (WeSecureApp) made a web page containing nothing but an image tag whose "picture" address was the disconnect link. When a shop owner viewed that page, their browser tried to load the image, sent the GET request with their Shopify app cookie, and their Twitter account was disconnected. No picture ever appeared.
+
+**Lesson:** a GET request should never change anything. Even an `<img>` tag can trigger one, from any website.
+
+### Instacart: moving a shopper's delivery zone (2015, $100)
+
+Instacart lets the people who deliver groceries choose the zones they work in. The app saved that choice with a POST request to an address on Instacart's admin site, and nothing checked where the request came from.
+
+A hacker built a page with a hidden form that posted a new ZIP code (`10001`) and an `override` setting of `true` to that address. A shopper who opened the page and pressed its button had their work zone changed. Adding a small script to submit the form automatically, as in the diagram, would have made the report even stronger.
+
+**Lesson:** don't only test web pages. Look at the API addresses that apps and admin tools call behind the scenes, because developers often forget to protect them.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Any action that changes something: email, password, settings, linked accounts, payments, deletions.
+- Is it a GET request? A GET that changes data is a red flag on its own.
+- Does the request carry a CSRF token? Try removing it, or changing one character. If the site still accepts the request, the token isn't really being checked.
+- Check the cookie's **SameSite** setting in your browser's developer tools (Application or Storage tab). `SameSite=None` means the cookie is sent even when another site causes the request.
+- Remember API endpoints used by mobile apps and admin tools, not just the pages you click through.
+
+**Why it still matters today**
+
+Some browsers, such as Chrome, now treat cookies that don't choose a SameSite setting as `Lax`, which stops a hidden POST form like the one in the diagram. Sites can't rely on that: browsers differ, cookies can be set to `SameSite=None`, and with `Lax` a GET that changes data can still be triggered just by getting someone to click a link.
+
+**How developers fix it**
+
+- Require a **CSRF token** on every request that changes something, and reject requests without the right one.
+- Set session cookies to `SameSite=Lax` or `SameSite=Strict`.
+- Never change data with a GET request.
+- For the most important actions, like changing an email or password, ask for the password again.
+
+A CSRF token only helps while the attacker can't read the page. If the site also has <RoomLink slug="xss">Cross-Site Scripting</RoomLink>, the attacker's script runs on the site itself and can read the token.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="csrf-cookie"
+  room="csrf"
+  client:visible
+  prompt="What does the browser attach automatically to every request to a site, which CSRF takes advantage of?"
+  answer={['cookie', 'cookies', 'the cookie', 'session cookie', 'the session cookie']}
+  hint="It's the note that proves you're logged in."
+/>
+
+<Question
+  id="csrf-get"
+  room="csrf"
+  client:visible
+  prompt={"Which HTTP method should never change data, because even an <img> tag on another site can trigger it?"}
+  answer={['GET']}
+  hint="Look at the Shopify case."
+/>
+
+<Question
+  id="csrf-token"
+  room="csrf"
+  client:visible
+  prompt="What is the secret, random value a site puts in its own forms to stop CSRF called?"
+  answer={['csrf token', 'a csrf token', 'anti-csrf token', 'csrf-token', 'token']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="samesite"
+  room="csrf"
+  client:visible
+  prompt="Which cookie setting, when set to Lax or Strict, stops the browser sending the cookie on most requests caused by other sites?"
+  answer={['SameSite', 'same site', 'same-site']}
+  hint="Same…"
+/>
+
+</Task>
