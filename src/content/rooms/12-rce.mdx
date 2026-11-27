@@ -105,7 +105,7 @@ After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. 
 
 Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. He found a **secret key** for a Ruby on Rails app that had been committed publicly by mistake.
 
-That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, he could sign a cookie of his own containing an object that runs code as it's loaded. Using a public exploit for exactly this, he got a **reverse shell** on the server. He ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell goes further than most programs allow today without asking first.
+That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, he could sign a cookie of his own containing an object that runs code as it's loaded. Using a public exploit for exactly this, he got a **reverse shell** on the server. He ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell or writing a file goes further than most programs allow today without asking first.
 
 **Lessons:** secrets leak into public code more often than you'd think. And deserializing data an attacker controls is dangerous.
 
@@ -119,7 +119,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
 - Try command separators one at a time: `;`, `&&`, `|`, backticks, `$(…)`, and a line break (`%0a`).
 - If nothing shows on the page, use a delay like `sleep 5`, or make the server request your own server, to see whether your command ran.
 - Look for leaked secrets in public code repositories and JavaScript files, and for outdated libraries with published bugs.
-- Test safely: prove it with `id`, `whoami` or a short `sleep`, then stop. Don't read data, change files or open a reverse shell unless the program explicitly allows it.
+- Test safely: a single harmless command like `id` (or a short `sleep`) is the usual proof for command injection. Check the program's rules, and ask before anything more: no reading data, changing files or reverse shells. If you find a leaked secret, report it; don't use it to log in or sign anything without permission.
 
 **How developers fix it**
 

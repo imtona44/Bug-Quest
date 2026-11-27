@@ -119,7 +119,7 @@ He then had Burp try addresses in the private `10.x.x.x` range until one interna
 - Then try internal targets: `http://127.0.0.1`, `http://localhost`, private ranges, and `http://169.254.169.254/` for cloud metadata.
 - If those are blocked, try other ways of writing the same address, such as `127.1` or the number `2130706433`. Or have your own server reply with a redirect to the internal address. It's the same idea as an <RoomLink slug="open-redirect">Open Redirect</RoomLink>, but aimed at the server instead of a visitor.
 - For blind SSRF, compare how long replies take and which errors appear for different addresses and ports.
-- Test safely: stop at a harmless proof like a host name. Don't request the access-key path, never use any keys you see, and don't flood internal machines with requests.
+- Test safely: stop at a harmless proof like a host name. Don't request the access-key path, and never use any keys you see. Scanning internal addresses or ports needs the program's OK; keep it to a handful of requests.
 
 **How developers fix it**
 

@@ -37,7 +37,7 @@ XML has a shortcut feature called an **entity**: a name like `&company;` that ge
 <trail><name>&xxe;</name></trail>
 ```
 
-That's an **XML external entity** attack, or **XXE**. `/etc/passwd` is a standard Linux file listing the system's user accounts. It holds no passwords nowadays, so reports often use it as proof. XXE can also make the server fetch addresses, which makes it a route to <RoomLink slug="ssrf">Server-Side Request Forgery</RoomLink>.
+That's an **XML external entity** attack, or **XXE**. `/etc/passwd` is a standard Linux file listing the system's user accounts. It holds no passwords nowadays, so older reports often used it as proof. XXE can also make the server fetch addresses, which makes it a route to <RoomLink slug="ssrf">Server-Side Request Forgery</RoomLink>.
 
 XML hides in many places: uploads of `.xml`, `.gpx` (map tracks), `.svg` images, Office files like `.docx` and `.xlsx` (which are zipped XML), RSS feeds and older APIs.
 
@@ -129,7 +129,7 @@ The page didn't show the result, so he went **out-of-band**. His upload made Wik
 - Start with an entity that points at a server you control. A request arriving proves the bug without reading anything.
 - Keep the file's original structure and put your entity where its text gets shown.
 - If nothing shows on the page, use an external DTD to send data out-of-band.
-- Test safely: prove it with a request to your own server or a harmless file like `/etc/hostname`. Don't read sensitive files, and ask the program before reading any file.
+- Test safely: prove it with a request to your own server. Read a file (even a harmless one like `/etc/hostname`) only if the program's rules allow it or you've asked first.
 
 **How developers fix it**
 
