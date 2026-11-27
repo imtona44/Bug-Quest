@@ -45,6 +45,8 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 - Keep AttackFlow labels at 24 characters or fewer.
 - Put `client:visible` as the first prop on `<AttackFlow>`.
 - Link to another room only with `<RoomLink slug="xss">Cross-Site Scripting</RoomLink>` (import it from `../../components/RoomLink.astro`). It fails the build if the room doesn't exist, so mention rooms that aren't published yet as plain text ("a later room").
+- Every **Spot it / stop it** task ends its "Where hunters look" list with a **Test safely** bullet specific to that bug.
+- Never write a raw link to a room (`](/rooms/…)` or `href="/rooms/…"`); always use `<RoomLink>`.
 
 ## Deploying under a sub-path
 
