@@ -49,6 +49,7 @@
   font-size: 0.85rem;
   white-space: pre;
 }
+.flow-controls button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .flow-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.75rem; }
 .flow-count { font-family: var(--font-mono); color: var(--muted); min-width: 3.5em; text-align: center; }
 

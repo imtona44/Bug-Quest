@@ -19,7 +19,11 @@ export function clampStep(step: number, count: number): number {
 }
 
 export function validateFlow(actors: Actor[], steps: FlowStep[]): void {
-  const ids = new Set(actors.map((a) => a.id));
+  const ids = new Set<string>();
+  for (const a of actors) {
+    if (ids.has(a.id)) throw new Error(`AttackFlow: duplicate actor id "${a.id}"`);
+    ids.add(a.id);
+  }
   steps.forEach((s, i) => {
     for (const end of [s.from, s.to]) {
       if (!ids.has(end)) throw new Error(`AttackFlow: step ${i + 1} uses unknown actor "${end}"`);

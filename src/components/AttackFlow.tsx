@@ -43,7 +43,7 @@ export default function AttackFlow({ title, actors, steps }: Props) {
       aria-label={`${title}. Use the Next and Back buttons or the arrow keys to step through.`}
     >
       <div className="flow-scroll">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title}>
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} style={{ maxWidth: width }}>
           <defs>
             <marker id={`${uid}-m`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path className="flow-marker" d="M0,0 L10,5 L0,10 z" />
@@ -70,6 +70,7 @@ export default function AttackFlow({ title, actors, steps }: Props) {
             const x1 = x(s.from);
             const x2 = x(s.to);
             const self = s.from === s.to;
+            const lastColumn = self && actors.findIndex((a) => a.id === s.from) === actors.length - 1;
             const dir = x2 >= x1 ? 1 : -1;
             return (
               <g key={i} className={`flow-step${isCurrent ? ' is-current' : ''}`}>
@@ -77,7 +78,11 @@ export default function AttackFlow({ title, actors, steps }: Props) {
                   <path
                     className="flow-arrow"
                     pathLength={1}
-                    d={`M${x1},${y - 8} h${LOOP} v18 h${-LOOP + 6}`}
+                    d={
+                      lastColumn
+                        ? `M${x1},${y - 8} h${-LOOP} v18 h${LOOP - 6}`
+                        : `M${x1},${y - 8} h${LOOP} v18 h${-LOOP + 6}`
+                    }
                     markerEnd={marker}
                   />
                 ) : (
@@ -91,7 +96,12 @@ export default function AttackFlow({ title, actors, steps }: Props) {
                     markerEnd={marker}
                   />
                 )}
-                <text className="flow-arrow-label" x={self ? x1 + LOOP + 8 : (x1 + x2) / 2} y={y - 10} textAnchor={self ? 'start' : 'middle'}>
+                <text
+                  className="flow-arrow-label"
+                  x={self ? (lastColumn ? x1 - LOOP - 8 : x1 + LOOP + 8) : (x1 + x2) / 2}
+                  y={y - 10}
+                  textAnchor={self ? (lastColumn ? 'end' : 'start') : 'middle'}
+                >
                   {i + 1}. {s.label}
                 </text>
               </g>
@@ -118,16 +128,16 @@ export default function AttackFlow({ title, actors, steps }: Props) {
       )}
 
       <div className="flow-controls">
-        <button type="button" onClick={() => go(step - 1)} disabled={step === 0}>
+        <button type="button" onClick={() => go(step - 1)} aria-disabled={step === 0}>
           ← Back
         </button>
         <span className="flow-count">
           {step} / {steps.length}
         </span>
-        <button type="button" className="primary" onClick={() => go(step + 1)} disabled={step === steps.length}>
+        <button type="button" className="primary" onClick={() => go(step + 1)} aria-disabled={step === steps.length}>
           Next →
         </button>
-        <button type="button" className="link-button" onClick={() => go(0)} disabled={step === 0}>
+        <button type="button" className="link-button" onClick={() => go(0)} aria-disabled={step === 0}>
           Restart
         </button>
       </div>

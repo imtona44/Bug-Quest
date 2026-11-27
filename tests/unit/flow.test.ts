@@ -26,6 +26,17 @@ describe('validateFlow', () => {
       ]),
     ).not.toThrow();
   });
+  it('rejects duplicate actor ids', () => {
+    expect(() =>
+      validateFlow(
+        [
+          { id: 'a', label: 'A', kind: 'attacker' },
+          { id: 'a', label: 'B', kind: 'server' },
+        ],
+        [],
+      ),
+    ).toThrow('AttackFlow: duplicate actor id "a"');
+  });
   it('names the step and actor that is wrong', () => {
     expect(() =>
       validateFlow(actors, [
