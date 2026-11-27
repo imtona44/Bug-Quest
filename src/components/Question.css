@@ -7,6 +7,7 @@
   margin: 1rem 0;
 }
 .question.is-solved { border-left-color: var(--accent); }
+.question.is-revealed { border-left-color: var(--muted); }
 .question.is-wrong { border-left-color: var(--danger); }
 .question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
 .question-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -34,3 +35,5 @@
 @media (prefers-reduced-motion: reduce) {
   .question-feedback.bad { animation: none; }
 }
+
+.question-tools .link-button[aria-disabled='true'] { opacity: 0.5; cursor: default; }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { isCorrect } from '../lib/answers';
 import { getSolved, markSolved } from '../lib/progress';
 import './Question.css';
@@ -19,6 +19,8 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
   const [status, setStatus] = useState<Status>('idle');
   const [showHint, setShowHint] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const feedbackRef = useRef<HTMLParagraphElement>(null);
+  const userAction = useRef(false);
   const shown = Array.isArray(answer) ? answer[0] : answer;
   const locked = status === 'solved' || status === 'revealed';
 
@@ -29,10 +31,18 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
     }
   }, [room, id, shown]);
 
-  function submit(e: FormEvent) {
+  useEffect(() => {
+    if ((status === 'solved' || status === 'revealed') && userAction.current) {
+      userAction.current = false;
+      feedbackRef.current?.focus();
+    }
+  }, [status]);
+
+  function submit(e: SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     if (isCorrect(value, answer)) {
       markSolved(room, id);
+      userAction.current = true;
       setStatus('solved');
     } else {
       setStatus('wrong');
@@ -50,7 +60,10 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
           id={inputId}
           type="text"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => {
+            setValue(e.target.value);
+            if (status === 'wrong') setStatus('idle');
+          }}
           disabled={locked}
           autoComplete="off"
           spellCheck={false}
@@ -61,31 +74,42 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
         </button>
       </div>
       <div aria-live="polite">
-        {status === 'solved' && <p className="question-feedback ok">Correct ✓</p>}
+        {status === 'solved' && (
+          <p ref={feedbackRef} tabIndex={-1} className="question-feedback ok">
+            Correct ✓
+          </p>
+        )}
         {status === 'wrong' && (
           <p key={attempt} className="question-feedback bad">
             Not quite — try again.
           </p>
         )}
         {status === 'revealed' && (
-          <p className="question-feedback">
+          <p ref={feedbackRef} tabIndex={-1} className="question-feedback">
             Answer: <code>{shown}</code>
           </p>
         )}
+        {showHint && hint && !locked && <p className="question-hint">Hint: {hint}</p>}
       </div>
       {!locked && (
         <div className="question-tools">
           {hint && (
-            <button type="button" className="link-button" onClick={() => setShowHint(true)} disabled={showHint}>
+            <button type="button" className="link-button" aria-disabled={showHint} onClick={() => !showHint && setShowHint(true)}>
               Hint
             </button>
           )}
-          <button type="button" className="link-button" onClick={() => setStatus('revealed')}>
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              userAction.current = true;
+              setStatus('revealed');
+            }}
+          >
             Reveal answer
           </button>
         </div>
       )}
-      {showHint && hint && !locked && <p className="question-hint">Hint: {hint}</p>}
     </form>
   );
 }
