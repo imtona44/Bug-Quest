@@ -7,9 +7,9 @@ difficulty: medium
 minutes: 20
 summary: When two requests arrive at almost the same moment and both slip through a check meant to let only one pass.
 sources:
-  - title: "Race condition when accepting HackerOne invitations (HackerOne #119354)"
+  - title: "Race Conditions Exist When Accepting Invitations (HackerOne #119354)"
     url: https://hackerone.com/reports/119354
-  - title: "Shopify partner email confirmation bypass (HackerOne #300305)"
+  - title: "Ability to bypass partner email confirmation to take over any store given an employee email (HackerOne #300305)"
     url: https://hackerone.com/reports/300305
 questions: 4
 ---
@@ -89,11 +89,11 @@ A shop offers a $50 coupon that can be used once. The attacker sends two "apply 
 
 <Task n={3} title="Real cases">
 
-### HackerOne: one invite, two new members (2016, paid in merchandise)
+### HackerOne: one invite, two new members (2016)
 
-HackerOne invited people to programs with links that were meant to be used once. Peter Yaworski (the author of the book this course follows) guessed that accepting an invite meant looking up the link's record, adding the person, and then marking the link as used, which leaves a gap for a race.
+According to the book this course follows, HackerOne invited people to programs with links meant to be used only once, and Peter Yaworski (the book's author) guessed that accepting an invite meant looking up the link's record, adding the person, and then marking the link as used, which leaves a gap for a race.
 
-Yaworski created a test program and invited one of their own test accounts. Then they opened the same invite link in two separate browsers, each logged in as a different test account, and clicked both Accept buttons as fast as possible. It took two attempts, but both accounts were added from one invite. The report itself said this wasn't a huge problem on its own.
+Yaworski created a test program and invited one of their own test accounts. Then they opened the same invite link in two separate browsers, each logged in as a different test account, and clicked both Accept buttons as fast as possible. It took two attempts, but both accounts were added from one invite. The report itself said this wasn't a huge problem on its own. According to the book, it was rewarded with HackerOne merchandise.
 
 **Lesson:** sometimes two quick clicks are enough. When a step must happen only once, try doing it twice at the same moment.
 
@@ -101,7 +101,7 @@ Yaworski created a test program and invited one of their own test accounts. Then
 
 On Shopify's Partners platform, a partner whose email matched a store employee's could gain access to that store, which made a verified email address very valuable. Tanner Emek had read an earlier, publicly disclosed Shopify report about that behaviour and set out to get an employee's address verified on a partner account they controlled.
 
-Emek changed the account's email to an address they owned and received a confirmation link, but didn't click it yet. Next they changed the email again, to the employee's address. That request took a second or two to finish. While it was still running, they opened the old confirmation link in another tab. Because of the race, Shopify marked the *employee's* address as confirmed on Emek's account. In the report, Emek noted it could take a few tries. With that confirmed address, they could take over any store where that person worked.
+Emek changed the account's email to an address they owned and received a confirmation link, but didn't click it yet. Next they changed the email again, to the employee's address. That request took a second or two to finish. While it was still running, they opened the old confirmation link in another tab. By then the account's email field already held the employee's address, so the old link confirmed whatever address the account had at that moment. Because of the race, Shopify marked the *employee's* address as confirmed on Emek's account. In the report, Emek noted it could take a few tries. As proof, their partner account showed the employee's address as confirmed, and Emek explained that this could give access to any store where that person worked.
 
 Emek's report put the cause down to the site not properly using a database transaction, a way of making several updates happen as one. According to the book this course follows, Shopify fixed it by locking the account record during these actions and making store owners approve every partner request.
 
@@ -117,11 +117,11 @@ Emek's report put the cause down to the site not properly using a database trans
 - Multi-step changes, like changing an email and confirming it, where one step can land in the middle of another.
 - Slow requests and background jobs (tasks a site runs later, like sending payments), which leave longer gaps between check and use.
 - Tools help you send requests in parallel. For example, Burp's Repeater can send a group of requests at the same moment.
-- Test safely: use your own accounts and test data, never real money or real stock, and send only a handful of parallel requests, not a flood. Stop once you've shown the limit can be beaten, and check the program's rules before going further.
+- Test safely: use your own accounts and test data, never real money or real goods, and send only a handful of parallel requests, not a flood. Stop once you've shown the limit can be beaten, and check the program's rules before going further.
 
 **How developers fix it**
 
-- Make the check and the update one step the database does atomically, for example "mark the coupon as used only if it's still unused".
+- Make the check and the update one step the database does atomically (all at once, with nothing able to slip in between), for example "mark the coupon as used only if it's still unused".
 - Use locks or database transactions so a second request waits for the first to finish.
 - Add unique rules in the database, so a coupon or invite simply can't be recorded as used twice.
 - Re-check conditions at the moment of use, not only when a request first arrives.
@@ -144,7 +144,7 @@ Emek's report put the cause down to the site not properly using a database trans
   room="race-conditions"
   client:visible
   prompt="To test for a race condition, you send several requests at the same moment. What is the word for that?"
-  answer={['in parallel', 'parallel', 'simultaneously', 'at the same time', 'concurrently', 'parallel requests']}
+  answer={['in parallel', 'parallel', 'simultaneously', 'simultaneous', 'at the same time', 'at the same moment', 'concurrently', 'parallel requests']}
   hint="The opposite of one after another."
 />
 
@@ -153,7 +153,7 @@ Emek's report put the cause down to the site not properly using a database trans
   room="race-conditions"
   client:visible
   prompt="What can a site use to make a second request wait until the first has finished with the same record?"
-  answer={['lock', 'a lock', 'locks', 'locking', 'a database lock', 'transaction', 'a transaction', 'database transaction', 'a database transaction']}
+  answer={['lock', 'a lock', 'locks', 'locking', 'a database lock', 'database locks', 'a lock on the record', 'locking the record', 'transaction', 'a transaction', 'database transaction', 'a database transaction']}
   hint="It's in the Words to know list."
 />
 
@@ -162,7 +162,7 @@ Emek's report put the cause down to the site not properly using a database trans
   room="race-conditions"
   client:visible
   prompt="In the Shopify case, which address did Tanner Emek get marked as confirmed?"
-  answer={["the employee's email", "the employee's address", "an employee's email", "employee's email", 'employee email', "the store employee's email", "a store employee's email", "the employee's email address"]}
+  answer={["the employee's email", "the employee’s email", "the employee's address", "an employee's email", "employee's email", 'employee email', 'the employee', 'employees email', 'the employees email address', "the store employee's email", "a store employee's email", "the employee's email address"]}
   hint="Someone else's address, at a store."
 />
 
