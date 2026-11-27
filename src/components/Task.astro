@@ -1,0 +1,39 @@
+---
+interface Props {
+  n: number;
+  title: string;
+  open?: boolean;
+}
+const { n, title, open = true } = Astro.props;
+---
+<details class="task" open={open}>
+  <summary><span class="task-n">Task {n}</span><span class="task-title">{title}</span></summary>
+  <div class="task-body"><slot /></div>
+</details>
+
+<style>
+  .task { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); margin: 1rem 0; }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.9rem 1rem;
+    font-weight: 700;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: '▾'; margin-left: auto; color: var(--muted); transition: transform 0.2s; }
+  .task:not([open]) summary::after { transform: rotate(-90deg); }
+  .task-n {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: 6px;
+    padding: 0.1rem 0.5rem;
+    white-space: nowrap;
+  }
+  .task-body { padding: 0 1rem 1rem; border-top: 1px solid var(--line); }
+  @media (prefers-reduced-motion: reduce) { summary::after { transition: none; } }
+</style>

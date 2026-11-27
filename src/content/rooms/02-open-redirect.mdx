@@ -1,0 +1,175 @@
+---
+title: Open Redirect
+order: 2
+chapter: "2"
+track: client-side
+difficulty: easy
+minutes: 15
+summary: When a website you trust can be tricked into forwarding you to a website you shouldn't visit.
+sources:
+  - title: "Shopify login open redirect (HackerOne #103772)"
+    url: https://hackerone.com/reports/103772
+  - title: "HackerOne interstitial redirect through Zendesk (HackerOne #111968)"
+    url: https://hackerone.com/reports/111968
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+
+<Task n={1} title="The idea">
+
+Picture a hotel concierge. You hand them a note that says *"take this guest to room 12"*, and they walk you there. Now imagine a stranger swaps your note for one that says *"take this guest out the back door to the van outside"* — and the concierge does it, because the note came from your hand.
+
+An **open redirect** is that concierge. Lots of websites have links that say "after you log in, send the visitor on to *this* page", like:
+
+```
+https://shop.example/login?next=/orders
+```
+
+The part after `next=` is a **parameter**: a value anyone can change in the address bar. If the site sends you wherever that parameter says, *without checking the place belongs to the site*, an attacker can write a link that **starts** on the real shop but **ends** on their own fake site.
+
+Why does that matter? People check the start of a link before they click it. A link beginning with `https://shop.example` looks safe — that's exactly why the trick works.
+
+**Words to know**
+
+- **Redirect** — the server telling your browser "don't stay here, go there instead".
+- **Location header** — the line in the server's reply that names where to go.
+- **302** — the most common "go somewhere else" status code. 301, 303, 307 and 308 redirect too.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+Click **Next** to play the attack one step at a time. Each arrow is a message sent across the internet.
+
+<AttackFlow
+  client:visible
+  title="Open redirect attack"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'victim', label: "Victim's browser", kind: 'browser' },
+    { id: 'shop', label: 'shop.example', kind: 'server' },
+    { id: 'evil', label: 'evil.example', kind: 'attacker' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'victim',
+      label: 'Sends a link',
+      caption: "The attacker emails a link. It starts with the real shop's address, so it looks safe.",
+      detail: 'https://shop.example/login?next=https://evil.example',
+    },
+    {
+      from: 'victim',
+      to: 'shop',
+      label: 'GET /login?next=…',
+      caption: 'The victim clicks. Their browser asks the real shop for the login page and passes along the next value.',
+      detail: 'GET /login?next=https://evil.example HTTP/1.1\nHost: shop.example',
+    },
+    {
+      from: 'shop',
+      to: 'victim',
+      label: '302 → evil.example',
+      caption: "The shop copies the next value straight into its reply without checking it. The Location header now points at the attacker's site.",
+      detail: 'HTTP/1.1 302 Found\nLocation: https://evil.example',
+    },
+    {
+      from: 'victim',
+      to: 'evil',
+      label: 'GET /',
+      caption: 'Browsers always follow a redirect. The victim lands on evil.example and may not notice the address changed.',
+      detail: 'GET / HTTP/1.1\nHost: evil.example',
+    },
+    {
+      from: 'evil',
+      to: 'victim',
+      label: 'Fake login page',
+      caption: "The fake site copies the shop's look and asks the victim to \"log in again\". Whatever they type goes to the attacker.",
+    },
+  ]}
+/>
+
+Tip: click the diagram, then use the ← and → keys.
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Shopify: one dot changed everything (2015, $500)
+
+After you logged in to a Shopify store, the site sent you on using a `checkout_url` parameter. Shopify didn't treat the value as a full address — it stuck it onto the end of the store's own address, so `checkout_url=/cart` meant `mystore.myshopify.com/cart`. That sounds safe.
+
+But a hacker tried `checkout_url=.attacker.com`, and the address became:
+
+```
+mystore.myshopify.com.attacker.com
+```
+
+Domain names are read **from the right**: the end decides who owns the address. This one belongs to `attacker.com`, and `mystore.myshopify.com` is just a sub-name the attacker picked. One dot turned a Shopify page into an attacker page.
+
+### HackerOne: the warning page that never showed (2016, $500)
+
+HackerOne shows a warning page — called an **interstitial** — before sending you to another website. Links to HackerOne's own addresses skip the warning, because they're trusted.
+
+HackerOne's help desk ran on a service called Zendesk, and a `hackerone.com/zendesk_session` link forwarded visitors to Zendesk with no warning. The hacker Mahmoud Jamal noticed that *anyone* can create their own Zendesk help desk and add JavaScript to its design. So he built a link that started on hackerone.com, passed through to his own Zendesk desk, and let his script there forward the browser to an evil site. No warning appeared at any point.
+
+Zendesk first said this wasn't a bug. Jamal kept digging until he could show the whole chain, and HackerOne paid. Their fix was to treat `zendesk_session` links as external, so the warning page appears.
+
+**Lessons:** if you only control part of an address, try characters that change its meaning, like `.` or `@`. And notice the outside services a site uses — each one is a new place to look.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Parameters named like `next`, `url`, `redirect`, `redirect_to`, `return_to`, `checkout_url`, `domain_name` — or tiny ones like `r` and `u`.
+- Login, logout and "continue" pages: anywhere a site sends you onward.
+- Your proxy history (for example in Burp): a reply with status 301/302 whose `Location` header contains a value you sent.
+
+**How developers fix it**
+
+- Only accept paths on your own site, like `/orders` — never full addresses.
+- Or keep a list of allowed destinations and refuse everything else.
+- Show a "you are leaving this site" page before going anywhere external.
+
+**How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens in the OAuth room later on.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="location-header"
+  room="open-redirect"
+  prompt="Which header in the server's reply tells the browser where to go next?"
+  answer="Location"
+  hint="It's named after a place."
+/>
+
+<Question
+  id="redirect-status"
+  room="open-redirect"
+  prompt="Give one HTTP status code that makes the browser redirect."
+  answer={['302', '301', '303', '307', '308']}
+  hint="They are all in the 300s."
+/>
+
+<Question
+  id="dot-trick"
+  room="open-redirect"
+  prompt="In the Shopify case, which single character at the start of checkout_url sent people to the attacker's domain?"
+  answer={['.', 'dot', 'period', 'full stop']}
+  hint="The end of a domain name decides who owns it."
+/>
+
+<Question
+  id="interstitial"
+  room="open-redirect"
+  prompt="What is the 'you are about to leave this site' warning page called?"
+  answer={['interstitial', 'interstitial page']}
+  hint="It starts with 'inter'."
+/>
+
+</Task>
