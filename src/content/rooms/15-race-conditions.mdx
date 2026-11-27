@@ -117,7 +117,7 @@ Emek's report put the cause down to the site not properly using a database trans
 - Multi-step changes, like changing an email and confirming it, where one step can land in the middle of another.
 - Slow requests and background jobs (tasks a site runs later, like sending payments), which leave longer gaps between check and use.
 - Tools help you send requests in parallel. For example, Burp's Repeater can send a group of requests at the same moment.
-- Test safely: use your own accounts and test data, never real money or real goods, and send only a handful of parallel requests, not a flood. Stop once you've shown the limit can be beaten, and check the program's rules before going further.
+- Test safely: use your own accounts and test data, never real money or real goods. The proof is the smallest harmless one: a handful of parallel requests (not a flood) showing the limit can be beaten once. Then stop. Anything more needs the program's rules to allow it, or you ask first.
 
 **How developers fix it**
 
@@ -144,7 +144,7 @@ Emek's report put the cause down to the site not properly using a database trans
   room="race-conditions"
   client:visible
   prompt="To test for a race condition, you send several requests at the same moment. What is the word for that?"
-  answer={['in parallel', 'parallel', 'simultaneously', 'simultaneous', 'at the same time', 'at the same moment', 'concurrently', 'parallel requests']}
+  answer={['in parallel', 'parallel', 'simultaneously', 'simultaneous', 'at the same time', 'at the same moment', 'concurrently', 'concurrent', 'parallel requests', 'concurrent requests', 'simultaneous requests', 'at once', 'all at once']}
   hint="The opposite of one after another."
 />
 

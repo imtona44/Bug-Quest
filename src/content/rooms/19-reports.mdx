@@ -129,7 +129,7 @@ Tanner Emek read a publicly disclosed Shopify report and worked out exactly what
 
 **How to write a report that gets fixed**
 
-This sample uses `alert(document.domain)`, the usual harmless proof: it only pops up a box naming the site. The hunter tests with their own two test accounts and deletes the test review straight afterwards.
+This sample uses `alert(document.domain)`, the usual harmless proof: it only pops up a box naming the site. The hunter tests on a product in their own test store, which only their two test accounts visit, so no real shopper sees the alert, and deletes the test review straight afterwards.
 
 ```text
 Title: Stored XSS in product reviews on shop.example
@@ -137,14 +137,14 @@ Title: Stored XSS in product reviews on shop.example
 Summary: A review containing a script runs in other visitors' browsers.
 
 Steps to reproduce:
-1. Log in as my test account (test-a) and open
-   https://shop.example/products/42
+1. Log in as my test account (test-a) and open a product in my own
+   test store: https://shop.example/products/42
 2. Post the review: <b>xss123</b><script>alert(document.domain)</script>
 3. Open the same page in another browser as my second test account (test-b).
 4. An alert showing shop.example appears.
 5. I deleted the test review straight afterwards.
 
-Impact: Every shopper who opens this product's reviews runs the attacker's
+Impact: Any shopper who opens a product page with such a review runs the attacker's
 script on shop.example, so it could act as them, for example changing
 their account details.
 Proof: screenshot and a 30-second video attached.
@@ -158,8 +158,8 @@ The book this course follows gives this advice for reports:
 - Explain the real impact for *this* company, not the worst thing imaginable.
 - Add proof: screenshots or a short video (under two minutes).
 - Reconfirm before sending: a fresh session, up-to-date software, and no protection you missed (for example a CSRF token sent in a header).
-- Be patient and polite. Expect a first reply within about five business days. If you disagree with a bounty, ask politely how it was decided, and compare only with that same company's reports.
-- Your statistics on bug bounty platforms follow you. Invalid reports can affect your invitations to private programs.
+- Be patient and polite. Expect a first reply within about five business days, unless the program's policy promises a different timeline. If you disagree with a bounty, ask politely how it was decided, and compare only with that same company's reports.
+- Your statistics on bug bounty platforms follow you. Invalid reports can affect your invitations to private programs (invite-only programs, which usually have less competition).
 
 **Where to go next**
 

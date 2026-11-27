@@ -27,7 +27,7 @@ Many bugs in this course come from sending tricky input. These two kinds don't. 
 - An **application logic bug** is a mistake in the rules. The code works as written, but what's written allows something it shouldn't. A classic example is a site that **hides** a button from people who aren't allowed to use it, but never **checks** on the server when the request arrives. Anyone who sends the request directly gets through. This is a close cousin of <RoomLink slug="idor">IDOR</RoomLink>.
 - A **configuration bug** is a wrong setting in a tool or service the site uses: cloud storage open to everyone, a default password left in place, a debug page left switched on.
 
-A famous example of a risky default: in 2012, Egor Homakov showed that Ruby on Rails, a popular framework for building websites, was set up by default to accept every field sent in a request when saving a record, even fields like "user ID" that no one meant to be changeable. This is called **mass assignment**. Homakov demonstrated it on GitHub, which used Rails, and Rails later changed to accept only the fields developers list.
+A famous example of a risky default: in 2012, Egor Homakov showed that Ruby on Rails, a popular framework for building websites, was set up by default to accept every field sent in a request when saving a record, even fields like "user ID" that no one meant to be changeable. This is called **mass assignment**. Homakov demonstrated it on GitHub, which used Rails, and Rails later changed to accept only the fields developers list. Showing a bug on a live site without the site's permission, as happened here, would break almost any bug bounty program's rules today.
 
 **Words to know**
 
@@ -118,7 +118,7 @@ Yaworski couldn't confirm that HackerOne owned the bucket, since anyone can regi
 - Extra fields: add a field like `"role":"admin"` or `"verified":true` to a save request and see whether it sticks (mass assignment).
 - Multi-step flows such as checkout, sign-up or two-step login: try skipping a step, repeating one, or doing them out of order.
 - Configuration: guessable cloud storage names, default passwords, debug or status pages left on, admin panels open to the internet.
-- Test safely: use your own accounts and test data, and prove the bug with the smallest harmless step, then stop: if an extra field like `"role":"admin"` works, report it instead of using the new rights. For storage, even writing a test file needs the program's rules to allow it; never read other people's files. Don't log in to anything with a default password on a real system unless the program says you may.
+- Test safely: use your own accounts and test data, and prove the bug with the smallest harmless step, then stop: if an extra field like `"role":"admin"` works, report it instead of using the new rights. For storage, even writing a test file needs the program's rules to allow it, or you ask first; never read other people's files. Don't log in to anything with a default password on a real system unless the program's rules allow it or you ask first.
 
 **How developers fix it**
 
