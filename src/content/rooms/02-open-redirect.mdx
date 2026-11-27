@@ -16,6 +16,7 @@ questions: 4
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
 import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
 
@@ -134,7 +135,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until they could show t
 - Only send people to destinations on an allow-list you keep, and refuse everything else. Don't just check that the value starts with `/`: `//evil.example` and `/\evil.example` both start with `/`, but browsers can treat them as a different site.
 - Show a "you are leaving this site" page before going anywhere external.
 
-**How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens in a later room.
+**How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens, as in <RoomLink slug="oauth">OAuth Vulnerabilities</RoomLink>.
 
 </Task>
 
