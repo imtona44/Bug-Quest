@@ -30,7 +30,7 @@ If cookies and requests are new to you, start with <RoomLink slug="basics">Bug B
 
 **Words to know**
 
-- **Cookie** — a small note a site asks your browser to keep and send back with every request to that site.
+- **Cookie** — a small note a site asks your browser to keep and send back with requests to that site.
 - **Session** — your logged-in state. A session cookie is what proves "this is Bob" to the site.
 - **Forged request** — a request your browser sent on your behalf, but that you never meant to make.
 - **CSRF token** — a secret, random value a site puts in its own forms. Another website can't read it, so it can't include it.
@@ -56,7 +56,7 @@ Bob is logged in to his bank and then visits a page the attacker controls.
       to: 'bank',
       label: 'Logs in',
       caption: "Bob logs in to his bank. The bank's reply sets a session cookie, and Bob's browser keeps it. This bank allows the cookie on requests from other sites (SameSite=None).",
-      detail: 'POST /login HTTP/1.1\nHost: bank.example\n\nusername=bob&password=…\n\n(the reply sets: Set-Cookie: session=8f3a…; SameSite=None)',
+      detail: 'POST /login HTTP/1.1\nHost: bank.example\n\nusername=bob&password=…\n\n(the reply sets: Set-Cookie: session=8f3a…; SameSite=None; Secure)',
     },
     {
       from: 'victim',

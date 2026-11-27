@@ -125,14 +125,15 @@ So how does a site know you're logged in? After you sign in, the server hands yo
 
 **Anatomy of an address**
 
-Take `https://shop.example/search?q=red+shoes&page=2`:
+Take `https://shop.example/search?q=red+shoes&page=2#reviews`:
 
 - `https://` — the **scheme**: how to connect.
 - `shop.example` — the domain.
 - `/search` — the **path**: which page on the site.
 - `?q=red+shoes&page=2` — the **query string**. Each `name=value` pair is a **parameter**; `&` separates them.
+- `#reviews` — the **fragment**: a spot within the page. The browser keeps it to itself and never sends it to the server.
 
-Some characters can't appear in an address as they are, so browsers **URL-encode** them: a `%` followed by two hex digits. A space becomes `%20` (or `+` inside a query string), `#` becomes `%23`, and a new line becomes `%0d%0a`. Hunters encode and decode these all the time.
+Some characters can't appear in an address as they are, so they are written **URL-encoded**: a `%` followed by two hex digits (0–9 and a–f). A space becomes `%20` (or `+` inside a query string), `#` becomes `%23`, and a line break becomes `%0d%0a` (two characters: carriage return `%0d` and line feed `%0a`). Hunters encode and decode these all the time.
 
 **How hunters watch the conversation**
 

@@ -31,7 +31,7 @@ The number isn't the real problem. The problem is the missing question: *"is thi
 - **ID** — the label a site uses to find an object, often a number.
 - **Authentication** — checking *who you are* (logging in).
 - **Authorization** — checking *what you're allowed to do*. IDOR is a missing authorization check.
-- **UUID** — a long ID that is usually random, like `3f2b8c1e-…`, that's hard to guess.
+- **UUID** — a long, usually random ID, like `3f2b8c1e-…`, that's hard to guess.
 
 </Task>
 
@@ -158,7 +158,7 @@ The tester, Peter Yaworski (the author of the book this course follows), then us
   room="idor"
   client:visible
   prompt="Does switching to long, random IDs fix an IDOR on its own? Answer yes or no."
-  answer={['no', 'no it does not', "no, it doesn't"]}
+  answer={['no', 'no.', 'no it does not', "no, it doesn't", "no it doesn't", 'no it doesnt', 'nope']}
   hint="Look at the Moneybird case and the fixes in Task 4."
 />
 
