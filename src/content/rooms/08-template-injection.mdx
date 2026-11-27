@@ -77,7 +77,7 @@ A site sends a "your profile changed" email, and builds the email template by gl
       from: 'engine',
       to: 'engine',
       label: 'Runs {{7*7}}',
-      caption: 'The engine sees double braces and treats them as an instruction, so it works out 7*7.',
+      caption: "The engine sees its special brackets and treats what's inside as an instruction, so it works out 7*7.",
     },
     {
       from: 'engine',
@@ -100,9 +100,9 @@ A site sends a "your profile changed" email, and builds the email template by gl
 
 ### Uber: a name that did maths in an email (2016, $10,000)
 
-When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. Some of its sites used Flask with **Jinja2**, a Python template engine.
+When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. The map said some Uber sites used Flask with **Jinja2**, a Python template engine, even though the site Orange Tsai was testing was built with different software.
 
-Orange Tsai set his name on `riders.uber.com` to `{{1+1}}`. The profile page showed the name as plain text, but the "your profile changed" email greeted him as 2. He then tried a tiny Jinja2 loop, along the lines of `{% for c in [1,2,3] %}{{c,c,c}}{% endfor %}`, and the email showed the loop's output. His text was running inside Uber's email template.
+Orange Tsai set his name on `riders.uber.com` to `{{1+1}}`. The profile page showed the name as plain text, but the "your profile changed" email greeted him as 2. He then tried a tiny Jinja2 loop, along the lines of `{% for c in [1,2,3] %}{{c,c,c}}{% endfor %}`, and the email showed the loop's output. His text was running inside Uber's email template: the emails were produced by a Jinja2 service behind the scenes, which is exactly what the treasure map had hinted at.
 
 He stopped there and reported it, without trying to take over the server, and Uber paid $10,000.
 
@@ -110,9 +110,9 @@ He stopped there and reported it, without trying to take over the server, and Ub
 
 ### Unikrn: an error message that named the engine (2016, $400)
 
-While testing Unikrn, an eSports betting site, the book's author Peter Yaworski set his profile name to `{{7*7}}` and used the "invite a friend" feature to invite himself. The invitation email arrived with an error message from **Smarty**, a PHP template engine. His input had reached a template.
+While testing Unikrn, an eSports betting site, Peter Yaworski (the author of the book this course follows) set his profile name to `{{7*7}}` and used the "invite a friend" feature to invite himself. The invitation email arrived with an error message from **Smarty**, a PHP template engine. His input had reached a template.
 
-Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read the first 100 characters of a system file as proof. Unikrn fixed it within the hour.
+Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read part of a system file, 100 characters at a time, as proof. Reading files goes further than most programs allow without asking first, so check the rules before you try anything like it. Unikrn fixed it within the hour.
 
 **Lessons:** error messages are clues. When you find the engine's name, read its documentation for what its brackets can do.
 
@@ -123,15 +123,15 @@ Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the 
 **Where hunters look**
 
 - Anywhere your text comes back, especially somewhere it might be built from a template later: emails, PDFs, invoices, notifications.
-- Start with harmless maths in several styles: `{{7*7}}`, `${7*7}`, `{7*7}`, `<%= 7*7 %>`. Seeing 49, or an error that mentions a template engine, is the signal.
-- Work out which engine you're dealing with from error messages, or with tools like Wappalyzer that detect a site's software, then read that engine's documentation.
+- Start with harmless maths in several styles: `{{7*7}}`, `${7*7}`, `{7*7}`, `<%= 7*7 %>`. Seeing 49, or an error that mentions a template engine, is the signal. (`${7*7}` suits engines such as FreeMarker, which aren't in the table above.)
+- Work out which engine you're dealing with from error messages, or with tools like Wappalyzer that detect some of a site's software (they can't see what builds emails behind the scenes), then read that engine's documentation.
 - On pages built with AngularJS (look for `ng-` attributes in the page source), `{{7*7}}` turning into 49 means client-side template injection, which can often become XSS.
 - Test safely: prove it with maths or the engine's version number, then stop and report. Ask the program before reading any files or running commands.
 
 **How developers fix it**
 
 - Never build templates by gluing in a visitor's text. Pass it to the template as data, so the engine treats it as words, not instructions.
-- Keep template engines up to date, use their safe or sandboxed modes, and turn off dangerous features such as Smarty's `{php}` tags.
+- Keep template engines up to date, use their safe or sandboxed modes as an extra layer (sandboxes can be escaped, so they don't replace the first fix), and turn off dangerous features such as Smarty's `{php}` tags.
 - In the browser, don't mix visitors' text into AngularJS templates.
 
 </Task>
@@ -152,7 +152,7 @@ Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the 
   room="template-injection"
   client:visible
   prompt="What is the short name for template injection that runs on the website's server?"
-  answer={['SSTI', 'server-side template injection', 'server side template injection']}
+  answer={['SSTI', 'ssti.', 'server-side template injection', 'server side template injection', 'serverside template injection', 'server-side template injection (ssti)']}
   hint="It's in the Words to know list."
 />
 
@@ -161,7 +161,7 @@ Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the 
   room="template-injection"
   client:visible
   prompt="In the Uber case, where did Orange Tsai's injected name actually get run?"
-  answer={['email', 'an email', 'the email', 'in an email', 'in the email', 'emails', 'the profile email', 'notification email']}
+  answer={['email', 'an email', 'the email', 'in an email', 'in the email', 'emails', 'email template', 'the email template', "uber's email template", 'the profile email', 'profile changed email', 'profile change email', 'in the profile change email', 'notification email']}
   hint="The profile page only showed plain text."
 />
 
