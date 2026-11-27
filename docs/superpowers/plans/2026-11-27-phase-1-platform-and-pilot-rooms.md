@@ -1126,7 +1126,7 @@ git add src/styles src/lib/site.ts src/layouts/BaseLayout.astro src/pages/index.
   - `TRACKS` (array of `{ id, label, blurb }`), `TrackId`, `TRACK_IDS` from `src/lib/tracks.ts`
   - Collection `rooms`; entry id = file name without `.mdx` and without the leading `NN-` (e.g. `open-redirect`)
   - `<Task n title open?>` — `<details>`, open by default
-  - Room authoring rule: every `<Question>` lists `id` and `room` as its **first two props**, and `room` equals the entry id
+  - Room authoring rule: every `<Question>` lists `id` and `room` as its **first two props**, then `client:visible`, and `room` equals the entry id
 
 - [ ] **Step 1: Write the failing content test** — `tests/unit/rooms-content.test.ts`
 
@@ -1410,6 +1410,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 <Question
   id="location-header"
   room="open-redirect"
+  client:visible
   prompt="Which header in the server's reply tells the browser where to go next?"
   answer="Location"
   hint="It's named after a place."
@@ -1418,6 +1419,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 <Question
   id="redirect-status"
   room="open-redirect"
+  client:visible
   prompt="Give one HTTP status code that makes the browser redirect."
   answer={['302', '301', '303', '307', '308']}
   hint="They are all in the 300s."
@@ -1426,6 +1428,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 <Question
   id="dot-trick"
   room="open-redirect"
+  client:visible
   prompt="In the Shopify case, which single character at the start of checkout_url sent people to the attacker's domain?"
   answer={['.', 'dot', 'period', 'full stop']}
   hint="The end of a domain name decides who owns it."
@@ -1434,6 +1437,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 <Question
   id="interstitial"
   room="open-redirect"
+  client:visible
   prompt="What is the 'you are about to leave this site' warning page called?"
   answer={['interstitial', 'interstitial page']}
   hint="It starts with 'inter'."
@@ -1818,6 +1822,7 @@ Only test websites that invite you to, such as bug bounty programs, and keep pro
 <Question
   id="entity-lt"
   room="xss"
+  client:visible
   prompt={"A safe site turns the < character into a harmless HTML entity. What is that entity?"}
   answer={['&lt;', '&#60;']}
   hint="It starts with & and ends with ;"
@@ -1826,6 +1831,7 @@ Only test websites that invite you to, such as bug bounty programs, and keep pro
 <Question
   id="stored-name"
   room="xss"
+  client:visible
   prompt="XSS that a site saves and then shows to everyone who views the page is called ___ XSS."
   answer={['stored', 'persistent']}
   hint="The site keeps it."
@@ -1834,6 +1840,7 @@ Only test websites that invite you to, such as bug bounty programs, and keep pro
 <Question
   id="js-breakout"
   room="xss"
+  client:visible
   prompt="In the Shopify Wholesale bug, which character closed the JavaScript text so new code could run?"
   answer={["'", 'single quote', 'apostrophe']}
   hint="Look at what comes right after test in the payload."
@@ -1842,6 +1849,7 @@ Only test websites that invite you to, such as bug bounty programs, and keep pro
 <Question
   id="httponly"
   room="xss"
+  client:visible
   prompt="Which cookie flag stops JavaScript from reading a cookie through document.cookie?"
   answer={['httponly', 'http only', 'httponly flag']}
   hint="It means the cookie is for HTTP only."
@@ -2185,7 +2193,7 @@ npm run build && npx playwright install chromium && npm run test:e2e
    (`NN` = book chapter; the URL becomes `/rooms/your-slug/`).
 2. Fill in the frontmatter. `questions` must equal the number of `<Question>` boxes.
 3. Keep the five tasks: The idea · Watch the attack · Real cases · Spot it / stop it · Check yourself.
-4. On every `<Question>`, put `id` and `room` first; `room` must equal your slug.
+4. On every `<Question>`, put `id` and `room` first, then `client:visible`; `room` must equal your slug.
 5. Run `npm test` — the content test checks ids, counts and slugs.
 
 ### Writing rules
