@@ -1,0 +1,19 @@
+---
+import { render } from 'astro:content';
+import RoomLayout from '../../layouts/RoomLayout.astro';
+import { getRooms } from '../../lib/rooms';
+
+export async function getStaticPaths() {
+  const rooms = await getRooms();
+  return rooms.map((room, i) => ({
+    params: { slug: room.id },
+    props: { room, prev: rooms[i - 1], next: rooms[i + 1] },
+  }));
+}
+
+const { room, prev, next } = Astro.props;
+const { Content } = await render(room);
+---
+<RoomLayout room={room} prev={prev} next={next}>
+  <Content />
+</RoomLayout>
