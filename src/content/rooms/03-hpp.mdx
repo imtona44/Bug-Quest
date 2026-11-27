@@ -34,7 +34,13 @@ But nothing stops you sending a name twice:
 /transfer?from=111&to=222&amount=50&from=999
 ```
 
-There's no single rule for what happens next. PHP keeps the **last** value, Java servers running on Tomcat keep the **first**, and ASP.NET joins **both** with a comma. **HTTP parameter pollution** (HPP) is when you add or repeat parameters and the site does something its developers never planned, usually because two parts of the site disagree about which value counts.
+There's no single rule for what happens next:
+
+- PHP keeps the **last** value.
+- Java servers running on Tomcat keep the **first**.
+- ASP.NET joins **both** with a comma.
+
+**HTTP parameter pollution** (HPP) is when you add or repeat parameters and the site does something its developers never planned, usually because two parts of the site disagree about which value counts.
 
 **Words to know**
 
@@ -109,7 +115,7 @@ A newsletter site lets people unsubscribe with a signed link. One part of the si
 
 Twitter's notification emails had unsubscribe links containing a `uid` (the user's ID) and a `sig` (a signature made from that ID). Mert Tasci changed `uid` to another user's ID and got an error, because the signature no longer matched. Many people would have stopped there.
 
-He kept going and sent the link with **two** `uid` parameters. This time it worked: another user was unsubscribed. Twitter checked the signature against one of the `uid` values but carried out the unsubscribe with the other.
+He kept going and sent the link with **two** `uid` parameters. This time it worked: another user was unsubscribed. Twitter checked the signature against one of the `uid` values but carried out the unsubscribe with the other. This is server-side HPP: the confusion happened inside Twitter's servers.
 
 **Lesson:** when a change fails because something is checked, try sending both values. And be persistent: the first "no" isn't always the final answer.
 
@@ -117,7 +123,7 @@ He kept going and sent the link with **two** `uid` parameters. This time it work
 
 HackerOne's blog posts had buttons to share a post on Facebook and Twitter. The site built each share link from the address of the page you were reading, putting it in a parameter called `u`.
 
-A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. The Facebook share link the page built then contained **two** `u` parameters, and Facebook used the last one. Anyone sharing the post would actually share a link to a completely different site. Adding `&text=…` also changed the ready-made tweet text.
+A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. The Facebook share link the page built then contained **two** `u` parameters, and Facebook used the last one. Anyone sharing the post would actually share a link to a completely different site. Adding `&text=…` also changed the ready-made tweet text. This is client-side HPP: the extra parameter ended up in a link the page handed back to the browser.
 
 **Lesson:** look for features that copy the current address into links for other services: share buttons, "return to" links and page numbers.
 
@@ -128,7 +134,7 @@ A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. Th
 **Where hunters look**
 
 - Requests where one value is *checked* and then *used*: signatures (`sig`, `hash`, `token`), ownership checks, payment amounts.
-- Send the same parameter twice with different values, in both orders, and watch which one wins. Try it in form data and JSON too.
+- Send the same parameter twice with different values, in both orders, and watch which one wins. Try it in form data too.
 - Links the site builds from your input. Put an encoded `&` (`%26`) inside a value, like `page=2%26action=edit`, and see whether it turns into a separate parameter in the generated link.
 - When one change fails, don't stop. Ask how the site might be checking it, and how to make the checker and the doer read different values.
 - Test safely: use two accounts you own (one as "attacker", one as "victim"), and never act on real people's accounts or money.
@@ -149,7 +155,7 @@ A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. Th
   room="hpp"
   client:visible
   prompt="HTTP parameter pollution is about sending the same ___ more than once in a request."
-  answer={['parameter', 'parameters', 'a parameter', 'the same parameter']}
+  answer={['parameter', 'parameters', 'a parameter', 'the same parameter', 'param', 'params']}
   hint="It's a name=value pair."
 />
 
@@ -158,7 +164,7 @@ A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. Th
   room="hpp"
   client:visible
   prompt="When PHP receives the same parameter twice, which value does it keep: the first or the last?"
-  answer={['last', 'the last', 'the last one', 'the last value']}
+  answer={['last', 'the last', 'the last one', 'the last value', 'last value', 'last one', 'last parameter', 'the last parameter']}
   hint="Look at the list of server rules in Task 1."
 />
 
@@ -176,7 +182,7 @@ A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. Th
   room="hpp"
   client:visible
   prompt="In the Twitter case, which parameter did Mert Tasci send twice?"
-  answer={['uid', 'the uid', 'uid parameter', 'user id']}
+  answer={['uid', 'the uid', 'uid parameter', 'the uid parameter', 'user id', 'userid']}
   hint="It held the user's ID."
 />
 
