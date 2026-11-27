@@ -1,0 +1,170 @@
+---
+title: Application Logic & Configuration
+order: 18
+chapter: "18"
+track: logic
+difficulty: medium
+minutes: 20
+summary: When the code does exactly what it was told, but the rules or settings behind it are wrong.
+sources:
+  - title: "Shopify staff without permission adding order notifications (HackerOne #100938)"
+    url: https://hackerone.com/reports/100938
+  - title: "HackerOne S3 bucket writable by any AWS user (HackerOne #128088)"
+    url: https://hackerone.com/reports/128088
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Picture a club where the bouncer checks the guest list at the front door, but nobody watches the side door. Or a storeroom that was fitted with a good lock, which was left on its factory code.
+
+Most bugs in this course come from sending tricky input. These two kinds don't. They come from decisions developers made:
+
+- An **application logic bug** is a mistake in the rules. The code works as written, but what's written allows something it shouldn't. A classic example is a site that **hides** a button from people who aren't allowed to use it, but never **checks** on the server when the request arrives. Anyone who sends the request directly gets through. This is a close cousin of <RoomLink slug="idor">IDOR</RoomLink>.
+- A **configuration bug** is a wrong setting in a tool or service the site uses: cloud storage open to everyone, a default password left in place, a debug page left switched on.
+
+A famous example of both: in 2012, Egor Homakov showed that Ruby on Rails, a popular framework for building websites, was set up by default to accept every field sent in a request when saving a record, even fields like "user ID" that no one meant to be changeable. This is called **mass assignment**. Homakov demonstrated it on GitHub, which used Rails, and the Rails defaults changed afterwards.
+
+**Words to know**
+
+- **Application logic bug** — a mistake in a site's rules, rather than in how it handles input.
+- **Configuration bug** — a wrong or default setting in a tool or service the site uses.
+- **Front end / back end** — what runs in your browser (the page), and what runs on the site's server.
+- **Endpoint** — an address on a site that a request is sent to, like `/admin/settings`.
+- **Permission** — a right a user has, like "can change settings".
+- **Mass assignment** — saving every field a request contains, including ones the user shouldn't control.
+- **S3 bucket** — a storage space on Amazon's cloud storage service.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A shop's admin area lets the owner limit what each staff member can do. A staff member's "Settings" permission was removed, so the page no longer shows them the form for adding a phone to receive order notifications.
+
+<AttackFlow
+  client:visible
+  title="A permission checked only in the page"
+  actors={[
+    { id: 'staff', label: 'Limited staff member', kind: 'attacker' },
+    { id: 'app', label: 'shop admin server', kind: 'server' },
+  ]}
+  steps={[
+    {
+      from: 'staff',
+      to: 'app',
+      label: 'Opens the admin area',
+      caption: "The staff member, without the Settings permission, opens the admin area.",
+    },
+    {
+      from: 'app',
+      to: 'staff',
+      label: 'Page without the form',
+      caption: "The front end hides the form for adding a notification phone. To most people, that looks like the end of it.",
+    },
+    {
+      from: 'staff',
+      to: 'app',
+      label: 'POST /admin/devices',
+      caption: "But they saved the request from back when the account had full rights (captured with a proxy), and send it again. (Shown readable here.)",
+      detail: 'POST /admin/mobile_devices.json HTTP/1.1\nHost: shop.example\nCookie: session=limited…\n\ndevice_token=…',
+    },
+    {
+      from: 'app',
+      to: 'app',
+      label: 'No permission check',
+      caption: "The back end never checks the permission when a request arrives; only the page did.",
+    },
+    {
+      from: 'app',
+      to: 'staff',
+      label: '201 Created',
+      caption: "The phone is added. The staff member now receives order notifications they were never allowed to set up.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Shopify: a permission that only hid a form (2015, $500)
+
+Shopify lets store owners give staff accounts limited permissions. A staff member without the "Settings" permission couldn't add a phone for order notifications through the admin pages. The reporter, rms, logged in to Shopify's phone app with a full-access account and caught the request that added the phone, sent to the endpoint `/admin/mobile_devices.json`. Then rms removed all permissions from that account, deleted the notification, and replayed the saved request.
+
+It worked: the notification came back, and placing a test order sent it to the phone. The permission only controlled what the page showed, not what the server accepted.
+
+**Lessons:** hiding something isn't the same as blocking it. Capture requests with a high-permission account, then replay them with a low-permission one.
+
+### HackerOne: a storage bucket anyone could write to (2016, $2,500)
+
+Peter Yaworski (the author of the book this course follows) knew HackerOne stored report attachments in an Amazon **S3 bucket** called `hackerone-attachments`. Yaworski guessed similarly named buckets and checked them with Amazon's command-line tool. Writing a test file to `hackerone-attachments` was refused. But one similarly named bucket let **any logged-in Amazon user** (anyone with a free account) write files to it.
+
+Yaworski couldn't confirm that HackerOne owned the bucket, since anyone can register a bucket name, but reported it anyway. The bucket wasn't publicly readable, so the risk was someone planting a harmful file that a HackerOne employee might later open. HackerOne confirmed it and, according to the book this course follows, found and fixed more misconfigured buckets and raised the bounty to match. Writing a test file goes further than many programs allow today without asking first.
+
+**Lessons:** cloud permissions are easy to get wrong. A known name is a clue to others.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Compare roles. Do the same action as an admin and as a limited user, capture the requests, and replay the admin's request as the limited user.
+- Requests the page no longer shows: old forms, hidden buttons, mobile-app endpoints.
+- Extra fields: add a field like `"role":"admin"` or `"verified":true` to a save request and see whether it sticks (mass assignment).
+- Multi-step flows such as checkout, sign-up or two-step login: try skipping a step, repeating one, or doing them out of order.
+- Configuration: guessable cloud storage names, default passwords, debug or status pages left on, admin panels open to the internet.
+- Test safely: use your own accounts and test data. For storage, even writing a test file needs the program's rules to allow it; never read other people's files. Don't log in to anything with a default password on a real system unless the program says you may.
+
+**How developers fix it**
+
+- Check permissions on the back end for every request, not just in the page.
+- Only save the fields you expect (an allow-list), never everything a request contains.
+- Test each feature with every role, including "no permission".
+- Use safe defaults, review cloud storage permissions, change default passwords and turn off debug pages before going live.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="logic-where"
+  room="app-logic"
+  client:visible
+  prompt="Hiding a button in the page isn't a real permission check. Where must the check happen?"
+  answer={['server', 'on the server', 'the server', 'server side', 'server-side', 'back end', 'the back end', 'backend', 'the backend', 'on the back end']}
+  hint="Not in the front end."
+/>
+
+<Question
+  id="logic-permission"
+  room="app-logic"
+  client:visible
+  prompt="In the Shopify case, which permission had been taken away from the staff account?"
+  answer={['settings', 'the settings permission', 'settings permission', 'all permissions', 'all of them']}
+  hint="It controls the store's setup."
+/>
+
+<Question
+  id="config-s3"
+  room="app-logic"
+  client:visible
+  prompt="In the HackerOne case, what could any logged-in Amazon user do to the misconfigured bucket?"
+  answer={['write files', 'write', 'write to it', 'upload files', 'add files', 'write files to it', 'write and delete files', 'upload']}
+  hint="Not read: the opposite."
+/>
+
+<Question
+  id="logic-mass"
+  room="app-logic"
+  client:visible
+  prompt="Saving every field a request contains, even ones like 'role', is called mass ___."
+  answer={['assignment', 'mass assignment']}
+  hint="It's in the Words to know list."
+/>
+
+</Task>
