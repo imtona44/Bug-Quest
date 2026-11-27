@@ -36,6 +36,9 @@ A **bug bounty** is a reward a company pays to people who find vulnerabilities i
 - **IP address** — the number computers really use to find each other, like `203.0.113.10`.
 - **DNS** — the internet's phone book. It turns a domain into an IP address.
 - **HTTP request / response** — the message your browser sends, and the message the server sends back.
+- **Header** — a labelled line at the top of a request or response, like `Host: shop.example` or `Location: /home`. Headers carry extra information about the message.
+- **HTML** — the language web pages are written in. The browser reads it to draw the page.
+- **HTTPS** — HTTP sent through an encrypted connection. Browsers connect on port 443 for https and port 80 for plain http; a **port** is like a numbered door on the server.
 - **Status code** — a three-digit number at the top of every response that says how it went, like `200` (OK) or `404` (not found).
 
 </Task>
@@ -106,9 +109,9 @@ This room has no single bug to retell. Instead, here's how the bug bounty world 
 
 A company that wants help finding weaknesses publishes a **program**: a page of rules saying which of its sites you may test (the **scope**), what kinds of testing are allowed, and what it pays. You test only what's in scope, report what you find, and the company's team checks your report. If it's valid, they fix it and pay a reward.
 
-Rewards range from tens of dollars to tens of thousands, depending on how much harm the bug could do. Some companies pay in other ways, like points or merchandise. A **vulnerability disclosure program** (VDP) is similar but pays nothing; it just gives honest people a safe way to report problems.
+Rewards range from tens of dollars to tens of thousands (occasionally far more), depending on how much harm the bug could do. Some companies pay in other ways, like points or merchandise. A **vulnerability disclosure program** (VDP) is similar but pays nothing; it just gives honest people a safe way to report problems.
 
-Most programs run on platforms such as HackerOne, where many reports are made public after the bug is fixed. Every case in this course links to one of those public reports.
+Many programs run on platforms such as HackerOne, where many reports are made public after the bug is fixed. Every case in this course links to its public report or write-up.
 
 ### HTTP forgets you
 
@@ -120,6 +123,17 @@ So how does a site know you're logged in? After you sign in, the server hands yo
 
 <Task n={4} title="Spot it / stop it">
 
+**Anatomy of an address**
+
+Take `https://shop.example/search?q=red+shoes&page=2`:
+
+- `https://` — the **scheme**: how to connect.
+- `shop.example` — the domain.
+- `/search` — the **path**: which page on the site.
+- `?q=red+shoes&page=2` — the **query string**. Each `name=value` pair is a **parameter**; `&` separates them.
+
+Some characters can't appear in an address as they are, so browsers **URL-encode** them: a `%` followed by two hex digits. A space becomes `%20` (or `+` inside a query string), `#` becomes `%23`, and a new line becomes `%0d%0a`. Hunters encode and decode these all the time.
+
 **How hunters watch the conversation**
 
 - Hunters use a **proxy**, a tool that sits between the browser and the site and shows every request and response. Burp Suite and OWASP ZAP are the best known. Your browser's developer tools (press F12, then open the Network tab) show the same traffic in a simpler way.
@@ -129,7 +143,7 @@ So how does a site know you're logged in? After you sign in, the server hands yo
 |---|---|
 | GET | Fetch something. Should never change anything. |
 | POST | Do something: send a form, create a comment, buy an item. |
-| PUT / PATCH | Update something that already exists. |
+| PUT / PATCH | Replace or update something (PUT can also create it). |
 | DELETE | Remove something. |
 | OPTIONS | Ask the server what it allows. Browsers send this on their own for some requests. |
 
@@ -147,6 +161,7 @@ So how does a site know you're logged in? After you sign in, the server hands yo
 - Only test sites whose program invites you, and only what's in scope.
 - Use your own accounts and test data. Never look at or change real people's information.
 - Keep proofs small and harmless, and report what you find to the company, not the public.
+- Test safely: send only the few requests you need, and stop as soon as you've proved the point.
 
 Ready for your first real bug? Start with <RoomLink slug="open-redirect">Open Redirect</RoomLink>.
 
