@@ -1,0 +1,180 @@
+---
+title: XML External Entity (XXE)
+order: 11
+chapter: "11"
+track: server-side
+difficulty: medium
+minutes: 25
+summary: When a site reads XML you upload and follows its instructions to open files or fetch addresses.
+sources:
+  - title: "Read access to Google's production servers (Detectify's write-up)"
+    url: https://blog.detectify.com/2014/04/11/how-we-got-read-access-on-googles-production-servers/
+  - title: "Wikiloc XXE (David Sopas's write-up)"
+    url: https://www.davidsopas.com/wikiloc-xxe-vulnerability/
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Think of a letter template with a shortcut at the top: *"Wherever you see [ADDRESS], copy in the text from the address card in drawer 3."* Handy, until someone sends in a template that says *"…copy in the text from the safe."*
+
+**XML** is a text format for data, built from **tags** much like HTML:
+
+```xml
+<trail><name>Coast walk</name></trail>
+```
+
+XML has a shortcut feature called an **entity**: a name like `&company;` that gets replaced with some text. Entities are defined in a section at the top called the **DTD**. An **external entity** says "fill this in from a file or an address". If the **parser** (the code that reads XML) on a website follows external entities, you can upload XML that defines one pointing at a file on the server, then use it where the site shows text back:
+
+```xml
+<!DOCTYPE trail [
+  <!ENTITY xxe SYSTEM "file:///etc/passwd">
+]>
+<trail><name>&xxe;</name></trail>
+```
+
+That's an **XML external entity** attack, or **XXE**. `/etc/passwd` is a standard Linux file listing the system's user accounts. It holds no passwords nowadays, so reports often use it as proof. XXE can also make the server fetch addresses, which makes it a route to <RoomLink slug="ssrf">Server-Side Request Forgery</RoomLink>.
+
+XML hides in many places: uploads of `.xml`, `.gpx` (map tracks), `.svg` images, Office files like `.docx` and `.xlsx` (which are zipped XML), RSS feeds and older APIs.
+
+**Words to know**
+
+- **XML** — a text format for data that uses tags, like `<name>Coast walk</name>`.
+- **Tag** — a label in angle brackets that marks where a piece of data starts and ends.
+- **Entity** — a named shortcut, like `&xxe;`, that the parser replaces with text.
+- **DTD** — the section at the top of an XML file (starting `<!DOCTYPE`) where entities are defined.
+- **External entity** — an entity whose text comes from a file or address.
+- **Parser** — the code that reads XML and works out what it means.
+- **Out-of-band** — getting data out through a separate channel, such as a request to your own server, when the page shows you nothing.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A hiking site lets people upload trails as `.gpx` files, which are XML.
+
+<AttackFlow
+  client:visible
+  title="XXE reading a file on the server"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'site', label: 'trails.example', kind: 'server' },
+    { id: 'files', label: "Server's files", kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'site',
+      label: 'Uploads a .gpx file',
+      caption: "The attacker uploads a trail file. At the top it defines an external entity pointing at a file on the server, and uses it as the trail's name.",
+      detail: "<!DOCTYPE trail [\n  <!ENTITY xxe SYSTEM \"file:///etc/passwd\">\n]>\n<trail><name>&xxe;</name></trail>",
+    },
+    {
+      from: 'site',
+      to: 'site',
+      label: 'Parses the XML',
+      caption: "The site's XML parser reads the upload. It still follows external entities, a feature this site never needed.",
+    },
+    {
+      from: 'site',
+      to: 'files',
+      label: 'Opens /etc/passwd',
+      caption: "To fill in &xxe;, the parser opens /etc/passwd on the server itself.",
+    },
+    {
+      from: 'files',
+      to: 'site',
+      label: 'File contents',
+      caption: "The file's text comes back to the parser and becomes the trail's name.",
+    },
+    {
+      from: 'site',
+      to: 'attacker',
+      label: 'Trail name = the file',
+      caption: "The trail page shows its name, which is now the contents of a file from the server.",
+      detail: 'root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n…',
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Google: a gallery that read its own files (2014, $10,000)
+
+Google's Toolbar had a gallery where developers could upload XML files describing their own custom buttons, and the gallery's search showed details from those files. The security team at Detectify uploaded a button file that defined an external entity. Google's parser followed it and showed the contents in the search results. They used it to display `/etc/passwd` from Google's servers.
+
+**Lesson:** even the biggest companies make this mistake. Test every place that accepts XML.
+
+### Wikiloc: a hiking trail that phoned home (2015, paid in merchandise)
+
+Wikiloc lets people share outdoor trails by uploading `.gpx` files. David Sopas first downloaded a real trail file so his upload would match what the site expected. He added an external entity pointing at **his own website** and used it as the trail's name. When he uploaded it, Wikiloc's server sent a request to his site: proof that the parser followed external entities, without reading any files.
+
+The page didn't show the result, so he went **out-of-band**. His upload made Wikiloc load a second DTD from his server, which built an entity that sent the contents of `/etc/issue` (a file naming the operating system) back to his server inside a web address. Wikiloc rewarded him with merchandise.
+
+**Lessons:** keep the file's normal structure and add your entity where text is used. When the page shows nothing, make the server send the data to you.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Anything that accepts XML: uploads (`.xml`, `.gpx`, `.svg`, `.docx`, `.xlsx`), feed importers and older APIs. Also try changing a JSON request's `Content-Type` header to `application/xml` and sending the same data as XML.
+- Start with an entity that points at a server you control. A request arriving proves the bug without reading anything.
+- Keep the file's original structure and put your entity where its text gets shown.
+- If nothing shows on the page, use an external DTD to send data out-of-band.
+- Test safely: prove it with a request to your own server or a harmless file like `/etc/hostname`. Don't read sensitive files, and ask the program before reading any file.
+
+**How developers fix it**
+
+- Turn off DTDs and external entities in the XML parser. Many modern parsers do this by default, but not all of them, so check the settings.
+- Prefer simpler formats like JSON when you don't need XML.
+- Keep XML libraries up to date.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="xxe-name"
+  room="xxe"
+  client:visible
+  prompt="What does XXE stand for?"
+  answer={['XML external entity', 'xml external entities', 'xml external entity injection', 'xml external entity attack']}
+  hint="X-X-E: the first X is the data format."
+/>
+
+<Question
+  id="xxe-dtd"
+  room="xxe"
+  client:visible
+  prompt="The section at the top of an XML file where entities are defined is called the ___."
+  answer={['DTD', 'the dtd', 'document type definition', 'doctype', '!doctype']}
+  hint="Three letters, in the Words to know list."
+/>
+
+<Question
+  id="xxe-file"
+  room="xxe"
+  client:visible
+  prompt="Which server file did the Google case display as proof?"
+  answer={['/etc/passwd', 'etc/passwd', 'passwd', 'the passwd file']}
+  hint="It lists the system's user accounts."
+/>
+
+<Question
+  id="xxe-wikiloc"
+  room="xxe"
+  client:visible
+  prompt="Wikiloc's trail uploads used which file format?"
+  answer={['gpx', '.gpx', 'gpx file', 'gpx files', 'a gpx file']}
+  hint="Three letters, used for map tracks."
+/>
+
+</Task>
