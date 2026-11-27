@@ -31,7 +31,7 @@ The number isn't the real problem. The problem is the missing question: *"is thi
 - **ID** — the label a site uses to find an object, often a number.
 - **Authentication** — checking *who you are* (logging in).
 - **Authorization** — checking *what you're allowed to do*. IDOR is a missing authorization check.
-- **UUID** — a long random ID, like `3f2b8c1e-…`, that's hard to guess.
+- **UUID** — a long ID that is usually random, like `3f2b8c1e-…`, that's hard to guess.
 
 </Task>
 
@@ -95,7 +95,7 @@ Alice has a normal account. She looks at her own invoice, then changes one numbe
 
 ### Binary.com: a PIN that opened other people's accounts (2015, $300)
 
-Binary.com is a trading site. Its cashier page quietly loaded a second page inside it (a frame) and passed along a value called `pin` in that page's address. The `pin` turned out to be just an account number that went up by one for each new account.
+Binary.com is a trading site. Its cashier page quietly loaded a second page inside it (a frame) and passed along a value called `pin` in that page's address. The `pin` seemed to be just an account number that went up by one for each new account, so it was easy to guess.
 
 Mahmoud Gamal tested with two accounts of his own. He noted account A's `pin`, logged in as account B, and swapped in A's `pin`. He could see account A's details and request withdrawals from it. Binary.com fixed it within a day.
 
@@ -121,6 +121,7 @@ The tester, Peter Yaworski (the author of the book this course follows), then us
 - Create two accounts you own, A and B. Do something as A, then repeat the same request as B using A's IDs. Never use a real stranger's data.
 - Numbers that count up are the easiest to test. For random IDs, look for where they leak: page source, API responses, invitations, search results.
 - Don't stop at reading. Try editing and deleting too, but only your own test data.
+- Test safely: only touch accounts and data you created yourself, and stop as soon as you've shown the access problem.
 - Compare responses. Many `403` replies of the same size usually mean "access denied", and a `200` with different content may mean you got in. Some sites hide a denial as a `404` or as a `200` error page, so read the content, not just the number.
 
 **How developers fix it**
@@ -153,12 +154,12 @@ The tester, Peter Yaworski (the author of the book this course follows), then us
 />
 
 <Question
-  id="idor-uuid"
+  id="idor-random"
   room="idor"
   client:visible
-  prompt="The Words to know list names a kind of long, random ID that's hard to guess. What is it called?"
-  answer={['UUID', 'UUIDs', 'GUID', 'universally unique identifier', 'universal unique identifier']}
-  hint="It's in the Words to know list."
+  prompt="Does switching to long, random IDs fix an IDOR on its own? Answer yes or no."
+  answer={['no', 'no it does not', "no, it doesn't"]}
+  hint="Look at the Moneybird case and the fixes in Task 4."
 />
 
 <Question
