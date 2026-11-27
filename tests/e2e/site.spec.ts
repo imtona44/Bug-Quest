@@ -1,4 +1,9 @@
+import { readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+
+const roomPaths = readdirSync('src/content/rooms')
+  .filter((f) => f.endsWith('.mdx'))
+  .map((f) => `/rooms/${f.replace(/\.mdx$/, '').replace(/^\d+-/, '')}/`);
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
@@ -54,9 +59,27 @@ test('a wrong answer is rejected and not saved', async ({ page }) => {
   expect(await page.evaluate(() => localStorage.getItem('bhr-progress-v1'))).toBeNull();
 });
 
+test('Reveal answer leaves the question unsolved', async ({ page }) => {
+  await page.goto('/rooms/open-redirect/');
+  const form = 'form[data-question="location-header"]';
+  await hydrated(page, form);
+  await page.locator(form).getByRole('button', { name: 'Reveal answer' }).click();
+  await expect(page.locator(form).getByText('Answer:')).toBeVisible();
+  await expect(page.locator(form).getByText('Location', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
+});
+
+test('theme choice survives a reload', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
 test.describe('phone width', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  for (const path of ['/', '/rooms/open-redirect/', '/rooms/xss/']) {
+  for (const path of ['/', ...roomPaths]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('h1').first()).toBeVisible();
@@ -64,11 +87,10 @@ test.describe('phone width', () => {
       for (let i = 0; i < (await islands.count()); i++) await islands.nth(i).scrollIntoViewIfNeeded();
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
-      if (path === '/rooms/xss/') {
-        const flow = page.locator('.flow').first();
-        const next = flow.getByRole('button', { name: 'Next →' });
-        for (let i = 0; i < 6; i++) await next.click();
-        await expect(flow.getByText('6 / 6')).toBeVisible();
+      const flows = page.locator('.flow');
+      for (let i = 0; i < (await flows.count()); i++) {
+        const next = flows.nth(i).getByRole('button', { name: 'Next →' });
+        while ((await next.getAttribute('aria-disabled')) !== 'true') await next.click();
       }
       const overflow = await page.evaluate(() => ({
         root: document.documentElement.scrollWidth - window.innerWidth,

@@ -21,9 +21,30 @@ describe('room content', () => {
     it('gives every <Question> an id', () => expect(ids.length).toBe(tags.length));
     it('uses unique question ids', () => expect(new Set(ids).size).toBe(ids.length));
     it('declares the right question count in frontmatter', () => expect(declared).toBe(tags.length));
+    it('hydrates every <Question> and <AttackFlow> with client:visible', () => {
+      const islands = src.match(/<(?:Question|AttackFlow)\b[\s\S]*?\/>/g) ?? [];
+      expect(islands.length).toBeGreaterThan(0);
+      for (const tag of islands) expect(tag).toContain('client:visible');
+    });
+    it('keeps the five tasks in order', () => {
+      const titles = [...src.matchAll(/<Task\b[^>]*?\btitle="([^"]+)"/gs)].map((m) => m[1]);
+      expect(titles).toEqual(['The idea', 'Watch the attack', 'Real cases', 'Spot it / stop it', 'Check yourself']);
+    });
+    it('has a "Words to know" block in Task 1', () => {
+      const task1 = src.split(/<Task\b/)[1] ?? '';
+      expect(task1).toContain('**Words to know**');
+    });
     it('sets room to the file slug on every <Question>', () => {
       expect(rooms.length).toBe(tags.length);
       expect(rooms.every((r) => r === slug)).toBe(true);
     });
+  });
+
+  it('uses unique order values and slugs across rooms', () => {
+    const orders = files.map((f) => /^order:\s*(\d+)\s*$/m.exec(readFileSync(join(dir, f), 'utf8'))?.[1]);
+    expect(orders.every((o) => o !== undefined)).toBe(true);
+    expect(new Set(orders).size).toBe(files.length);
+    const slugs = files.map((f) => f.replace(/\.mdx$/, '').replace(/^\d+-/, ''));
+    expect(new Set(slugs).size).toBe(files.length);
   });
 });
