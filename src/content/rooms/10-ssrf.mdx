@@ -22,7 +22,7 @@ import RoomLink from '../../components/RoomLink.astro';
 
 Imagine an office with a staff-only archive room. You can't go in, but the office runner can. You hand the runner a slip: *"Please fetch the document at this location."* If the runner never checks where the location is, you can write "the archive, top shelf" and they'll bring it straight back to you.
 
-Lots of websites fetch addresses on your behalf: link previews, "import from a URL", profile pictures from a link, PDF makers, **webhooks** (messages a site sends to an address you choose when something happens). Behind most companies' websites sits an **internal network** of machines the public internet can't reach. If the site's server fetches whatever address you give it, you can point it inside. That's **server-side request forgery**, or **SSRF**.
+Lots of websites fetch addresses on your behalf: link previews, "import from a URL", profile pictures from a link, PDF makers, **webhooks** (messages a site sends to an address you choose when something happens). Behind most companies' websites sits an **internal network** of machines the public internet can't reach. If the site's server fetches whatever address you give it, you can point it inside. The request doesn't have to be a web page either: any tool that contacts other machines for you can be turned this way. That's **server-side request forgery**, or **SSRF**.
 
 It's a cousin of <RoomLink slug="csrf">Cross-Site Request Forgery (CSRF)</RoomLink>: CSRF tricks a *visitor's browser* into sending requests, while SSRF tricks the *server*.
 
@@ -94,7 +94,7 @@ A site on AWS offers an "image preview" feature that fetches any address you giv
 
 When the gaming community ESEA launched its bug bounty program, Brett Buerhaus searched Google for its older `.php` pages (with a search like `site:play.esea.net ext:php`) and found `media_preview.php?url=`. A parameter called `url` is a classic SSRF clue.
 
-Pointing it at his own site gave an error: ESEA only wanted images. An address ending in `.png` worked. He then tried tricks to make the check see `.png` while the server fetched his normal page. Adding a null byte failed, and extra slashes failed, but changing `/1.png` to `?1.png` worked: the address still ended in `.png`, yet the server fetched his home page and treated `1.png` as a harmless parameter.
+Pointing it at his own site gave an error: ESEA only wanted images. An address ending in `.png` worked. He then looked for a way to make the check see `.png` while the server fetched his normal page. A couple of common tricks didn't work, but changing the end of the address from `/1.png` to `?.png` did: the address still ended in `.png`, yet the server fetched his home page and treated the `.png` part as a harmless parameter.
 
 He first showed that his page could deliver a script to ESEA visitors. Then, on Ben Sadeghipour's suggestion, he pointed it at `http://169.254.169.254/latest/meta-data/hostname`. ESEA ran on AWS, and the server's internal host name came back. He stopped there and reported it.
 
@@ -102,9 +102,9 @@ He first showed that his page could deliver a script to ESEA visitors. Then, on 
 
 ### Google: a DNS tool that could look inside (2017)
 
-Google's G Suite Toolbox included a tool for looking up a domain's DNS records, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, Google's own machine. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed.
+Google's G Suite Toolbox included a tool for looking up a domain's DNS records, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, Google's own machine. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed. This is still SSRF, just through a DNS tool instead of a web fetch: the tool sent network requests for him, from inside Google's network.
 
-He then had Burp try addresses in the private `10.x.x.x` range until one internal DNS server answered. A quick search showed Google's internal sites lived under `corp.google.com`, so he guessed names there and found `ad.corp.google.com`. The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
+He then had Burp try addresses in the private `10.x.x.x` range until one internal DNS server answered. Google's internal sites lived under `corp.google.com`, and he found the internal name `ad.corp.google.com` listed in publicly available code. The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
 
 **Lessons:** read error messages closely, because "did not respond" and "not allowed" mean very different things. Internal names are valuable proof that you've reached inside.
 
@@ -117,7 +117,7 @@ He then had Burp try addresses in the private `10.x.x.x` range until one interna
 - Any feature that fetches an address you supply: link previews, "import from URL", avatar-from-link, PDF or screenshot makers, file converters and webhooks.
 - First point it at a server you control (or a free request-catching service) to confirm the server really makes the request, and see what it sends.
 - Then try internal targets: `http://127.0.0.1`, `http://localhost`, private ranges, and `http://169.254.169.254/` for cloud metadata.
-- If those are blocked, try other ways of writing the same address, such as `127.1` or the number `2130706433`. Or have your own server reply with a redirect to the internal address, the same trick behind an <RoomLink slug="open-redirect">Open Redirect</RoomLink>.
+- If those are blocked, try other ways of writing the same address, such as `127.1` or the number `2130706433`. Or have your own server reply with a redirect to the internal address. It's the same idea as an <RoomLink slug="open-redirect">Open Redirect</RoomLink>, but aimed at the server instead of a visitor.
 - For blind SSRF, compare how long replies take and which errors appear for different addresses and ports.
 - Test safely: stop at a harmless proof like a host name. Don't request the access-key path, never use any keys you see, and don't flood internal machines with requests.
 
@@ -126,7 +126,7 @@ He then had Burp try addresses in the private `10.x.x.x` range until one interna
 - Only fetch from an allow-list of hosts and schemes (for example, only `https` to known image servers).
 - Look up the address the name points to and refuse private, localhost and `169.254.x.x` addresses, and check again after every redirect.
 - Turn off following redirects for server-side fetches, or re-check each step.
-- On AWS, require IMDSv2, the newer metadata service that needs a special token a simple fetch can't send, and give each server the fewest permissions possible.
+- On AWS, require IMDSv2, the newer metadata service that only answers requests carrying a token, which must first be requested in a special way a simple address fetch can't do, and give each server the fewest permissions possible.
 - Run fetching code on a separate machine that can't reach the internal network.
 
 </Task>
@@ -173,9 +173,9 @@ He then had Burp try addresses in the private `10.x.x.x` range until one interna
   id="ssrf-esea-trick"
   room="ssrf"
   client:visible
-  prompt="In the ESEA case, which character did Brett Buerhaus put in front of 1.png to get past the image check?"
-  answer={['?', 'question mark', 'a question mark', '?1.png']}
-  hint="It turned 1.png into a parameter."
+  prompt="In the ESEA case, which character did Brett Buerhaus use to turn the .png part of the address into a harmless parameter?"
+  answer={['?', 'question mark', 'a question mark', '?.png', '?1.png']}
+  hint="It starts a query string."
 />
 
 </Task>
