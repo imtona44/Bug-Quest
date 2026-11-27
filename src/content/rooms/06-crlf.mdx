@@ -1,0 +1,174 @@
+---
+title: CRLF Injection
+order: 6
+chapter: "6"
+track: injection
+difficulty: medium
+minutes: 20
+summary: When a line break hidden in your input lets you write your own headers into the server's reply.
+sources:
+  - title: "Shopify v.shopify.com response splitting (HackerOne #106427)"
+    url: https://hackerone.com/reports/106427
+  - title: "Twitter HTTP response splitting (HackerOne #52042)"
+    url: https://hackerone.com/reports/52042
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Imagine an office that prints labels from a form, one field per line: *Name*, *Department*, *Priority*. You fill in your name as "Bob", then press Enter and type "Priority: urgent". If the printer copies your line break, your label now has an extra line that the office believes.
+
+HTTP messages are built from lines too. A reply starts with a status line, then one **header** per line (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink>), then a blank line, then the page itself. The line break HTTP uses is two characters:
+
+- **CR** (carriage return), written `\r`, URL-encoded as `%0d`
+- **LF** (line feed), written `\n`, URL-encoded as `%0a`
+
+Together they're called **CRLF**. If a site copies your input into a header without removing these characters, a `%0d%0a` in your input ends the site's header early, and whatever you type next becomes a new header. That's **CRLF injection**. Add a blank line and you can even end the headers and write your own page: **response splitting**.
+
+Line breaks also play a part in a more advanced attack called request smuggling, which is beyond this room.
+
+**Words to know**
+
+- **Header** — a labelled line in a request or reply, like `Set-Cookie: theme=dark`.
+- **CR / LF / CRLF** — the two invisible characters that end a line in HTTP: `%0d` then `%0a`.
+- **Header injection** — adding your own header to a reply by sneaking in a line break.
+- **Response splitting** — using line breaks to make one reply look like two, the second written by the attacker.
+- **Blocklist** — a filter that blocks known bad characters. Encoding tricks can often slip past one.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A shop remembers the last store you visited by copying a value from the address into a cookie.
+
+<AttackFlow
+  client:visible
+  title="CRLF injection that plants a cookie"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'victim', label: "Victim's browser", kind: 'browser' },
+    { id: 'site', label: 'shop.example', kind: 'server' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'victim',
+      label: 'Sends a link',
+      caption: "The attacker sends a link to the real shop. Hidden in the store name is an encoded line break, followed by a header of the attacker's own.",
+      detail: 'https://shop.example/remember?store=bob%0d%0aSet-Cookie:%20session=attacker123',
+    },
+    {
+      from: 'victim',
+      to: 'site',
+      label: 'GET /remember?store=…',
+      caption: 'The victim clicks. Their browser sends the request, line break and all.',
+      detail: 'GET /remember?store=bob%0d%0aSet-Cookie:%20session=attacker123 HTTP/1.1\nHost: shop.example',
+    },
+    {
+      from: 'site',
+      to: 'site',
+      label: 'Builds the reply',
+      caption: 'The site copies the store name into a cookie header and decodes %0d%0a into a real line break. That break ends its header early.',
+    },
+    {
+      from: 'site',
+      to: 'victim',
+      label: 'Reply with 2 cookies',
+      caption: 'The reply now contains a second Set-Cookie header, one the attacker wrote.',
+      detail: 'HTTP/1.1 200 OK\nSet-Cookie: last_store=bob\nSet-Cookie: session=attacker123\nContent-Type: text/html',
+    },
+    {
+      from: 'victim',
+      to: 'victim',
+      label: 'Keeps the bad cookie',
+      caption: "Browsers obey every header, so the victim is now logged in to the attacker's account. If they save a card or an address, it goes to the attacker.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Shopify: a store name that split the reply (2015, $500)
+
+Shopify used an address on `v.shopify.com` to remember the last store you had logged in to, copying the store name from the address into a cookie. The hacker krankopwnz put `%0d%0a` into the store name, followed by new headers, a blank line and a tiny page.
+
+Shopify's reply then contained a second, attacker-written response, and the browser showed `<html>deface</html>`. With full control of a reply like that, an attacker could go on to serve a fake page or a script.
+
+**Lesson:** look for anything you send that ends up in a reply's headers, especially in cookies.
+
+### Twitter: sneaking line breaks past a filter (2015, $3,500)
+
+Twitter copied a parameter called `reported_tweet_id` into a cookie, but it was careful: it turned LF into a space and refused requests containing CR. FileDescriptor knew that some systems mishandle characters that take several bytes to store.
+
+He picked a Chinese character whose code number is `U+560A`. That number ends in `0A`, the same as LF. Sent as `%E5%98%8A`, it looked harmless and passed the filter. Twitter then turned it back into its code number and dropped the part it couldn't use, the `56`, leaving `0A`: a real line feed. The character `U+560D` gave him a carriage return the same way.
+
+With working line breaks he added a `Set-Cookie` header. He then showed the same trick could run a script on Twitter's login redirect that displayed a logged-in user's cookies, which is why the bounty was high.
+
+**Lesson:** a blocklist checks for specific characters. Try other encodings, such as multi-byte characters, and watch what the site turns them into.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Any value the site copies into a reply's headers: cookies (`Set-Cookie`), redirects (`Location`), file downloads (`Content-Disposition`), language or currency settings.
+- Add `%0d%0a` and a harmless test header, like `%0d%0aX-Test:%20hello`. In your proxy, look for `X-Test: hello` on a line of its own in the raw reply.
+- If that's blocked, try `%0a` on its own, double encoding (`%250d%250a`), or multi-byte characters like `%E5%98%8A`.
+- If your input lands in a `Location` header, injection there can lead to an <RoomLink slug="open-redirect">Open Redirect</RoomLink> or even <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
+- Modern frameworks usually refuse line breaks in headers, so this bug is rarer today. It still turns up in custom code, older systems and proxies.
+- Test safely: inject only a harmless header like `X-Test`, never cookies or content that could reach other users or be stored in a shared cache.
+
+**How developers fix it**
+
+- Reject or remove CR and LF, including encoded forms, in anything that goes into a header.
+- Set headers and cookies with your framework's functions, which refuse line breaks, instead of building header text by hand.
+- Accept only expected values (an allow-list), for example only known store names.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="crlf-cr"
+  room="crlf"
+  client:visible
+  prompt="Which URL-encoded value is the carriage return (CR)?"
+  answer={['%0d']}
+  hint="It comes first in %0d%0a."
+/>
+
+<Question
+  id="crlf-lf"
+  room="crlf"
+  client:visible
+  prompt="Which URL-encoded value is the line feed (LF)?"
+  answer={['%0a']}
+  hint="It comes second in %0d%0a."
+/>
+
+<Question
+  id="crlf-cookie"
+  room="crlf"
+  client:visible
+  prompt="In the Shopify case, the store name was copied into which kind of header?"
+  answer={['cookie', 'a cookie', 'set-cookie', 'cookie header', 'set-cookie header', 'a cookie header']}
+  hint="It's the header that stores a small note in your browser."
+/>
+
+<Question
+  id="crlf-bypass"
+  room="crlf"
+  client:visible
+  prompt="Twitter blocked CR and LF. What kind of characters did FileDescriptor use to sneak them through?"
+  answer={['multi-byte characters', 'multibyte characters', 'multi-byte', 'multibyte', 'unicode characters', 'unicode', 'chinese characters', 'utf-8 characters']}
+  hint="Characters that take several bytes to store."
+/>
+
+</Task>
