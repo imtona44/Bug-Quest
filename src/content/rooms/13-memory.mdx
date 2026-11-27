@@ -1,0 +1,173 @@
+---
+title: Memory Vulnerabilities
+order: 13
+chapter: "13"
+track: server-side
+difficulty: hard
+minutes: 20
+summary: When a program writes or reads past the end of the space it set aside, and corrupts or leaks what's next to it.
+sources:
+  - title: "PHP ftp_genlist() integer overflow (PHP bug #69545)"
+    url: https://bugs.php.net/bug.php?id=69545
+  - title: "libcurl out-of-bounds read in curl_easy_duphandle (curl security advisory)"
+    url: https://curl.se/docs/CVE-2014-3707.html
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Picture a paper form with a box for a 10-letter name, and the address box right after it. Someone copies a 30-letter name onto it without stopping. The extra letters run straight over the address box.
+
+Programs keep data in **memory**, in spaces set aside for each piece, called **buffers**. In languages like **C and C++**, programmers manage these spaces themselves, and mistakes happen:
+
+- A **buffer overflow** writes past the end of a buffer and overwrites whatever is stored next.
+- An **out-of-bounds read** reads past the end and leaks whatever is stored next. The famous Heartbleed bug of 2014 did this, leaking pieces of servers' memory.
+- An **integer overflow** happens when a number grows past its maximum and wraps around to a small one, like a car's mileage counter rolling over to zero. If that number decides how big a buffer should be, the buffer ends up too small.
+
+Languages like Python, PHP, Java and JavaScript manage memory for you, but they're built *in* C or C++ underneath, so these bugs still turn up in their built-in functions and in the libraries they use.
+
+The results range from a crash, to leaked data, to an attacker running their own code, which is <RoomLink slug="rce">Remote Code Execution</RoomLink>. Finding these bugs takes deep knowledge of C and special tools, so this room is an overview rather than a how-to.
+
+**Words to know**
+
+- **Memory** — where a running program keeps its data.
+- **Buffer** — a space in memory set aside for one piece of data.
+- **Buffer overflow** — writing more data than a buffer can hold, spilling into what's next.
+- **Out-of-bounds read** — reading past the end of a buffer.
+- **Integer overflow** — a number going past its maximum and wrapping around.
+- **Null byte** — a zero byte that C uses to mark the end of text.
+- **Fuzzing** — feeding a program huge amounts of random or odd input to make it crash.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A program written in C expects a name of up to 10 letters.
+
+<AttackFlow
+  client:visible
+  title="A buffer overflow"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'app', label: 'Program (in C)', kind: 'server' },
+    { id: 'mem', label: 'Memory', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'app',
+      label: 'Name: 30 letters',
+      caption: "The program has a 10-letter buffer ready for a name. The attacker sends 30 letters.",
+      detail: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    },
+    {
+      from: 'app',
+      to: 'mem',
+      label: 'Copies all 30',
+      caption: "The program copies the whole name into memory without checking its length.",
+    },
+    {
+      from: 'mem',
+      to: 'mem',
+      label: 'Spills into next box',
+      caption: "Letters 11 to 30 don't fit, so they overwrite whatever comes next: maybe a number the program needs, or the place it will jump back to when it finishes.",
+    },
+    {
+      from: 'mem',
+      to: 'app',
+      label: 'Corrupted values',
+      caption: "When the program next reads those values, they're wrong.",
+    },
+    {
+      from: 'app',
+      to: 'attacker',
+      label: 'Crash (or worse)',
+      caption: "Usually the program just crashes. With carefully chosen bytes instead of letters, an attacker can sometimes make it run their own code.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### PHP: a counter that wrapped around (2015, $500)
+
+PHP is written in C. Max Spelsberg found an **integer overflow** in `ftp_genlist()`, part of PHP's tools for talking to file servers. While collecting a list of files from a server, PHP counted the incoming data in a number with a fixed maximum. If a server sent more than about 4 GB, the count wrapped around, the buffer PHP set aside was far too small, and the incoming data overflowed it.
+
+His proof was a small server of his own that sent just over that limit. PHP crashed.
+
+**Lesson:** "safe" languages inherit the bugs of the C code they're built on.
+
+### libcurl: reading past the end (2014, $1,000)
+
+libcurl is the library behind the `curl` tool, and countless programs use it to send web requests. Symeon Paraschoudis found a bug in `curl_easy_duphandle()`, which copies a request's settings. When copying data to be sent in a POST request, libcurl treated it as text that ends with a **null byte**. If the data didn't contain one, libcurl kept reading past the end of the buffer: an **out-of-bounds read** that could send whatever happened to be in memory next. The curl team fixed it and published a security advisory.
+
+**Lesson:** code that copies memory or works out sizes is a prime place for these bugs.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Code written in C or C++: language runtimes, image, video and PDF libraries, network services and devices.
+- **Fuzzing**: tools like AFL and libFuzzer feed a program millions of odd inputs and record every crash for you to study.
+- Functions that copy memory or calculate sizes. Try very long inputs, huge or negative numbers, and text with no end marker.
+- Memory-checking tools such as AddressSanitizer show exactly where a program read or wrote out of bounds.
+- Many web bug bounty programs don't cover these bugs. Open-source projects usually have their own way to report security problems.
+- Test safely: fuzz your own copy of the software on your own machine, never a live service. Crashing someone else's server is a denial-of-service attack.
+
+**How developers fix it**
+
+- Check sizes before every copy, and use functions that take a maximum length.
+- Check arithmetic that decides buffer sizes for overflow.
+- Write new code in memory-safe languages such as Rust or Go where possible.
+- Turn on the protections compilers and operating systems offer, and fuzz code regularly.
+- Keep libraries up to date.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="mem-overflow"
+  room="memory"
+  client:visible
+  prompt="Writing more data than a buffer can hold is called a buffer ___."
+  answer={['overflow', 'buffer overflow', 'overflows']}
+  hint="It spills over."
+/>
+
+<Question
+  id="mem-language"
+  room="memory"
+  client:visible
+  prompt="Name one language where programmers manage memory themselves."
+  answer={['C', 'C++', 'cpp', 'c or c++', 'c and c++', 'c/c++']}
+  hint="Just one or three characters."
+/>
+
+<Question
+  id="mem-read"
+  room="memory"
+  client:visible
+  prompt="Reading past the end of a buffer is called an ___ read."
+  answer={['out-of-bounds', 'out of bounds', 'out-of-bounds read', 'out of bounds read', 'oob', 'oob read']}
+  hint="Outside the bounds."
+/>
+
+<Question
+  id="mem-fuzz"
+  room="memory"
+  client:visible
+  prompt="Feeding a program huge amounts of random or odd input to make it crash is called ___."
+  answer={['fuzzing', 'fuzz testing', 'fuzz', 'fuzzer', 'fuzzers']}
+  hint="It's in the Words to know list."
+/>
+
+</Task>
