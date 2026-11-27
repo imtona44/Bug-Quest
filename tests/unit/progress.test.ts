@@ -54,4 +54,24 @@ describe('progress', () => {
     p.markSolved('xss', 'q2');
     expect(fn).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps new progress when only writes fail', async () => {
+    localStorage.setItem('bhr-progress-v1', '{"xss":["q1"]}');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    const p = await load();
+    p.markSolved('xss', 'q2');
+    expect(p.getSolved('xss')).toEqual(['q1', 'q2']);
+  });
+
+  it.each(['null', '[]', '5', '{"xss":"q1"}'])(
+    'ignores stored data with the wrong shape: %s',
+    async (raw) => {
+      localStorage.setItem('bhr-progress-v1', raw);
+      const p = await load();
+      expect(p.getSolved('xss')).toEqual([]);
+      expect(() => p.markSolved('xss', 'q1')).not.toThrow();
+    },
+  );
 });

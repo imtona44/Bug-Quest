@@ -5,11 +5,24 @@ export type Progress = Record<string, string[]>;
 
 // Used when localStorage is blocked (private mode, disabled site data).
 let memory: Progress = {};
+// True after a failed setItem: the in-memory copy is newer than storage.
+let writeFailed = false;
+
+function isProgress(v: unknown): v is Progress {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  return Object.values(v).every(
+    (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
+  );
+}
 
 function read(): Progress {
+  if (writeFailed) return memory;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as Progress;
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isProgress(parsed)) return parsed;
+    }
   } catch {
     // Blocked or corrupt storage: fall back to the in-memory copy.
   }
@@ -20,8 +33,10 @@ function write(next: Progress): void {
   memory = next;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    writeFailed = false;
   } catch {
     // Blocked storage: the in-memory copy keeps this session working.
+    writeFailed = true;
   }
 }
 
