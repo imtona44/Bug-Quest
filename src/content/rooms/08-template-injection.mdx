@@ -24,7 +24,7 @@ Think of a mail merge: one letter with blanks, sent to thousands of people. *"De
 
 Websites do the same with a **template engine**: a page or email with blanks that get filled in. The engine treats anything inside its special brackets as an instruction. That's fine when the template is written by the developers. But if a site builds the template itself by gluing in text a visitor typed, the visitor's text can contain instructions too.
 
-Type your name as `{{7*7}}`, a simple expression. If the page or email then says 49, the engine just did maths you asked for. That's **template injection**. On the server (**SSTI**) it can go much further: reading files or running commands on the machine, which a later room covers. In the browser (**CSTI**), with engines like AngularJS, it usually leads to <RoomLink slug="xss">Cross-Site Scripting</RoomLink> (XSS).
+Type your name as `{{7*7}}`, a simple expression. If the page or email then says 49, the engine just did maths you asked for. That's **template injection**. On the server (**SSTI**) it can go much further: reading files or running commands on the machine, which is <RoomLink slug="rce">Remote Code Execution</RoomLink>. In the browser (**CSTI**), with engines like AngularJS, it usually leads to <RoomLink slug="xss">Cross-Site Scripting</RoomLink> (XSS).
 
 Each engine has its own brackets:
 

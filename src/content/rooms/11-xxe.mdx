@@ -39,7 +39,7 @@ XML has a shortcut feature called an **entity**: a name like `&company;` that ge
 
 That's an **XML external entity** attack, or **XXE**. `/etc/passwd` is a standard Linux file listing the system's user accounts. It holds no passwords nowadays, so older reports often used it as proof. XXE can also make the server fetch addresses, which makes it a route to <RoomLink slug="ssrf">Server-Side Request Forgery</RoomLink>.
 
-XML hides in many places: uploads of `.xml`, `.gpx` (map tracks), `.svg` images, Office files like `.docx` and `.xlsx` (which are zipped XML), RSS feeds and older APIs.
+XML hides in many places: uploads of `.xml`, `.gpx` (map tracks), `.svg` images, Office files like `.docx` and `.xlsx` (which are zipped XML), RSS feeds (news-feed files) and older APIs.
 
 **Words to know**
 
@@ -125,7 +125,7 @@ The page didn't show the result, so he went **out-of-band**. His upload made Wik
 
 **Where hunters look**
 
-- Anything that accepts XML: uploads (`.xml`, `.gpx`, `.svg`, `.docx`, `.xlsx`), feed importers and older APIs. Also try changing a JSON request's `Content-Type` header to `application/xml` and sending the same data as XML.
+- Anything that accepts XML: uploads (`.xml`, `.gpx`, `.svg`, `.docx`, `.xlsx`), feed importers and older APIs. Also try changing a JSON request's `Content-Type` header (JSON is another common data format, written with curly braces) to `application/xml` and sending the same data as XML.
 - Start with an entity that points at a server you control. A request arriving proves the bug without reading anything.
 - Keep the file's original structure and put your entity where its text gets shown.
 - If nothing shows on the page, use an external DTD to send data out-of-band.
@@ -163,7 +163,7 @@ The page didn't show the result, so he went **out-of-band**. His upload made Wik
   id="xxe-file"
   room="xxe"
   client:visible
-  prompt="Which server file did the Google case display as proof?"
+  prompt="Which server file did the Google case first display as proof?"
   answer={['/etc/passwd', 'etc/passwd', 'passwd', 'the passwd file']}
   hint="It lists the system's user accounts."
 />

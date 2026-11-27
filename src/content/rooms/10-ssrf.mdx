@@ -28,7 +28,8 @@ It's a cousin of <RoomLink slug="csrf">Cross-Site Request Forgery (CSRF)</RoomLi
 
 Two kinds of addresses are especially interesting (see <RoomLink slug="basics">Bug Bounty Basics</RoomLink> for IP addresses):
 
-- **Private IP addresses**, used only inside networks: `10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x`, and `127.0.0.1`, which always means "this same machine" (**localhost**).
+- **Private IP addresses**, used only inside networks: `10.x.x.x`, `172.16.x.x` to `172.31.x.x` and `192.168.x.x`.
+- `127.0.0.1`, which always means "this same machine" (**localhost**).
 - `169.254.169.254`: on cloud hosts such as Amazon Web Services (AWS), this address answers questions about the server itself. This **cloud metadata** service can hand out details like the server's name and, on some setups, temporary access keys.
 
 Sometimes you can make the server send a request but can't see the reply. That's **blind SSRF**: you learn things indirectly, from how long replies take or which error you get.
@@ -102,9 +103,9 @@ He first showed that his page could deliver a script to ESEA visitors. Then, on 
 
 ### Google: a DNS tool that could look inside (2017)
 
-Google's G Suite Toolbox included a tool for looking up a domain's DNS records, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, Google's own machine. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed. This is still SSRF, just through a DNS tool instead of a web fetch: the tool sent network requests for him, from inside Google's network.
+Google's G Suite Toolbox included a tool for looking up a domain's DNS entries, and it let you choose *which* DNS server to ask. Julien Ahrens asked it to use `127.0.0.1`, the tool's own server. The error said "Server did not respond", not "permission denied", which hinted that internal connections were allowed. This is still SSRF, just through a DNS tool instead of a web fetch: the tool sent network requests for him, from inside Google's network.
 
-He then had Burp try addresses in the private `10.x.x.x` range until one internal DNS server answered. Google's internal sites lived under `corp.google.com`, and he found the internal name `ad.corp.google.com` listed in publicly available code. The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
+He then had Burp's Intruder tool (which sends many requests automatically) try a long list of internal addresses until one internal DNS server answered. Google's internal sites lived under `corp.google.com`, and he found the internal name `ad.corp.google.com` by trying names under it (it also appears in publicly available code). The internal DNS server happily listed its private IP addresses, which public DNS keeps hidden.
 
 **Lessons:** read error messages closely, because "did not respond" and "not allowed" mean very different things. Internal names are valuable proof that you've reached inside.
 
@@ -124,9 +125,9 @@ He then had Burp try addresses in the private `10.x.x.x` range until one interna
 **How developers fix it**
 
 - Only fetch from an allow-list of hosts and schemes (for example, only `https` to known image servers).
-- Look up the address the name points to and refuse private, localhost and `169.254.x.x` addresses, and check again after every redirect.
+- Look up the address the name points to and refuse private, localhost and `169.254.x.x` addresses, then connect to the exact address you checked, and check again after every redirect.
 - Turn off following redirects for server-side fetches, or re-check each step.
-- On AWS, require IMDSv2, the newer metadata service that only answers requests carrying a token, which must first be requested in a special way a simple address fetch can't do, and give each server the fewest permissions possible.
+- On AWS, require IMDSv2, the newer metadata service that only answers requests carrying a token. That token must first be requested in a special way a simple address fetch can't do. Also give each server the fewest permissions possible.
 - Run fetching code on a separate machine that can't reach the internal network.
 
 </Task>

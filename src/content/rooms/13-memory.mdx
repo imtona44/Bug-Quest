@@ -22,7 +22,7 @@ import RoomLink from '../../components/RoomLink.astro';
 
 Picture a paper form with a box for a 10-letter name, and the address box right after it. Someone copies a 30-letter name onto it without stopping. The extra letters run straight over the address box.
 
-Programs keep data in **memory**, in spaces set aside for each piece, called **buffers**. In languages like **C and C++**, programmers manage these spaces themselves, and mistakes happen:
+Programs keep data in **memory**, in spaces set aside for each piece, called **buffers**. Memory is measured in **bytes**: one byte holds one letter of plain text. In languages like **C and C++**, programmers manage these spaces themselves, and mistakes happen:
 
 - A **buffer overflow** writes past the end of a buffer and overwrites whatever is stored next.
 - An **out-of-bounds read** reads past the end and leaks whatever is stored next. The famous Heartbleed bug of 2014 did this, leaking pieces of servers' memory.
@@ -39,6 +39,7 @@ The results range from a crash, to leaked data, to an attacker running their own
 - **Buffer overflow** — writing more data than a buffer can hold, spilling into what's next.
 - **Out-of-bounds read** — reading past the end of a buffer.
 - **Integer overflow** — a number going past its maximum and wrapping around.
+- **Byte** — the basic unit of memory; one byte holds one letter of plain text.
 - **Null byte** — a zero byte that C uses to mark the end of text.
 - **Fuzzing** — feeding a program huge amounts of random or odd input to make it crash.
 
@@ -105,7 +106,7 @@ His proof was a small server of his own that sent just over that limit. PHP cras
 
 ### libcurl: reading past the end (2014, $1,000)
 
-libcurl is the library behind the `curl` tool, and countless programs use it to send web requests. Symeon Paraschoudis found a bug in `curl_easy_duphandle()`, which copies a request's settings. When copying data to be sent in a POST request, libcurl treated it as text that ends with a **null byte**. If the data didn't contain one, libcurl kept reading past the end of the buffer: an **out-of-bounds read** that could send whatever happened to be in memory next. The curl team fixed it and published a security advisory.
+libcurl is the library behind the `curl` tool (a command-line program for sending web requests), and countless programs use it to send web requests. Symeon Paraschoudis found a bug in `curl_easy_duphandle()`, which copies a request's settings. When copying data to be sent in a POST request, libcurl treated it as text that ends with a **null byte**. If the data didn't contain one, libcurl kept reading past the end of the buffer: an **out-of-bounds read** that could send whatever happened to be in memory next. The curl team fixed it and published a security advisory.
 
 **Lesson:** code that copies memory or works out sizes is a prime place for these bugs.
 
@@ -115,7 +116,7 @@ libcurl is the library behind the `curl` tool, and countless programs use it to 
 
 **Where hunters look**
 
-- Code written in C or C++: language runtimes, image, video and PDF libraries, network services and devices.
+- Code written in C or C++: language runtimes (the programs that run Python, PHP or JavaScript code), image, video and PDF libraries, network services and devices.
 - **Fuzzing**: tools like AFL and libFuzzer feed a program millions of odd inputs and record every crash for you to study.
 - Functions that copy memory or calculate sizes. Try very long inputs, huge or negative numbers, and text with no end marker.
 - Memory-checking tools such as AddressSanitizer show exactly where a program read or wrote out of bounds.
@@ -127,7 +128,7 @@ libcurl is the library behind the `curl` tool, and countless programs use it to 
 - Check sizes before every copy, and use functions that take a maximum length.
 - Check arithmetic that decides buffer sizes for overflow.
 - Write new code in memory-safe languages such as Rust or Go where possible.
-- Turn on the protections compilers and operating systems offer, and fuzz code regularly.
+- Turn on the protections that compilers (the tools that turn C code into programs) and operating systems offer, and fuzz code regularly.
 - Keep libraries up to date.
 
 </Task>
@@ -157,7 +158,7 @@ libcurl is the library behind the `curl` tool, and countless programs use it to 
   room="memory"
   client:visible
   prompt="Reading past the end of a buffer is called an ___ read."
-  answer={['out-of-bounds', 'out of bounds', 'out-of-bounds read', 'out of bounds read', 'oob', 'oob read']}
+  answer={['out-of-bounds', 'out of bounds', 'out-of-bounds read', 'out of bounds read', 'oob', 'oob read', 'out of bound', 'over-read', 'overread']}
   hint="Outside the bounds."
 />
 

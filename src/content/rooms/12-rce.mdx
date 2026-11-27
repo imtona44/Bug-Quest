@@ -5,7 +5,7 @@ chapter: "12"
 track: server-side
 difficulty: hard
 minutes: 25
-summary: When your input ends up running as commands or code on the website's server, the most serious kind of bug.
+summary: When your input ends up running as commands or code on the website's server, often the most serious kind of bug.
 sources:
   - title: "Exploiting ImageMagick on Yahoo's Polyvore (archived copy of Ben Sadeghipour's write-up)"
     url: https://web.archive.org/web/2016/http://nahamsec.com/exploiting-imagemagick-on-yahoo/
@@ -24,7 +24,7 @@ Picture a receptionist who will phone any number you write down. You write: *"55
 
 **Remote code execution**, or **RCE**, means getting a website's server to run commands or code that you chose. It's usually the most serious bug there is: whoever can run code on a server can often read its data, change it, or use it to reach other machines.
 
-A common route is **command injection**. Some sites run a system tool for you, like `ping`, which checks whether another website is up. If the site glues your input into the command and hands the whole line to the **shell** (the program that runs commands on the server), you can add a second command after a separator like `;`. Then `shop.example; id` becomes "ping shop.example, and then run `id`". The `id` command just prints which user the server runs as, which makes it a classic harmless proof.
+A common route is **command injection**. Some sites run a system tool for you, like `ping`, which checks whether another machine is up. If the site glues your input into the command and hands the whole line to the **shell** (the program that runs commands on the server), you can add a second command after a separator like `;`. Then `shop.example; id` becomes "ping shop.example, and then run `id`". The `id` command just prints which user the server runs as, which makes it a classic harmless proof.
 
 Other routes include <RoomLink slug="template-injection">Template Injection</RoomLink>, outdated **libraries** with known flaws, and **deserialization**: turning saved data back into live program objects, which can run code if an attacker controls the data.
 
@@ -64,7 +64,7 @@ A site offers a "check if a website is up" tool, which runs `ping` with whatever
       from: 'site',
       to: 'shell',
       label: 'ping -c 1 shop…; id',
-      caption: "The site glues the input onto its ping command and hands the whole line to the shell.",
+      caption: "The site glues the input onto its ping command and hands the whole line to the shell. (-c 1 tells ping to send just one check.)",
       detail: 'ping -c 1 shop.example; id',
     },
     {
@@ -95,15 +95,15 @@ A site offers a "check if a website is up" tool, which runs `ping` with whatever
 
 ### Polyvore: an image that ran a command (2016, $2,000)
 
-ImageMagick is a hugely popular **library** for processing images. In April 2016 its maintainers disclosed serious flaws: certain image formats (such as MVG and SVG) could tell ImageMagick to fetch an outside file, and that address was passed to a system command without being cleaned, so extra commands could slip in. ImageMagick also guesses a file's type from its contents, not its name, so renaming a malicious `.mvg` file to `.jpg` got it past simple upload checks.
+ImageMagick is a hugely popular **library** for processing images. In May 2016 serious flaws, nicknamed ImageTragick, were made public: certain image formats (such as MVG and SVG) could tell ImageMagick to fetch an outside file, and that address was passed to a system command without being cleaned, so extra commands could slip in. ImageMagick also guesses a file's type from its contents, not its name, so a malicious file with an innocent name, like `exploit.png`, could get past simple upload checks.
 
-After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. He first tested the published example file on his own server to make sure it worked. Then he uploaded it as an image to Polyvore, a site owned by Yahoo. The file made Polyvore's server run `id` and send the result to his server.
+After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. He first tested the published example file on his own server to make sure it worked. Then he uploaded it as his profile image on Polyvore, a site owned by Yahoo. The file made Polyvore's server run `id` and send the result to his server.
 
 **Lessons:** follow published bugs in popular libraries and check whether sites have patched them. Rehearse on your own server first.
 
 ### Algolia: a secret key on GitHub (2016, $500)
 
-Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. He found a **secret key** for a Ruby on Rails app that had been committed publicly by mistake.
+Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. He found a **secret key** for a Ruby on Rails app (Rails is a popular framework for building websites in the Ruby language) that had been committed publicly by mistake.
 
 That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, he could sign a cookie of his own containing an object that runs code as it's loaded. Using a public exploit for exactly this, he got a **reverse shell** on the server. He ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell or writing a file goes further than most programs allow today without asking first.
 
@@ -116,8 +116,8 @@ That app stored session data inside signed cookies and **deserialized** them, tu
 **Where hunters look**
 
 - Features that probably run system tools: ping or "check a site", converting images, PDFs or videos, unpacking archives, exports.
-- Try command separators one at a time: `;`, `&&`, `|`, backticks, `$(…)`, and a line break (`%0a`).
-- If nothing shows on the page, use a delay like `sleep 5`, or make the server request your own server, to see whether your command ran.
+- Try command separators one at a time, because sites often block `;` but forget the others: `&&` (run the next command if the first works), `|` (pass output to the next command), backticks or `$(…)` (run a command inside another), and a line break (`%0a`).
+- If nothing shows on the page, use a delay like `sleep 5`, or make the server request your own server, to see whether your command ran (the same out-of-band idea as in XXE).
 - Look for leaked secrets in public code repositories and JavaScript files, and for outdated libraries with published bugs.
 - Test safely: a single harmless command like `id` (or a short `sleep`) is the usual proof for command injection. Check the program's rules, and ask before anything more: no reading data, changing files or reverse shells. If you find a leaked secret, report it; don't use it to log in or sign anything without permission.
 
@@ -147,7 +147,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
   room="rce"
   client:visible
   prompt="Which character did the ping example use to add a second command after the website name?"
-  answer={[';', 'semicolon', 'a semicolon', 'semi-colon']}
+  answer={[';', 'semicolon', 'a semicolon', 'semi-colon', 'the semicolon', 'semi colon']}
   hint="To the shell it means 'and then run this too'."
 />
 
@@ -156,7 +156,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
   room="rce"
   client:visible
   prompt="Which short command do hunters run as harmless proof, because it only prints the server's user account?"
-  answer={['id', 'whoami', 'the id command']}
+  answer={['id', 'whoami', 'the id command', 'id command', 'whoami command', 'the whoami command']}
   hint="Two letters."
 />
 
@@ -165,7 +165,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
   room="rce"
   client:visible
   prompt="Which image library did the Polyvore case abuse?"
-  answer={['ImageMagick', 'image magick', 'imagemagic']}
+  answer={['ImageMagick', 'image magick', 'imagemagic', 'image magic']}
   hint="Image… Magick."
 />
 
@@ -174,7 +174,7 @@ That app stored session data inside signed cookies and **deserialized** them, tu
   room="rce"
   client:visible
   prompt="In the Algolia case, where did Michiel Prins find the leaked secret key?"
-  answer={['github', 'on github', 'a public github repository', 'public github repository', 'public github repo', 'github repository', 'github repo', 'a github repo', 'public repository', 'public code']}
+  answer={['github', 'on github', 'a public github repository', 'public github repository', 'public github repo', 'github repository', 'github repo', 'a github repo', 'public repository', 'public code', 'in a public github repo', 'public repo', 'public repositories', "algolia's github"]}
   hint="A popular site for sharing code."
 />
 
