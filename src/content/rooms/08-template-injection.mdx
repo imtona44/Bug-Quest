@@ -1,0 +1,177 @@
+---
+title: Template Injection
+order: 8
+chapter: "8"
+track: injection
+difficulty: medium
+minutes: 25
+summary: When a site treats your text as part of its page template, and runs the instructions hidden inside it.
+sources:
+  - title: "Uber Flask/Jinja2 template injection (HackerOne #125980)"
+    url: https://hackerone.com/reports/125980
+  - title: "Unikrn Smarty template injection (HackerOne #164224)"
+    url: https://hackerone.com/reports/164224
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Think of a mail merge: one letter with blanks, sent to thousands of people. *"Dear `{{name}}`, your order `{{order}}` ships today."* The software fills in each blank and sends the letter.
+
+Websites do the same with a **template engine**: a page or email with blanks that get filled in. The engine treats anything inside its special brackets as an instruction. That's fine when the template is written by the developers. But if a site builds the template itself by gluing in text a visitor typed, the visitor's text can contain instructions too.
+
+Type your name as `{{7*7}}`. If the page or email then says 49, the engine just did maths you asked for. That's **template injection**. On the server (**SSTI**) it can go much further: reading files or running commands on the machine, which a later room covers. In the browser (**CSTI**), with engines like AngularJS, it usually leads to <RoomLink slug="xss">Cross-Site Scripting</RoomLink>.
+
+Each engine has its own brackets:
+
+| Engine | Language | Instruction looks like |
+|---|---|---|
+| Jinja2, Twig | Python, PHP | `{{7*7}}` |
+| Smarty | PHP | `{7*7}` or `{$smarty.version}` |
+| ERB | Ruby | `<%= 7*7 %>` |
+| AngularJS | JavaScript (in the browser) | `{{7*7}}` |
+
+**Words to know**
+
+- **Template** — a page or message with blanks to fill in.
+- **Template engine** — the software that fills in the blanks and follows the instructions in its brackets.
+- **Expression** — a small instruction inside the brackets, like `7*7`.
+- **SSTI** — server-side template injection: your instructions run on the website's server.
+- **CSTI** — client-side template injection: your instructions run in a visitor's browser.
+- **Sandbox** — a safety fence some engines put around instructions. Attackers look for ways to climb out of it.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A site sends a "your profile changed" email, and builds the email template by gluing in the user's name.
+
+<AttackFlow
+  client:visible
+  title="Server-side template injection through a profile name"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'site', label: 'app.example', kind: 'server' },
+    { id: 'engine', label: 'Template engine', kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'site',
+      label: 'Name: {{7*7}}',
+      caption: 'The attacker changes their profile name to {{7*7}}, a harmless sum.',
+      detail: 'POST /profile HTTP/1.1\nHost: app.example\n\nname={{7*7}}',
+    },
+    {
+      from: 'site',
+      to: 'engine',
+      label: 'Builds email template',
+      caption: "To send the 'profile changed' email, the site glues the name into the template text itself, instead of passing it in as plain data.",
+      detail: "template = 'Hi ' + name + ', your profile changed.'\n→ 'Hi {{7*7}}, your profile changed.'",
+    },
+    {
+      from: 'engine',
+      to: 'engine',
+      label: 'Runs {{7*7}}',
+      caption: 'The engine sees double braces and treats them as an instruction, so it works out 7*7.',
+    },
+    {
+      from: 'engine',
+      to: 'site',
+      label: 'Hi 49, your profile…',
+      caption: "The finished email now reads 'Hi 49, your profile changed.'",
+    },
+    {
+      from: 'site',
+      to: 'attacker',
+      label: 'Email: Hi 49',
+      caption: "49 instead of {{7*7}} proves the attacker's text is being run. A real attacker's next step would be the engine's dangerous features, such as reading files or running commands on the server.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Uber: a name that did maths in an email (2016, $10,000)
+
+When Uber opened its bug bounty program, it published a "treasure map" listing its sites and the software behind them. Some of its sites used Flask with **Jinja2**, a Python template engine.
+
+Orange Tsai set his name on `riders.uber.com` to `{{1+1}}`. The profile page showed the name as plain text, but the "your profile changed" email greeted him as 2. He then tried a tiny Jinja2 loop, along the lines of `{% for c in [1,2,3] %}{{c,c,c}}{% endfor %}`, and the email showed the loop's output. His text was running inside Uber's email template.
+
+He stopped there and reported it, without trying to take over the server, and Uber paid $10,000.
+
+**Lessons:** check *everywhere* your input goes, including emails sent later. Learn what software a site uses. And stop once you've proved the bug.
+
+### Unikrn: an error message that named the engine (2016, $400)
+
+While testing Unikrn, an eSports betting site, the book's author Peter Yaworski set his profile name to `{{7*7}}` and used the "invite a friend" feature to invite himself. The invitation email arrived with an error message from **Smarty**, a PHP template engine. His input had reached a template.
+
+Smarty uses single braces, so he tried `{$smarty.version}` as his name, and the next email showed `2.6.18`: the engine's version. Old versions of Smarty also allowed `{php}…{/php}` tags that run PHP code. He used them to print a test word, then to read the first 100 characters of a system file as proof. Unikrn fixed it within the hour.
+
+**Lessons:** error messages are clues. When you find the engine's name, read its documentation for what its brackets can do.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Anywhere your text comes back, especially somewhere it might be built from a template later: emails, PDFs, invoices, notifications.
+- Start with harmless maths in several styles: `{{7*7}}`, `${7*7}`, `{7*7}`, `<%= 7*7 %>`. Seeing 49, or an error that mentions a template engine, is the signal.
+- Work out which engine you're dealing with from error messages, or with tools like Wappalyzer that detect a site's software, then read that engine's documentation.
+- On pages built with AngularJS (look for `ng-` attributes in the page source), `{{7*7}}` turning into 49 means client-side template injection, which can often become XSS.
+- Test safely: prove it with maths or the engine's version number, then stop and report. Ask the program before reading any files or running commands.
+
+**How developers fix it**
+
+- Never build templates by gluing in a visitor's text. Pass it to the template as data, so the engine treats it as words, not instructions.
+- Keep template engines up to date, use their safe or sandboxed modes, and turn off dangerous features such as Smarty's `{php}` tags.
+- In the browser, don't mix visitors' text into AngularJS templates.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="tpl-49"
+  room="template-injection"
+  client:visible
+  prompt={"You enter {{7*7}} and the page shows a number instead. Which number?"}
+  answer={['49']}
+  hint="Seven times seven."
+/>
+
+<Question
+  id="tpl-ssti"
+  room="template-injection"
+  client:visible
+  prompt="What is the short name for template injection that runs on the website's server?"
+  answer={['SSTI', 'server-side template injection', 'server side template injection']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="tpl-email"
+  room="template-injection"
+  client:visible
+  prompt="In the Uber case, where did Orange Tsai's injected name actually get run?"
+  answer={['email', 'an email', 'the email', 'in an email', 'in the email', 'emails', 'the profile email', 'notification email']}
+  hint="The profile page only showed plain text."
+/>
+
+<Question
+  id="tpl-smarty"
+  room="template-injection"
+  client:visible
+  prompt="Which template engine did the Unikrn error message reveal?"
+  answer={['Smarty']}
+  hint="It's a PHP engine that uses single braces."
+/>
+
+</Task>
