@@ -146,6 +146,7 @@ But the same value also appeared, *not encoded*, on the store's social-media sal
 - Start harmless: submit a unique word like `xss123`, then add `<`, `"` and `'` one at a time and see which come back unchanged.
 - Stored payloads may fire on other pages, or only for admins (blind XSS).
 - Prove impact with `alert(document.domain)` — it shows which site the code ran on.
+- Test safely: use payloads like `alert(document.domain)` that only prove the bug, and only on pages where you're the one who sees them.
 
 **How developers fix it**
 

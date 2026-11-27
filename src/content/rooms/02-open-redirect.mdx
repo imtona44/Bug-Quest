@@ -127,6 +127,7 @@ Zendesk first said this wasn't a bug. Jamal kept digging until he could show the
 - Parameters named like `next`, `url`, `redirect`, `redirect_to`, `return_to`, `checkout_url`, `domain_name` — or tiny ones like `r` and `u`.
 - Login, logout and "continue" pages: anywhere a site sends you onward.
 - Your proxy history (for example in Burp): a reply with status 301/302 whose `Location` header contains a value you sent.
+- Test safely: redirect to a site you own or a harmless page, never to anything that collects data.
 
 **How developers fix it**
 
