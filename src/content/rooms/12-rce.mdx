@@ -1,0 +1,181 @@
+---
+title: Remote Code Execution (RCE)
+order: 12
+chapter: "12"
+track: server-side
+difficulty: hard
+minutes: 25
+summary: When your input ends up running as commands or code on the website's server, the most serious kind of bug.
+sources:
+  - title: "Exploiting ImageMagick on Yahoo's Polyvore (archived copy of Ben Sadeghipour's write-up)"
+    url: https://web.archive.org/web/2016/http://nahamsec.com/exploiting-imagemagick-on-yahoo/
+  - title: "RCE on facebooksearch.algolia.com (HackerOne #134321)"
+    url: https://hackerone.com/reports/134321
+questions: 5
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Picture a receptionist who will phone any number you write down. You write: *"555-0100, and then unlock the front door."* A careless receptionist does both.
+
+**Remote code execution**, or **RCE**, means getting a website's server to run commands or code that you chose. It's usually the most serious bug there is: whoever can run code on a server can often read its data, change it, or use it to reach other machines.
+
+A common route is **command injection**. Some sites run a system tool for you, like `ping`, which checks whether another website is up. If the site glues your input into the command and hands the whole line to the **shell** (the program that runs commands on the server), you can add a second command after a separator like `;`. Then `shop.example; id` becomes "ping shop.example, and then run `id`". The `id` command just prints which user the server runs as, which makes it a classic harmless proof.
+
+Other routes include <RoomLink slug="template-injection">Template Injection</RoomLink>, outdated **libraries** with known flaws, and **deserialization**: turning saved data back into live program objects, which can run code if an attacker controls the data.
+
+**Words to know**
+
+- **Shell** — the program that runs typed commands on a server, like a command prompt.
+- **Command injection** — adding your own command to one the site runs.
+- **`id`** — a command that prints which user account the server runs as (`whoami` is similar).
+- **Library** — ready-made code many programs share, like a tool for resizing images.
+- **Deserialization** — turning saved data, like a cookie, back into live objects inside a program.
+- **Secret key** — a private value a site uses to sign cookies so they can't be faked.
+- **Reverse shell** — a connection from the hacked server back to the attacker, giving them a command prompt on it.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+A site offers a "check if a website is up" tool, which runs `ping` with whatever you type.
+
+<AttackFlow
+  client:visible
+  title="Command injection in a ping tool"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'site', label: 'tools.example', kind: 'server' },
+    { id: 'shell', label: "Server's shell", kind: 'internal' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'site',
+      label: 'host=shop.example; id',
+      caption: "The attacker types a website name, then a semicolon and a second command, id. (Shown readable here; the browser would encode the space.)",
+      detail: 'GET /ping?host=shop.example;%20id HTTP/1.1\nHost: tools.example',
+    },
+    {
+      from: 'site',
+      to: 'shell',
+      label: 'ping -c 1 shop…; id',
+      caption: "The site glues the input onto its ping command and hands the whole line to the shell.",
+      detail: 'ping -c 1 shop.example; id',
+    },
+    {
+      from: 'shell',
+      to: 'shell',
+      label: 'Runs both commands',
+      caption: "To the shell, ; means \"and then run this too\". It pings the shop, then runs id.",
+    },
+    {
+      from: 'shell',
+      to: 'site',
+      label: 'Output of both',
+      caption: "The shell returns the output of both commands.",
+      detail: 'PING shop.example … 1 packets transmitted, 1 received\nuid=33(www-data) gid=33(www-data) groups=33(www-data)',
+    },
+    {
+      from: 'site',
+      to: 'attacker',
+      label: 'Shows uid=33(www-data)',
+      caption: "The page shows the output. The attacker's own command ran on the server as the www-data user. A real attacker could now run anything that user is allowed to.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Polyvore: an image that ran a command (2016, $2,000)
+
+ImageMagick is a hugely popular **library** for processing images. In April 2016 its maintainers disclosed serious flaws: certain image formats (such as MVG and SVG) could tell ImageMagick to fetch an outside file, and that address was passed to a system command without being cleaned, so extra commands could slip in. ImageMagick also guesses a file's type from its contents, not its name, so renaming a malicious `.mvg` file to `.jpg` got it past simple upload checks.
+
+After the disclosure, Ben Sadeghipour looked for sites that hadn't updated yet. He first tested the published example file on his own server to make sure it worked. Then he uploaded it as an image to Polyvore, a site owned by Yahoo. The file made Polyvore's server run `id` and send the result to his server.
+
+**Lessons:** follow published bugs in popular libraries and check whether sites have patched them. Rehearse on your own server first.
+
+### Algolia: a secret key on GitHub (2016, $500)
+
+Michiel Prins, a co-founder of HackerOne, used a tool called Gitrob to scan Algolia's public code on GitHub and its employees' code. He found a **secret key** for a Ruby on Rails app that had been committed publicly by mistake.
+
+That app stored session data inside signed cookies and **deserialized** them, turning them back into Ruby objects when they came in. With the secret, he could sign a cookie of his own containing an object that runs code as it's loaded. Using a public exploit for exactly this, he got a **reverse shell** on the server. He ran `id` and created a small `hackerone.txt` file as proof. Opening a reverse shell goes further than most programs allow today without asking first.
+
+**Lessons:** secrets leak into public code more often than you'd think. And deserializing data an attacker controls is dangerous.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Features that probably run system tools: ping or "check a site", converting images, PDFs or videos, unpacking archives, exports.
+- Try command separators one at a time: `;`, `&&`, `|`, backticks, `$(…)`, and a line break (`%0a`).
+- If nothing shows on the page, use a delay like `sleep 5`, or make the server request your own server, to see whether your command ran.
+- Look for leaked secrets in public code repositories and JavaScript files, and for outdated libraries with published bugs.
+- Test safely: prove it with `id`, `whoami` or a short `sleep`, then stop. Don't read data, change files or open a reverse shell unless the program explicitly allows it.
+
+**How developers fix it**
+
+- Avoid the shell: use the programming language's own functions instead of running system commands.
+- If a command is unavoidable, pass input as separate arguments (never one glued-together line), and only accept expected values, such as a valid host name.
+- Never deserialize data a user can control. Keep secrets out of code, and replace any secret that leaks.
+- Update libraries quickly when security fixes come out.
+- Run services as a user with as few permissions as possible.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="rce-name"
+  room="rce"
+  client:visible
+  prompt="What does RCE stand for?"
+  answer={['remote code execution', 'remote command execution']}
+  hint="R for remote, E for execution."
+/>
+
+<Question
+  id="rce-separator"
+  room="rce"
+  client:visible
+  prompt="Which character did the ping example use to add a second command after the website name?"
+  answer={[';', 'semicolon', 'a semicolon', 'semi-colon']}
+  hint="To the shell it means 'and then run this too'."
+/>
+
+<Question
+  id="rce-id"
+  room="rce"
+  client:visible
+  prompt="Which short command do hunters run as harmless proof, because it only prints the server's user account?"
+  answer={['id', 'whoami', 'the id command']}
+  hint="Two letters."
+/>
+
+<Question
+  id="rce-library"
+  room="rce"
+  client:visible
+  prompt="Which image library did the Polyvore case abuse?"
+  answer={['ImageMagick', 'image magick', 'imagemagic']}
+  hint="Image… Magick."
+/>
+
+<Question
+  id="rce-secret"
+  room="rce"
+  client:visible
+  prompt="In the Algolia case, where did Michiel Prins find the leaked secret key?"
+  answer={['github', 'on github', 'a public github repository', 'public github repository', 'public github repo', 'github repository', 'github repo', 'a github repo', 'public repository', 'public code']}
+  hint="A popular site for sharing code."
+/>
+
+</Task>
