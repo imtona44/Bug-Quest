@@ -1,0 +1,205 @@
+---
+title: Finding Bugs & Writing Reports
+order: 19
+chapter: "19–20"
+track: method
+difficulty: easy
+minutes: 20
+summary: How hunters choose a target, look for bugs methodically, and write reports that get fixed and paid.
+sources:
+  - title: "Bypassing SOP and shouting hello before you cross the pond (Mathias Karlsson's write-up)"
+    url: https://labs.detectify.com/2016/03/17/bypassing-sop-and-shouting-hello-before-you-cross-the-pond/
+  - title: "Shopify partner email confirmation bypass, found by retesting an earlier report (HackerOne #300305)"
+    url: https://hackerone.com/reports/300305
+questions: 5
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+Think of a detective. First they read the case file and the rules they must follow. Then they study the scene, notice what doesn't fit, double-check before accusing anyone, and finally write a report clear enough that someone else can follow every step.
+
+Bug hunting works the same way, and the habits matter as much as knowing the bugs:
+
+1. **Read the rules.** Every program has a **policy**: what's in **scope** (which sites you may test; see <RoomLink slug="basics">Bug Bounty Basics</RoomLink>), which bug types it doesn't want, and how you may test. This is a different "scope" from the OAuth permissions in <RoomLink slug="oauth">OAuth Vulnerabilities</RoomLink>.
+2. **Do recon.** Short for **reconnaissance**: find out what the target is made of, including its subdomains, its software, and every feature you can use. All of that together is its **attack surface**.
+3. **Test and notice.** Watch for signals: an unexpected error, a delay, your input coming back, a check you can skip.
+4. **Confirm.** Reproduce it again, on up-to-date software, with the smallest safe **proof of concept** (PoC).
+5. **Report.** Write it so a **triager** (the person who checks reports for the company) can reproduce it in minutes.
+
+At first, measure success by what you learn, not by bounties. Popular programs are tested daily by experienced hunters, so early dry spells are normal.
+
+**Words to know**
+
+- **Policy** — the program's rules: scope, testing limits, and bugs it doesn't want.
+- **Scope** — the sites and apps a program lets you test.
+- **Reconnaissance (recon)** — learning everything you can about a target before testing it.
+- **Attack surface** — all the features and addresses where a bug could hide.
+- **Proof of concept (PoC)** — the smallest demonstration that shows the bug is real.
+- **Triager** — the person who reads and checks incoming reports.
+- **Duplicate** — a report of a bug someone already reported. Usually it isn't paid.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+This time the "attack" is a good hunt, from the policy page to the bounty.
+
+<AttackFlow
+  client:visible
+  title="A bug hunt from policy to bounty"
+  actors={[
+    { id: 'hunter', label: 'You (the hunter)', kind: 'browser' },
+    { id: 'policy', label: 'Program policy', kind: 'server' },
+    { id: 'app', label: 'Target app', kind: 'internal' },
+    { id: 'triage', label: 'Triage team', kind: 'server' },
+  ]}
+  steps={[
+    {
+      from: 'hunter',
+      to: 'policy',
+      label: 'Reads the rules',
+      caption: "You read the policy: which sites are in scope, which bug types they don't want, and any testing limits.",
+    },
+    {
+      from: 'hunter',
+      to: 'app',
+      label: 'Recon: maps the app',
+      caption: "You list subdomains, note the software, and use every feature with your proxy recording the traffic.",
+    },
+    {
+      from: 'app',
+      to: 'hunter',
+      label: 'Something odd',
+      caption: "Something doesn't fit: an unexpected error, a delay, your input coming back, a step you can skip.",
+    },
+    {
+      from: 'hunter',
+      to: 'hunter',
+      label: 'Confirms it',
+      caption: "You reproduce it again, on up-to-date software, and cut it down to the smallest harmless proof.",
+    },
+    {
+      from: 'hunter',
+      to: 'triage',
+      label: 'Sends the report',
+      caption: "You send a clear report: what the bug is, exact steps, real impact, proof and a suggested fix.",
+    },
+    {
+      from: 'triage',
+      to: 'hunter',
+      label: 'Triaged, then fixed',
+      caption: "The triager reproduces it from your steps, the company fixes it, and you may be paid. Clear reports get there faster.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Mathias Karlsson: don't shout hello before you cross the pond (2016)
+
+Mathias Karlsson, one of the best-known hunters, noticed that Firefox on a Mac would load an odd address like `http://example.com..evil.com` as if it were example.com, while Flash treated it as part of evil.com. Put together, that looked like a way around the browser's **same-origin rule**, which stops one site reading another site's data. Karlsson checked the top 10,000 websites and found about 7% looked exploitable, including yahoo.com.
+
+Karlsson wrote it up, had a colleague reproduce it on another computer, updated Firefox, and it still worked. Then came the realisation: the **operating system** hadn't been updated. After updating it, the bug was gone. Apple had already fixed it months earlier. The title comes from a Swedish saying: don't celebrate before you're safely across.
+
+**Lesson:** before reporting, reconfirm on fully up-to-date software, and check whether the bug is already known.
+
+### Tanner Emek: reading an old report pays (2017, $15,250)
+
+Tanner Emek read a publicly disclosed Shopify report and worked out exactly what it relied on: a partner account with a verified email matching a store employee's. Emek then tested just that one piece, how Shopify verified emails, and found a race condition that let them confirm someone else's address. (The full story is in <RoomLink slug="race-conditions">Race Conditions</RoomLink>.) It paid $15,250.
+
+**Lesson:** read disclosed reports and write-ups for your target, understand *why* each bug worked, and retest fixes and new features.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- Read the policy first. Peter Yaworski (the author of the book this course follows) lost reputation points on their very first report: the bug was already known and on the program's "don't report" list.
+- Do recon: list subdomains, notice the software in use, and map every feature with your proxy running.
+- Either pick a goal (for example "find an SSRF") or work through a checklist, and look for signals: errors, delays, input that comes back, checks you can skip.
+- Follow new features, engineering blogs and changing JavaScript files. New code means new bugs.
+- Test safely: proof means the smallest harmless demonstration. Then stop. Anything more, such as reading data, changing things or scanning, needs the program's rules or your question first.
+
+**How to write a report that gets fixed**
+
+```text
+Title: Stored XSS in product reviews on shop.example
+
+Summary: A review containing a script runs in other visitors' browsers.
+
+Steps to reproduce:
+1. Log in as a test user and open /products/42.
+2. Post the review: <b>xss123</b><script>alert(document.domain)</script>
+3. Open /products/42 in another browser as a second test user.
+4. An alert showing shop.example appears.
+
+Impact: Any visitor who reads the reviews runs the attacker's script.
+Proof: screenshot and a 30-second video attached.
+Suggested fix: Encode review text before adding it to the page.
+Tested on: Firefox 133, Windows 11, 28 Nov 2026.
+```
+
+- Give exact steps a triager can follow, the full address and parameters, and the browser and system you used.
+- Explain the real impact for *this* company, not the worst thing imaginable.
+- Add proof: screenshots or a short video (under two minutes).
+- Reconfirm before sending: a fresh session, up-to-date software, and no protection you missed (for example a CSRF token sent in a header).
+- Be patient and polite. Expect a first reply within about five business days. If you disagree with a bounty, ask politely how it was decided, and compare only with that same company's reports.
+- Your statistics on bug bounty platforms follow you. Invalid reports can keep you out of private programs.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="rep-policy"
+  room="reports"
+  client:visible
+  prompt="What should you read before testing any bug bounty program?"
+  answer={['policy', 'the policy', 'program policy', 'the program policy', "the program's policy", 'rules', 'the rules', 'program rules', 'the program rules', "the program's rules", 'scope', 'the scope']}
+  hint="It's step 1 in Task 1."
+/>
+
+<Question
+  id="rep-steps"
+  room="reports"
+  client:visible
+  prompt="Which part of a report lets the triager repeat the bug exactly?"
+  answer={['steps to reproduce', 'the steps to reproduce', 'reproduction steps', 'repro steps', 'steps', 'the steps', 'steps to repro']}
+  hint="Look at the sample report."
+/>
+
+<Question
+  id="rep-karlsson"
+  room="reports"
+  client:visible
+  prompt="What had Mathias Karlsson forgotten to update?"
+  answer={['operating system', 'the operating system', 'os', 'the os', 'macos', 'mac os', 'os x', 'mac os x', "the mac's operating system", 'their operating system']}
+  hint="Not Firefox."
+/>
+
+<Question
+  id="rep-days"
+  room="reports"
+  client:visible
+  prompt="About how many business days should you wait for a first reply before politely asking?"
+  answer={['5', 'five', '5 days', 'five days', '5 business days', 'five business days']}
+  hint="About a working week."
+/>
+
+<Question
+  id="rep-poc"
+  room="reports"
+  client:visible
+  prompt="What does PoC stand for?"
+  answer={['proof of concept', 'proof-of-concept', 'a proof of concept']}
+  hint="It's in the Words to know list."
+/>
+
+</Task>
