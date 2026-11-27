@@ -45,4 +45,12 @@ describe('validateFlow', () => {
       ]),
     ).toThrow('AttackFlow: step 2 uses unknown actor "victim"');
   });
+  it('rejects a label longer than 24 characters', () => {
+    expect(() =>
+      validateFlow(actors, [
+        { from: 'a', to: 's', label: 'x'.repeat(24), caption: 'x' },
+        { from: 'a', to: 's', label: 'x'.repeat(25), caption: 'x' },
+      ]),
+    ).toThrow('AttackFlow: step 2 label is too long (max 24 characters)');
+  });
 });

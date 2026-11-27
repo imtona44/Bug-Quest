@@ -7,7 +7,7 @@
 }
 .flow:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .flow-scroll { overflow-x: auto; }
-.flow svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.flow svg { display: block; width: 100%; height: auto; }
 
 .flow-actor { fill: var(--panel-2); stroke: var(--line); stroke-width: 2; }
 .flow-actor.kind-attacker { stroke: var(--danger); }

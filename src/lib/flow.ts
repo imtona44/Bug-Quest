@@ -25,6 +25,7 @@ export function validateFlow(actors: Actor[], steps: FlowStep[]): void {
     ids.add(a.id);
   }
   steps.forEach((s, i) => {
+    if (s.label.length > 24) throw new Error(`AttackFlow: step ${i + 1} label is too long (max 24 characters)`);
     for (const end of [s.from, s.to]) {
       if (!ids.has(end)) throw new Error(`AttackFlow: step ${i + 1} uses unknown actor "${end}"`);
     }

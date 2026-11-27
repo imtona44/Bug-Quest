@@ -43,7 +43,7 @@ export default function AttackFlow({ title, actors, steps }: Props) {
       aria-label={`${title}. Use the Next and Back buttons or the arrow keys to step through.`}
     >
       <div className="flow-scroll">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} style={{ maxWidth: width }}>
+        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={title} style={{ maxWidth: width, minWidth: Math.min(520, width) }}>
           <defs>
             <marker id={`${uid}-m`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path className="flow-marker" d="M0,0 L10,5 L0,10 z" />
