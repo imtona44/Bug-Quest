@@ -66,15 +66,15 @@ Months ago, shop.example stored files in a cloud storage "bucket" and pointed `a
     {
       from: 'dns',
       to: 'attacker',
-      label: 'CNAME → shop-assets…',
-      caption: "DNS answers that assets.shop.example is really a storage bucket called shop-assets. Visiting it shows a \"no such bucket\" error: nobody owns that name any more.",
-      detail: 'assets.shop.example.  CNAME  shop-assets.s3.amazonaws.com.\n\nGET / → 404 NoSuchBucket',
+      label: 'CNAME → S3 bucket',
+      caption: "DNS answers that assets.shop.example is really a storage bucket named exactly assets.shop.example. Visiting it shows a \"no such bucket\" error: nobody owns that name any more.",
+      detail: 'DNS:  assets.shop.example.  CNAME  assets.shop.example.s3.amazonaws.com.\nWeb:  GET / → 404 NoSuchBucket',
     },
     {
       from: 'attacker',
       to: 'cloud',
       label: 'Creates the bucket',
-      caption: "The attacker signs up for the storage service and creates a bucket with exactly that name. It was free, so now it's theirs.",
+      caption: "The attacker signs up for the storage service and creates a bucket with exactly that name. Bucket names are first come, first served, and nobody else had it, so now it's theirs.",
     },
     {
       from: 'victim',
@@ -91,13 +91,15 @@ Months ago, shop.example stored files in a cloud storage "bucket" and pointed `a
   ]}
 />
 
+S3 picks the bucket from the name in the address, which is why the attacker needs a bucket named exactly like the subdomain.
+
 </Task>
 
 <Task n={3} title="Real cases">
 
-### Ubiquiti: an empty storage bucket (2016, $500)
+### Ubiquiti: a subdomain pointing at nothing (2016, $500)
 
-`assets.goubiquiti.com` had a **CNAME record** pointing at an Amazon S3 bucket, but no such bucket was set up any more. S3 bucket names are first come, first served, so anyone could claim it. The hacker reported that the subdomain could be fully taken over, included proof, and recommended the simplest fix: delete the record.
+`assets.goubiquiti.com` had a **CNAME record** pointing at an Amazon S3 bucket, but S3 had no bucket set up to serve that name. S3 bucket names are first come, first served, so anyone could claim it. The hacker reported that the subdomain could be fully taken over, included proof, and recommended the simplest fix: delete the record.
 
 **Lesson:** watch for DNS records pointing at outside services, especially ones that answer with "not found" errors.
 
@@ -105,7 +107,7 @@ Months ago, shop.example stored files in a cloud storage "bucket" and pointed `a
 
 Fastly is a **CDN**. The address `fastly.sc-cdn.net` pointed at Fastly, but the service behind it had been cancelled and the record left behind. The hacker Ebrietas created his own Fastly setup that claimed the name and put a harmless `takeover.html` page on it as proof.
 
-The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked the domain's security certificate on Censys, a search engine for internet scan data, to confirm Snapchat owned it. He thought the address was probably unused. According to the book's account of Snapchat's reply, a small number of people on an old version of the app were still loading content from it, so an attacker could have served them their own files.
+The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked the domain's security certificate (the file that proves a site's identity for https) on Censys, a search engine for internet scan data, to confirm Snapchat owned it. He thought the address was probably unused. According to the book this course follows, Snapchat replied that a small number of people on an old version of the app were still loading content from it, so an attacker could have served them their own files.
 
 **Lessons:** confirm who owns a domain before reporting. And "unused" addresses are often still used by something.
 
@@ -115,7 +117,7 @@ The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked
 
 **Where hunters look**
 
-- List a company's subdomains with tools like subfinder or amass, or with public certificate logs (for example on crt.sh), and look up each one's DNS records.
+- List a company's subdomains with tools like subfinder or amass, or with public certificate logs (lists of the security certificates sites use for https, for example on crt.sh), and look up each one's DNS records.
 - Look for CNAME records that point at outside services (cloud storage, website hosts, help desks, CDNs) and return "not found" style errors, such as S3's `NoSuchBucket`.
 - Check that service's documentation, and community lists like "can-i-take-over-xyz", to see whether that error means the name can be claimed.
 - Confirm the domain really belongs to the company, as Ebrietas did with certificate details.
@@ -155,7 +157,7 @@ The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked
   room="subdomain-takeover"
   client:visible
   prompt="In the Ubiquiti case, which kind of cloud storage did the subdomain point at?"
-  answer={['S3', 'amazon s3', 'aws s3', 's3 bucket', 'an s3 bucket', 'amazon s3 bucket', 'aws s3 bucket']}
+  answer={['S3', 'amazon s3', 'aws s3', 's3 bucket', 'an s3 bucket', 'amazon s3 bucket', 'aws s3 bucket', 'simple storage service']}
   hint="Amazon's storage service, two characters."
 />
 
@@ -164,7 +166,7 @@ The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked
   room="subdomain-takeover"
   client:visible
   prompt="Which search engine did Ebrietas use to confirm Snapchat owned sc-cdn.net?"
-  answer={['Censys', 'censys.io', 'censys search']}
+  answer={['Censys', 'censys.io', 'censys search', 'censys.com']}
   hint="It searches internet scan data."
 />
 
