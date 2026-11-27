@@ -1,0 +1,171 @@
+---
+title: Subdomain Takeover
+order: 14
+chapter: "14"
+track: server-side
+difficulty: easy
+minutes: 15
+summary: When a company's subdomain still points at an outside service it stopped using, and anyone can claim it.
+sources:
+  - title: "Ubiquiti subdomain takeover on assets.goubiquiti.com (HackerOne #109699)"
+    url: https://hackerone.com/reports/109699
+  - title: "Snapchat subdomain takeover on fastly.sc-cdn.net (HackerOne #154425)"
+    url: https://hackerone.com/reports/154425
+questions: 4
+---
+import Task from '../../components/Task.astro';
+import AttackFlow from '../../components/AttackFlow.tsx';
+import Question from '../../components/Question.tsx';
+import RoomLink from '../../components/RoomLink.astro';
+
+<Task n={1} title="The idea">
+
+A shop moves out of the mall but leaves its sign up: *"We've moved to unit 12!"* Unit 12 is empty, and anyone can rent it. Whoever does gets all the shop's customers walking in, trusting the sign.
+
+A **subdomain** is a name in front of a company's domain, like `help.shop.example` or `assets.shop.example`. Each one is set up with a **DNS record** (DNS is the internet's phone book; see <RoomLink slug="basics">Bug Bounty Basics</RoomLink>). Two kinds matter here:
+
+- An **A record** points a name at an IP address.
+- A **CNAME record** says "this name is really that other name", for example `help.shop.example` → `shop.zendesk.com`, or `assets.shop.example` → a storage space on Amazon S3.
+
+Companies point subdomains at **third-party services** all the time: help desks, website hosts, cloud storage and **CDNs** (content delivery networks, which keep copies of files on servers around the world). Later they cancel the service but forget the DNS record. Now it's a **dangling record**: it points at a name on the service that nobody owns. Anyone who signs up for that service and claims the name controls what appears on the company's subdomain. That's a **subdomain takeover**.
+
+With it, an attacker can host a convincing fake login page (the phishing idea from <RoomLink slug="html-injection">HTML Injection</RoomLink>), read cookies the company shares across all its subdomains, or serve harmful files to anyone who still loads that address.
+
+**Words to know**
+
+- **Subdomain** — a name in front of a domain, like `assets.shop.example`.
+- **DNS record** — an entry telling the internet where a name points.
+- **A record** — a DNS record that points a name at an IP address.
+- **CNAME record** — a DNS record that points one name at another name.
+- **Third-party service** — an outside company's product, like cloud storage or a help desk.
+- **CDN** — a service that keeps copies of a site's files on servers around the world.
+- **Dangling record** — a DNS record still pointing at a service the company no longer uses.
+
+</Task>
+
+<Task n={2} title="Watch the attack">
+
+Months ago, shop.example stored files in a cloud storage "bucket" and pointed `assets.shop.example` at it. Then it deleted the bucket and forgot the record.
+
+<AttackFlow
+  client:visible
+  title="Subdomain takeover through a dangling CNAME"
+  actors={[
+    { id: 'attacker', label: 'Attacker', kind: 'attacker' },
+    { id: 'dns', label: 'shop.example DNS', kind: 'server' },
+    { id: 'cloud', label: 'Cloud storage', kind: 'internal' },
+    { id: 'victim', label: "Visitor's browser", kind: 'browser' },
+  ]}
+  steps={[
+    {
+      from: 'attacker',
+      to: 'dns',
+      label: 'assets.shop.example?',
+      caption: "The attacker looks up the company's subdomains one by one.",
+    },
+    {
+      from: 'dns',
+      to: 'attacker',
+      label: 'CNAME → shop-assets…',
+      caption: "DNS answers that assets.shop.example is really a storage bucket called shop-assets. Visiting it shows a \"no such bucket\" error: nobody owns that name any more.",
+      detail: 'assets.shop.example.  CNAME  shop-assets.s3.amazonaws.com.\n\nGET / → 404 NoSuchBucket',
+    },
+    {
+      from: 'attacker',
+      to: 'cloud',
+      label: 'Creates the bucket',
+      caption: "The attacker signs up for the storage service and creates a bucket with exactly that name. It was free, so now it's theirs.",
+    },
+    {
+      from: 'victim',
+      to: 'cloud',
+      label: 'Opens assets.shop…',
+      caption: "Later a visitor opens assets.shop.example. DNS still sends them to the bucket the attacker now controls.",
+    },
+    {
+      from: 'cloud',
+      to: 'victim',
+      label: "Attacker's page",
+      caption: "The address bar says assets.shop.example, but the page is the attacker's: perhaps a fake login, or a script reading cookies the company shares across all its subdomains.",
+    },
+  ]}
+/>
+
+</Task>
+
+<Task n={3} title="Real cases">
+
+### Ubiquiti: an empty storage bucket (2016, $500)
+
+`assets.goubiquiti.com` had a **CNAME record** pointing at an Amazon S3 bucket, but no such bucket was set up any more. S3 bucket names are first come, first served, so anyone could claim it. The hacker reported that the subdomain could be fully taken over, included proof, and recommended the simplest fix: delete the record.
+
+**Lesson:** watch for DNS records pointing at outside services, especially ones that answer with "not found" errors.
+
+### Snapchat: a forgotten CDN setup (2016, $3,000)
+
+Fastly is a **CDN**. The address `fastly.sc-cdn.net` pointed at Fastly, but the service behind it had been cancelled and the record left behind. The hacker Ebrietas created his own Fastly setup that claimed the name and put a harmless `takeover.html` page on it as proof.
+
+The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting he checked the domain's security certificate on Censys, a search engine for internet scan data, to confirm Snapchat owned it. He thought the address was probably unused. According to the book's account of Snapchat's reply, a small number of people on an old version of the app were still loading content from it, so an attacker could have served them their own files.
+
+**Lessons:** confirm who owns a domain before reporting. And "unused" addresses are often still used by something.
+
+</Task>
+
+<Task n={4} title="Spot it / stop it">
+
+**Where hunters look**
+
+- List a company's subdomains with tools like subfinder or amass, or with public certificate logs (for example on crt.sh), and look up each one's DNS records.
+- Look for CNAME records that point at outside services (cloud storage, website hosts, help desks, CDNs) and return "not found" style errors, such as S3's `NoSuchBucket`.
+- Check that service's documentation, and community lists like "can-i-take-over-xyz", to see whether that error means the name can be claimed.
+- Confirm the domain really belongs to the company, as Ebrietas did with certificate details.
+- Test safely: claim the name only to prove the bug, and put up a plain page with your username and a short note. Never collect visitors' data or cookies, and release the name when the company asks.
+
+**How developers fix it**
+
+- When you shut down an outside service, delete the DNS record first, then cancel the service.
+- Keep a list of every subdomain and where it points, and check it regularly for dangling records.
+- Don't share important cookies across all subdomains unless you must.
+- Prefer services that make you prove you own a domain before they'll serve it.
+
+</Task>
+
+<Task n={5} title="Check yourself">
+
+<Question
+  id="sub-cname"
+  room="subdomain-takeover"
+  client:visible
+  prompt="Which kind of DNS record says 'this name is really that other name'?"
+  answer={['CNAME', 'cname record', 'a cname record', 'a cname', 'canonical name', 'canonical name record']}
+  hint="Five letters, starting with C."
+/>
+
+<Question
+  id="sub-dangling"
+  room="subdomain-takeover"
+  client:visible
+  prompt="What do we call a DNS record that still points at a service the company no longer uses?"
+  answer={['dangling record', 'a dangling record', 'dangling', 'dangling dns record', 'dangling cname', 'a dangling dns record']}
+  hint="It's left hanging."
+/>
+
+<Question
+  id="sub-s3"
+  room="subdomain-takeover"
+  client:visible
+  prompt="In the Ubiquiti case, which kind of cloud storage did the subdomain point at?"
+  answer={['S3', 'amazon s3', 'aws s3', 's3 bucket', 'an s3 bucket', 'amazon s3 bucket', 'aws s3 bucket']}
+  hint="Amazon's storage service, two characters."
+/>
+
+<Question
+  id="sub-censys"
+  room="subdomain-takeover"
+  client:visible
+  prompt="Which search engine did Ebrietas use to confirm Snapchat owned sc-cdn.net?"
+  answer={['Censys', 'censys.io', 'censys search']}
+  hint="It searches internet scan data."
+/>
+
+</Task>
