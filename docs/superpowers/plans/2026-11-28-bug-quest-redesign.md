@@ -129,9 +129,9 @@ Running totals expected after each task:
 | 1 | 214 | 27 |
 | 2 | 227 | 27 |
 | 3 | 227 | 29 |
-| 4 | 227 | 30 |
-| 5 | 227 | 31 |
-| 6 | 227 | 33 |
+| 4 | 227 | 31 |
+| 5 | 227 | 32 |
+| 6 | 227 | 34 |
 
 ---
 
@@ -1272,7 +1272,7 @@ Run: `npm test`
 Expected: `227 passed`.
 
 Run: `npx playwright test` (check the port first)
-Expected: `30 passed`.
+Expected: `31 passed`.
 
 - [ ] **Step 10: Commit**
 
@@ -1642,7 +1642,7 @@ Run: `npm test`
 Expected: `227 passed`.
 
 Run: `npx playwright test` (check the port first)
-Expected: `31 passed`.
+Expected: `32 passed`.
 
 - [ ] **Step 12: Commit**
 
@@ -1925,7 +1925,7 @@ Run: `npm test`
 Expected: `227 passed`.
 
 Run: `npx playwright test` (check the port first)
-Expected: `33 passed`.
+Expected: `34 passed`.
 
 - [ ] **Step 9: Commit**
 
@@ -1950,7 +1950,7 @@ Run: `npm test`
 Expected: `227 passed`.
 
 Run: `npx playwright test` (check the port first)
-Expected: `33 passed`. This includes the 20 phone-width checks.
+Expected: `34 passed`. This includes the 20 phone-width checks.
 
 - [ ] **Step 2: Run the rule greps**
 
