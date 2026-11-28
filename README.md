@@ -53,6 +53,11 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 For GitHub Pages project sites, set `site` and `base` in `astro.config.mjs`.
 All internal links use `url()` from `src/lib/site.ts`, so they follow `base`.
 
+## Credits
+
+- Level-clear sparkle: the `pickups/collect-burst` effect from [pixelfx](https://github.com/patch-gg/pixelfx) (MIT), rendered once and recolored to the site's gold palette (`public/fx/level-clear-sparkle.png`).
+- Fonts: Press Start 2P and IBM Plex Sans/Mono (SIL Open Font License), self-hosted through Fontsource.
+
 ## Licence
 
 Code: MIT (`LICENSE`). Course text: CC BY-SA 4.0 (`LICENSE-CONTENT`).

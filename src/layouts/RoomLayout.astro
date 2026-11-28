@@ -3,6 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import ProgressBar from '../components/ProgressBar.tsx';
 import Stars from '../components/Stars.tsx';
+import LevelClear from '../components/LevelClear.tsx';
 import { BOOK, url } from '../lib/site';
 import { TRACKS } from '../lib/tracks';
 import { getLevels } from '../lib/rooms';
@@ -41,6 +42,19 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
   </header>
 
   <slot />
+
+  {
+    d.questions > 0 && (
+      <LevelClear
+        client:load
+        room={room.id}
+        total={d.questions}
+        nextHref={nextLevel ? nextLevel.href : url('/')}
+        nextLabel={nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP'}
+        sparkleSrc={url('/fx/level-clear-sparkle.png')}
+      />
+    )
+  }
 
   <p class="room-ethics">Only test websites that invite you to, such as bug bounty programs, and keep proofs harmless.</p>
 

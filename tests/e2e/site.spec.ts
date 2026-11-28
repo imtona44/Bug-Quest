@@ -151,6 +151,53 @@ test('a level page shows its level, world, book chapters and boss', async ({ pag
   await expect(page.getByRole('link', { name: /LEVEL 18/ })).toHaveAttribute('href', '/rooms/app-logic/');
 });
 
+const XSS_ANSWERS: Record<string, string> = {
+  'entity-lt': '&lt;',
+  'stored-name': 'stored',
+  'js-breakout': "'",
+  httponly: 'HttpOnly',
+};
+
+async function clearXss(page: Page) {
+  for (const [id, answer] of Object.entries(XSS_ANSWERS)) {
+    const form = `form[data-question="${id}"]`;
+    await hydrated(page, form);
+    await page.locator(form).getByRole('textbox').fill(answer);
+    await page.locator(form).getByRole('button', { name: 'Enter' }).click();
+    await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
+  }
+}
+
+test('clearing a level shows LEVEL CLEAR, three stars and the next level', async ({ page }) => {
+  await page.goto('/rooms/xss/');
+  await expect(page.getByTestId('level-clear')).toHaveCount(0);
+  await clearXss(page);
+  const panel = page.getByTestId('level-clear');
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveClass(/is-fresh/);
+  await expect(panel.getByText('+400 XP')).toBeVisible();
+  await expect(panel.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toHaveAttribute('href', '/rooms/template-injection/');
+  await expect(page.getByTestId('hud')).toContainText('XP 00400');
+  await expect(page.locator('.level-strip [data-stars="3"]')).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.getByTestId('level-clear')).toBeVisible();
+  await expect(page.getByTestId('level-clear')).not.toHaveClass(/is-fresh/);
+});
+
+test.describe('reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('level clear appears without any animation', async ({ page }) => {
+    await page.goto('/rooms/xss/');
+    await clearXss(page);
+    const panel = page.getByTestId('level-clear');
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.level-clear-sparkle')).toBeHidden();
+    const name = await panel.locator('.level-clear-star').first().evaluate((el) => getComputedStyle(el).animationName);
+    expect(name).toBe('none');
+  });
+});
+
 test.describe('top bar on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });
   test('keeps the wordmark, XP and theme switch on one row', async ({ page }) => {
