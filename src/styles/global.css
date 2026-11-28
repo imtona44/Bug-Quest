@@ -17,7 +17,7 @@
   --card-ink: #1d1a2f;
   --card-muted: #4f4868;
   --card-code: #e9e1cc;
-  --card-link: #b83c27;
+  --card-link: #a33421;
 
   /* Dark "console" boxes: questions, attack diagrams, level clear. Same in both themes. */
   --console: #1d1a2f;
@@ -33,7 +33,7 @@
   --action-ink: #ffffff;
   --action-shadow: #7d2617;
   --good: #1f7a4a;
-  --bad: #b83c27;
+  --bad: #a33421;
 
   /* Top bar: dark in both themes, like a game HUD. */
   --bar: #0e0c1a;
@@ -67,9 +67,10 @@
   --shadow: #1d1a2f;
   --ink: #1d1a2f;
   --muted: #4f4868;
-  --world: #1f6f68;
+  --world: #1b625c;
   --star: #7a5a00;
-  --link: #b83c27;
+  --link: #a33421;
+  --danger: #b42318;
   --focus: #1d1a2f;
   --code-bg: #e9e1cc;
   --card: #fffaf0;
@@ -85,9 +86,10 @@
     --shadow: #1d1a2f;
     --ink: #1d1a2f;
     --muted: #4f4868;
-    --world: #1f6f68;
+    --world: #1b625c;
     --star: #7a5a00;
-    --link: #b83c27;
+    --link: #a33421;
+    --danger: #b42318;
     --focus: #1d1a2f;
     --code-bg: #e9e1cc;
     --card: #fffaf0;
@@ -165,7 +167,7 @@ form button[type='submit'],
 }
 .btn-quiet { background: var(--surface); color: var(--ink); box-shadow: 0 4px 0 var(--shadow); }
 button:active:not(:disabled):not([aria-disabled='true']),
-.btn:active { transform: translateY(4px); box-shadow: none; }
+.btn:active:not([aria-disabled='true']) { transform: translateY(4px); box-shadow: none; }
 button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; }
 .link-button {
   background: none;
