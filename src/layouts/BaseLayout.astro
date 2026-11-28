@@ -15,7 +15,7 @@ interface Props {
 }
 const { title, description } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
-const levels = await getLevels();
+const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 ---
 <!doctype html>
 <html lang="en">

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { continueLevel, solvedIn, type Level } from '../lib/score';
+import { continueLevel, solvedIn, type LevelRef } from '../lib/score';
 
 interface Props {
-  levels: Level[];
+  levels: (LevelRef & { n: number; href: string })[];
 }
 
 export default function ContinueButton({ levels }: Props) {

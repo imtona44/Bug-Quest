@@ -37,17 +37,17 @@ export function isCleared(progress: Progress, level: Pick<Level, 'id' | 'total'>
   return level.total > 0 && solvedIn(progress, level) === level.total;
 }
 
-export function xpFor(progress: Progress, levels: Level[]): number {
+export function xpFor(progress: Progress, levels: LevelRef[]): number {
   return levels.reduce((sum, l) => sum + solvedIn(progress, l) * XP_PER_ANSWER, 0);
 }
 
-export function clearedCount(progress: Progress, levels: Level[]): number {
+export function clearedCount(progress: Progress, levels: LevelRef[]): number {
   return levels.filter((l) => isCleared(progress, l)).length;
 }
 
 export type LevelRef = Pick<Level, 'id' | 'total'>;
 
-export function starTotals(progress: Progress, levels: LevelRef[]):{ got: number; max: number } {
+export function starTotals(progress: Progress, levels: LevelRef[]): { got: number; max: number } {
   const scored = levels.filter((l) => l.total > 0);
   return {
     got: scored.reduce((sum, l) => sum + levelStars(progress, l), 0),

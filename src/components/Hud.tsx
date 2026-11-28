@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { clearedCount, xpFor, type Level } from '../lib/score';
+import { clearedCount, xpFor, type LevelRef } from '../lib/score';
 import './Hud.css';
 
 interface Props {
-  levels: Level[];
+  levels: LevelRef[];
 }
 
 export default function Hud({ levels }: Props) {
