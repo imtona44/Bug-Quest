@@ -19,10 +19,11 @@
   padding: 0.55rem 0.7rem;
   border-radius: 0;
   border: 3px solid var(--console-deep);
-  background: #f4efe1;
-  color: #1d1a2f;
+  background: var(--card);
+  color: var(--card-ink);
 }
-.question-row input:disabled { background: #d9d2c0; color: #1d1a2f; }
+.question-row input::placeholder { color: var(--card-muted); opacity: 1; }
+.question-row input:disabled { background: var(--card-code); color: var(--card-ink); }
 .question-row button[type='submit'] { font-family: var(--font-pixel); font-size: 0.7rem; }
 .question-feedback { margin: 0.6rem 0 0; font-weight: 600; }
 .question-feedback.ok { color: var(--console-gold); }

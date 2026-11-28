@@ -45,5 +45,7 @@
   overflow-wrap: anywhere;
 }
 .flow-controls { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.9rem; }
+.flow-controls button:not(.link-button) { font-family: var(--font-pixel); font-size: 0.7rem; line-height: 1.6; }
+.flow-controls button:not(.primary):not(.link-button) { border-color: var(--console-muted); }
 .flow-controls button[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
 .flow-count { font-family: var(--font-pixel); font-size: 0.7rem; color: var(--console-muted); min-width: 4.5em; text-align: center; }

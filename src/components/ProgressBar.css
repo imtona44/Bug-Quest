@@ -1,6 +1,6 @@
 .progress { display: flex; align-items: center; gap: 0.6rem 0.9rem; flex-wrap: wrap; margin-top: 1rem; }
 .progress-blocks { display: flex; gap: 4px; }
-.progress-block { width: 22px; height: 14px; background: var(--surface); border: 3px solid var(--shadow); }
+.progress-block { width: 22px; height: 14px; background: var(--surface); border: 3px solid var(--muted); }
 .progress-block.is-done { background: var(--star); }
 .progress-text { font-size: 0.9rem; color: var(--muted); }
 .progress-xp { font-size: 0.65rem; color: var(--star); }
