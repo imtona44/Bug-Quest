@@ -40,6 +40,10 @@ function write(next: Progress): void {
   }
 }
 
+export function getProgress(): Progress {
+  return read();
+}
+
 export function getSolved(room: string): string[] {
   return read()[room] ?? [];
 }

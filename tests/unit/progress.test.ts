@@ -27,6 +27,13 @@ describe('progress', () => {
     });
   });
 
+  it('returns all saved progress at once', async () => {
+    const p = await load();
+    p.markSolved('xss', 'q1');
+    p.markSolved('sqli', 'q2');
+    expect(p.getProgress()).toEqual({ xss: ['q1'], sqli: ['q2'] });
+  });
+
   it('keeps working in memory when storage is blocked', async () => {
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
