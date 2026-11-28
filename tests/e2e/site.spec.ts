@@ -34,6 +34,8 @@ test('home shows every level inside its world', async ({ page }) => {
   for (const n of [1, 2, 3, 4, 5, 6]) {
     await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^World ${n} `) })).toHaveCount(1);
   }
+  await expect(page.locator('.note')).toContainText('chapters of Real-World Bug Hunting');
+  await expect(page.locator('.site-footer')).toContainText('Peter Yaworski (No Starch Press, 2019)');
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
@@ -210,6 +212,23 @@ test.describe('top bar on a phone', () => {
     const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
     expect(Math.abs(mid(brand!) - mid(xp!))).toBeLessThan(12);
     expect(Math.abs(mid(brand!) - mid(toggle!))).toBeLessThan(12);
+  });
+});
+
+test.describe('top bar on a 320px phone', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  test('the HUD and switch never overlap the wordmark', async ({ page }) => {
+    await page.goto('/');
+    const brand = (await page.locator('.brand').boundingBox())!;
+    const boxes = [
+      ...(await Promise.all((await page.locator('.hud-item').all()).map((l) => l.boundingBox()))),
+      await page.locator('.theme-toggle').boundingBox(),
+    ];
+    for (const b of boxes) {
+      const overlaps =
+        b!.x < brand.x + brand.width && b!.x + b!.width > brand.x && b!.y < brand.y + brand.height && b!.y + b!.height > brand.y;
+      expect(overlaps).toBe(false);
+    }
   });
 });
 
