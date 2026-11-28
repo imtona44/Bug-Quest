@@ -83,7 +83,11 @@
   - `infinite` animations;
   - blinking or looping motion.
 - Only two things move: a button pressing down, and the one-time level-clear sequence (stars pop in and a sparkle plays once). The attack-diagram arrow-draw animation and the wrong-answer shake are removed. Under `prefers-reduced-motion: reduce`, nothing moves and the sparkle is hidden.
-- Contrast: every text and background pair is at least 4.5:1. The day stars use `#7a5a00`, a text color at 4.7:1 or better on every day surface, instead of the spec's outlined `#d9a400`, which fails as text. Lighthouse accessibility is at least 95 on `/` and `/rooms/xss/` in both themes.
+- Contrast: every text and background pair is at least 4.5:1. The day stars use `#7a5a00`, a text color at 4.7:1 or better on every day surface, instead of the spec's outlined `#d9a400`, which fails as text. After the Task 1 review, these were darkened so every pair passes on every surface:
+  - `--link` (day), `--card-link` and `--bad` became `#a33421`;
+  - day `--world` became `#1b625c`.
+
+  `--good` and `--bad` are used only on cream cards or as fills behind white text, never as text on night surfaces. Lighthouse accessibility is at least 95 on `/` and `/rooms/xss/` in both themes.
 - No new runtime dependencies apart from the three @fontsource packages. No pixelfx code ships with the site; only its rendered PNG does.
 
 ---
@@ -1619,7 +1623,8 @@ The arrow-draw animation is removed. Actors become square via the CSS `rx` prope
 In `src/styles/global.css`, delete these lines:
 
 - the comment `/* Legacy aliases for components not restyled yet. Removed in Task 5. */`;
-- the ten lines from `--panel: var(--surface);` to `--radius: 0;`.
+- the ten lines from `--panel: var(--surface);` to `--radius: 0;`;
+- the temporary `--danger: #b42318;` line in BOTH day blocks, added by the Task 1 review fix.
 
 Then run:
 `grep -rnE "var\(--(panel|panel-2|line|text|accent|accent-ink|danger|info|warn|radius)\)" src`
