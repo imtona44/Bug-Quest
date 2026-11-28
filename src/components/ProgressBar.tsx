@@ -5,10 +5,9 @@ import './ProgressBar.css';
 interface Props {
   room: string;
   total: number;
-  compact?: boolean;
 }
 
-export default function ProgressBar({ room, total, compact = false }: Props) {
+export default function ProgressBar({ room, total }: Props) {
   const [done, setDone] = useState(0);
 
   useEffect(() => {
@@ -17,32 +16,24 @@ export default function ProgressBar({ room, total, compact = false }: Props) {
     return subscribe(update);
   }, [room, total]);
 
-  const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-
-  if (compact) {
-    const complete = total > 0 && done === total;
-    return (
-      <span className={`progress-badge${complete ? ' is-done' : ''}`}>
-        {complete ? 'Completed' : `${done}/${total} solved`}
-      </span>
-    );
-  }
-
   return (
     <div className="progress">
       <div
-        className="progress-track"
+        className="progress-blocks"
         role="progressbar"
-        aria-label="Room progress"
+        aria-label="Level progress"
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={done}
       >
-        <div className="progress-fill" style={{ width: `${pct}%` }} />
+        {Array.from({ length: total }, (_, i) => (
+          <span key={i} className={`progress-block${i < done ? ' is-done' : ''}`} />
+        ))}
       </div>
       <span className="progress-text" data-testid="room-progress">
         {done} of {total} questions solved
       </span>
+      <span className="progress-xp pixel">+100 XP each</span>
     </div>
   );
 }

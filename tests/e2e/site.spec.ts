@@ -90,7 +90,7 @@ test('XSS room: step through the attack, answer, and keep progress after reload'
   const form = 'form[data-question="stored-name"]';
   await hydrated(page, form);
   await page.locator(form).getByRole('textbox').fill('Stored');
-  await page.locator(form).getByRole('button', { name: 'Submit' }).click();
+  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
   await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
   await expect(page.locator(form).getByText('Correct ✓')).toBeFocused();
   await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
@@ -107,7 +107,7 @@ test('a wrong answer is rejected and not saved', async ({ page }) => {
   const form = 'form[data-question="location-header"]';
   await hydrated(page, form);
   await page.locator(form).getByRole('textbox').fill('Referer');
-  await page.locator(form).getByRole('button', { name: 'Submit' }).click();
+  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
   await expect(page.locator(form).getByText('Not quite — try again.')).toBeVisible();
   await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
 
@@ -137,8 +137,18 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   const form = 'form[data-question="location-header"]';
   await hydrated(page, form);
   await page.locator(form).getByRole('textbox').fill('Location');
-  await page.locator(form).getByRole('button', { name: 'Submit' }).click();
+  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
   await expect(hud).toContainText('XP 00100');
+});
+
+test('a level page shows its level, world, book chapters and boss', async ({ page }) => {
+  await page.goto('/rooms/reports/');
+  const strip = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(strip).toContainText('LEVEL 19');
+  await expect(strip).toContainText("WORLD 6: THE HUNTER'S METHOD");
+  await expect(page.locator('.room-meta')).toContainText('BOOK CHAPTERS 19–20');
+  await expect(page.locator('.task-boss')).toHaveText('BOSS');
+  await expect(page.getByRole('link', { name: /LEVEL 18/ })).toHaveAttribute('href', '/rooms/app-logic/');
 });
 
 test.describe('top bar on a phone', () => {

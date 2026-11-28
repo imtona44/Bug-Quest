@@ -2,8 +2,10 @@
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
 import ProgressBar from '../components/ProgressBar.tsx';
+import Stars from '../components/Stars.tsx';
 import { BOOK, url } from '../lib/site';
 import { TRACKS } from '../lib/tracks';
+import { getLevels } from '../lib/rooms';
 
 interface Props {
   room: CollectionEntry<'rooms'>;
@@ -13,17 +15,25 @@ interface Props {
 const { room, prev, next } = Astro.props;
 const d = room.data;
 const track = TRACKS.find((t) => t.id === d.track)!;
+const levels = await getLevels();
+const refs = levels.map(({ id, total }) => ({ id, total }));
+const level = levels.find((l) => l.id === room.id)!;
+const prevLevel = prev ? levels.find((l) => l.id === prev.id) : undefined;
+const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
+const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : `BOOK CHAPTER ${d.chapter}`;
 ---
 <BaseLayout title={d.title} description={d.summary}>
-  <nav class="crumbs" aria-label="Breadcrumb"><a href={url('/')}>All rooms</a> / {track.label}</nav>
+  <nav class="level-strip pixel" aria-label="Breadcrumb">
+    <a href={url('/')}>◀ MAP</a>
+    <span>LEVEL {level.n}</span>
+    <span>WORLD {track.world}: {track.label.toUpperCase()}</span>
+    <Stars client:load levels={refs} id={level.id} />
+  </nav>
+
   <header class="room-head">
     <h1>{d.title}</h1>
     <p class="room-summary">{d.summary}</p>
-    <ul class="room-meta">
-      <li class={`chip diff-${d.difficulty}`}>{d.difficulty}</li>
-      <li class="chip">{d.minutes} min</li>
-      <li class="chip">Book chapter {d.chapter}</li>
-    </ul>
+    <p class="room-meta pixel">{d.difficulty.toUpperCase()} · {d.minutes} MIN · {chapterLabel}</p>
     {d.questions > 0 && <ProgressBar client:load room={room.id} total={d.questions} />}
   </header>
 
@@ -37,25 +47,46 @@ const track = TRACKS.find((t) => t.id === d.track)!;
       {d.sources.map((s) => <li><a href={s.url} rel="noopener">{s.title}</a></li>)}
     </ul>
     <p>
-      This room retells material from chapter {d.chapter} of <a href={BOOK.url}><cite>{BOOK.title}</cite></a> in
+      This level retells material from chapter {d.chapter} of <a href={BOOK.url}><cite>{BOOK.title}</cite></a> in
       its own words. Read the book for the full write-ups.
     </p>
   </section>
 
-  <nav class="room-nav" aria-label="Other rooms">
-    {prev ? <a href={url(`/rooms/${prev.id}/`)}>← {prev.data.title}</a> : <span />}
-    {next ? <a href={url(`/rooms/${next.id}/`)}>{next.data.title} →</a> : <span />}
+  <nav class="room-nav" aria-label="Other levels">
+    {
+      prevLevel ? (
+        <a class="btn btn-quiet" href={prevLevel.href}>
+          <span>◀ LEVEL {prevLevel.n}</span>
+          <span class="room-nav-title">{prevLevel.title}</span>
+        </a>
+      ) : (
+        <span />
+      )
+    }
+    {
+      nextLevel ? (
+        <a class="btn next" href={nextLevel.href}>
+          <span>LEVEL {nextLevel.n} ▶</span>
+          <span class="room-nav-title">{nextLevel.title}</span>
+        </a>
+      ) : (
+        <span />
+      )
+    }
   </nav>
 </BaseLayout>
 
 <style>
-  .crumbs { font-size: 0.9rem; color: var(--muted); }
-  .room-head { margin-bottom: 1.5rem; }
-  .room-head h1 { margin: 0.4rem 0 0.3rem; font-size: clamp(1.8rem, 5vw, 2.4rem); }
+  .level-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.7rem; line-height: 1.8; color: var(--muted); }
+  .room-head { margin: 1rem 0 1.5rem; }
+  .room-head h1 { margin: 0.6rem 0; }
   .room-summary { color: var(--muted); margin: 0; }
-  .room-meta { list-style: none; padding: 0; margin: 0.8rem 0 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .room-ethics { margin-top: 2rem; padding: 0.8rem 1rem; border-left: 4px solid var(--warn); background: var(--panel); border-radius: var(--radius); }
+  .room-meta { font-size: 0.7rem; line-height: 1.8; color: var(--world); margin: 0.9rem 0 0; }
+  .room-ethics { margin-top: 2rem; padding: 0.8rem 1rem; background: var(--surface); border: 3px solid var(--shadow); border-left: 8px solid var(--star); }
   .room-sources { margin-top: 2.5rem; color: var(--muted); font-size: 0.95rem; }
-  .room-sources h2 { color: var(--text); font-size: 1.2rem; }
-  .room-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .room-sources h2 { color: var(--ink); font-size: 0.85rem; }
+  .room-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; padding-top: 1.25rem; border-top: 4px solid var(--shadow); }
+  .room-nav .btn { display: flex; flex-direction: column; gap: 0.4rem; max-width: 100%; }
+  .room-nav .next { text-align: right; margin-left: auto; }
+  .room-nav-title { font-family: var(--font-sans); font-size: 0.85rem; line-height: 1.3; }
 </style>

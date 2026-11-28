@@ -51,7 +51,7 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
   }
 
   return (
-    <form className={`question is-${status}`} onSubmit={submit} data-question={id}>
+    <form className={`question on-console is-${status}`} onSubmit={submit} data-question={id}>
       <label htmlFor={inputId} className="question-prompt">
         {prompt}
       </label>
@@ -70,18 +70,18 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
           placeholder="Your answer"
         />
         <button type="submit" disabled={locked || value.trim() === ''}>
-          Submit
+          Enter
         </button>
       </div>
       <div aria-live="polite">
         {status === 'solved' && (
           <p ref={feedbackRef} tabIndex={-1} className="question-feedback ok">
-            Correct ✓
+            Correct ✓ +100 XP
           </p>
         )}
         {status === 'wrong' && (
           <p key={attempt} className="question-feedback bad">
-            Not quite — try again.
+            ✗ Not quite — try again.
           </p>
         )}
         {status === 'revealed' && (

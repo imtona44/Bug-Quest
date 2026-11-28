@@ -1,39 +1,32 @@
 .question {
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--console);
+  border: 3px solid var(--console-deep);
+  border-left-width: 8px;
+  box-shadow: 5px 5px 0 var(--shadow);
   padding: 1rem;
-  margin: 1rem 0;
+  margin: 1.1rem 0;
 }
-.question.is-solved { border-left-color: var(--accent); }
-.question.is-revealed { border-left-color: var(--muted); }
-.question.is-wrong { border-left-color: var(--danger); }
+.question.is-solved { border-left-color: var(--console-gold); }
+.question.is-wrong { border-left-color: var(--console-bad); }
+.question.is-revealed { border-left-color: var(--console-muted); }
 .question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
-.question-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.question-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .question-row input {
   flex: 1 1 12rem;
   min-width: 0;
   font: inherit;
   font-family: var(--font-mono);
   padding: 0.55rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
+  border-radius: 0;
+  border: 3px solid var(--console-deep);
+  background: #f4efe1;
+  color: #1d1a2f;
 }
-.question-row input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.question-row input:disabled { background: #d9d2c0; color: #1d1a2f; }
+.question-row button[type='submit'] { font-family: var(--font-pixel); font-size: 0.7rem; }
 .question-feedback { margin: 0.6rem 0 0; font-weight: 600; }
-.question-feedback.ok { color: var(--accent); }
-.question-feedback.bad { color: var(--danger); animation: question-shake 0.3s; }
+.question-feedback.ok { color: var(--console-gold); }
+.question-feedback.bad { color: var(--console-bad); }
 .question-tools { display: flex; gap: 1rem; margin-top: 0.5rem; }
-.question-hint { margin: 0.5rem 0 0; color: var(--muted); }
-@keyframes question-shake {
-  25% { transform: translateX(-4px); }
-  75% { transform: translateX(4px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .question-feedback.bad { animation: none; }
-}
-
+.question-hint { margin: 0.5rem 0 0; color: var(--console-muted); }
 .question-tools .link-button[aria-disabled='true'] { opacity: 0.5; cursor: default; }

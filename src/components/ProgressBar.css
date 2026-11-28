@@ -1,7 +1,6 @@
-.progress { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
-.progress-track { flex: 1 1 12rem; height: 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
-.progress-fill { height: 100%; background: var(--accent); transition: width 0.4s ease; }
+.progress { display: flex; align-items: center; gap: 0.6rem 0.9rem; flex-wrap: wrap; margin-top: 1rem; }
+.progress-blocks { display: flex; gap: 4px; }
+.progress-block { width: 22px; height: 14px; background: var(--surface); border: 3px solid var(--shadow); }
+.progress-block.is-done { background: var(--star); }
 .progress-text { font-size: 0.9rem; color: var(--muted); }
-.progress-badge { font-size: 0.8rem; color: var(--muted); }
-.progress-badge.is-done { color: var(--accent); font-weight: 700; }
-@media (prefers-reduced-motion: reduce) { .progress-fill { transition: none; } }
+.progress-xp { font-size: 0.65rem; color: var(--star); }
