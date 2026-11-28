@@ -1,7 +1,7 @@
-# Bug Hunting Rooms
+# Bug Quest
 
-Beginner-friendly, interactive rooms that explain web security bugs in plain English.
-Each room follows a chapter of *Real-World Bug Hunting: A Field Guide to Web Hacking*
+A retro, game-style course: 19 levels that explain web security bugs in plain English.
+Each level follows a chapter of *Real-World Bug Hunting: A Field Guide to Web Hacking*
 by Peter Yaworski (No Starch Press, 2019) — an independent study guide, not affiliated
 with the author or publisher. [Get the book](https://nostarch.com/bughunting/).
 

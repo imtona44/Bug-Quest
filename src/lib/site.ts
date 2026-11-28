@@ -1,4 +1,4 @@
-export const SITE_NAME = 'Bug Hunting Rooms';
+export const SITE_NAME = 'Bug Quest';
 
 export const BOOK = {
   title: 'Real-World Bug Hunting: A Field Guide to Web Hacking',
