@@ -45,7 +45,9 @@ export function clearedCount(progress: Progress, levels: Level[]): number {
   return levels.filter((l) => isCleared(progress, l)).length;
 }
 
-export function starTotals(progress: Progress, levels: Level[]): { got: number; max: number } {
+export type LevelRef = Pick<Level, 'id' | 'total'>;
+
+export function starTotals(progress: Progress, levels: LevelRef[]):{ got: number; max: number } {
   const scored = levels.filter((l) => l.total > 0);
   return {
     got: scored.reduce((sum, l) => sum + levelStars(progress, l), 0),
@@ -54,7 +56,7 @@ export function starTotals(progress: Progress, levels: Level[]): { got: number; 
 }
 
 /** The first level with questions that isn't fully cleared, or null when all are. */
-export function continueLevel(levels: Level[], progress: Progress): Level | null {
+export function continueLevel<T extends LevelRef>(levels: T[], progress: Progress): T | null {
   return levels.find((l) => l.total > 0 && !isCleared(progress, l)) ?? null;
 }
 

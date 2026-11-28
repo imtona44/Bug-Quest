@@ -1,10 +1,10 @@
 ---
 import Stars from './Stars.tsx';
-import type { Level } from '../lib/score';
+import type { Level, LevelRef } from '../lib/score';
 
 interface Props {
   level: Level;
-  levels: Level[];
+  levels: LevelRef[];
 }
 const { level, levels } = Astro.props;
 ---
@@ -32,6 +32,7 @@ const { level, levels } = Astro.props;
   .level-tile:hover { border-color: var(--star); }
   .level-tile:has([data-stars='3']) { background: var(--tile-cleared); }
   .level-tile:has([data-next]) { outline: 3px solid var(--action); outline-offset: 3px; }
+  .level-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   .level-badge {
     align-self: flex-start;
     font-size: 0.75rem;

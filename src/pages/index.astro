@@ -11,6 +11,7 @@ const levels = await getLevels();
 const worlds = TRACKS.map((t) => ({ ...t, levels: levels.filter((l) => l.track === t.id) })).filter(
   (w) => w.levels.length > 0,
 );
+const refs = levels.map(({ id, total }) => ({ id, total }));
 ---
 <BaseLayout title={SITE_NAME} description="Learn how real websites get hacked, one game level at a time.">
   <section class="title-screen">
@@ -35,13 +36,13 @@ const worlds = TRACKS.map((t) => ({ ...t, levels: levels.filter((l) => l.track =
           <h2 id={`world-${w.id}`}>
             <span class="world-n">World {w.world}</span> {w.label}
           </h2>
-          <Stars client:visible levels={w.levels} />
+          <Stars client:visible levels={w.levels.map(({ id, total }) => ({ id, total }))} />
         </div>
         <p class="world-blurb">{w.blurb}</p>
         <ul class="level-grid">
           {w.levels.map((level) => (
             <li>
-              <LevelTile level={level} levels={levels} />
+              <LevelTile level={level} levels={refs} />
             </li>
           ))}
         </ul>

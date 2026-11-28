@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { continueLevel, levelStars, starTotals, type Level, type Stars as StarCount } from '../lib/score';
+import { continueLevel, levelStars, starTotals, type LevelRef, type Stars as StarCount } from '../lib/score';
 import './Stars.css';
 
 interface Props {
   /** With `id`: all levels (needed to know which one is "continue"). Without: the levels to total up. */
-  levels: Level[];
+  levels: LevelRef[];
   /** Show this one level's 0–3 stars. Leave out to show the star total for `levels`. */
   id?: string;
 }

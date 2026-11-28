@@ -53,6 +53,25 @@ test('the continue button starts at level 1 and moves on once it is cleared', as
   const tile = page.locator('a.level-tile[href="/rooms/basics/"]');
   await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
+
+  const next = page.locator('a.level-tile[href="/rooms/open-redirect/"]');
+  await next.scrollIntoViewIfNeeded();
+  await expect(next.locator('[data-next]')).toHaveCount(1);
+  await next.focus();
+  await expect(next).toHaveCSS('outline-offset', '2px');
+});
+
+test('the continue button says PLAY AGAIN when every level is cleared', async ({ page }) => {
+  const all = Object.fromEntries(
+    roomFiles.map((f) => [f.replace(/\.mdx$/, '').replace(/^\d+-/, ''), questionIds(f)]),
+  );
+  await page.goto('/');
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(all)] as const);
+  await page.reload();
+  const cont = page.getByTestId('continue');
+  await expect(cont).toHaveText('▶ PLAY AGAIN');
+  await expect(cont).toHaveAttribute('href', '/rooms/basics/');
+  await expect(page.getByTestId('hud')).toContainText('19/19 cleared');
 });
 
 test('XSS room: step through the attack, answer, and keep progress after reload', async ({ page }) => {
