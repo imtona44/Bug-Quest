@@ -17,7 +17,7 @@
 
 ## Execution notes (from the user)
 
-- **Models:** implement with smaller models matched to each task. Reviews use sonnet, and the final whole-plan review uses opus.
+- **Models:** implement with smaller models matched to each task. No subagent in the implementation phase uses opus. Per-task reviews and the final whole-plan review use sonnet.
 
   | Task | Model | Why |
   |---|---|---|
@@ -29,7 +29,6 @@
   | 6 | sonnet | island, sprite and CSS timing |
   | 7 | haiku | verification only |
 
-- **"/advisor":** the user asked for it to be active for every implementation run. The controller could not find an advisor tool or skill in its session. Before dispatching Task 1, the controller must confirm with the user how to enable it, for example as a command the user types. The controller must not silently skip it.
 - **Rules for every task:**
   - Local commits only. Never push.
   - Use the configured git identity. Never pass `--author`.
