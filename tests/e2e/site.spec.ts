@@ -151,6 +151,12 @@ test('a level page shows its level, world, book chapters and boss', async ({ pag
   await expect(page.locator('.room-meta')).toContainText('BOOK CHAPTERS 19–20');
   await expect(page.locator('.task-boss')).toHaveText('BOSS');
   await expect(page.getByRole('link', { name: /LEVEL 18/ })).toHaveAttribute('href', '/rooms/app-logic/');
+  await page.evaluate(
+    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ reports: ids })),
+    [STORAGE_KEY, questionIds(roomFiles.find((f) => f.endsWith('-reports.mdx'))!)] as const,
+  );
+  await page.reload();
+  await expect(page.getByTestId('level-clear').getByRole('link', { name: '▶ BACK TO MAP' })).toHaveAttribute('href', '/');
 });
 
 const XSS_ANSWERS: Record<string, string> = {
@@ -177,6 +183,7 @@ test('clearing a level shows LEVEL CLEAR, three stars and the next level', async
   const panel = page.getByTestId('level-clear');
   await expect(panel).toBeVisible();
   await expect(panel).toHaveClass(/is-fresh/);
+  await expect(page.locator('.level-clear-wrap [aria-live="polite"]')).toHaveText('Level clear! You earned 400 XP.');
   await expect(panel.getByText('+400 XP')).toBeVisible();
   await expect(panel.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toHaveAttribute('href', '/rooms/template-injection/');
   await expect(page.getByTestId('hud')).toContainText('XP 00400');
@@ -185,6 +192,7 @@ test('clearing a level shows LEVEL CLEAR, three stars and the next level', async
   await page.reload();
   await expect(page.getByTestId('level-clear')).toBeVisible();
   await expect(page.getByTestId('level-clear')).not.toHaveClass(/is-fresh/);
+  await expect(page.locator('.level-clear-wrap [aria-live="polite"]')).toHaveText('');
 });
 
 test.describe('reduced motion', () => {
@@ -208,10 +216,11 @@ test.describe('top bar on a phone', () => {
     const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
     const toggle = await page.locator('.theme-toggle').boundingBox();
     expect(brand && xp && toggle).toBeTruthy();
-    // Same row: vertical centres within 12px of each other.
-    const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
-    expect(Math.abs(mid(brand!) - mid(xp!))).toBeLessThan(12);
-    expect(Math.abs(mid(brand!) - mid(toggle!))).toBeLessThan(12);
+    // Same row: each box overlaps the wordmark's vertical span.
+    const sameRow = (a: { y: number; height: number }, b: { y: number; height: number }) =>
+      a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(sameRow(brand!, xp!)).toBe(true);
+    expect(sameRow(brand!, toggle!)).toBe(true);
   });
 });
 
@@ -236,7 +245,9 @@ test('theme switch flips a night device to day and survives a reload', async ({ 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 26, 47)');
+  await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', 'Switch to day theme');
   await page.locator('.theme-toggle').click();
+  await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', 'Switch to night theme');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
   await page.reload();

@@ -57,15 +57,21 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       </div>
     </footer>
     <script>
-      document.querySelector('.theme-toggle')?.addEventListener('click', () => {
-        const root = document.documentElement;
-        const current =
-          root.dataset.theme ?? (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
-        const next = current === 'light' ? 'dark' : 'light';
+      const root = document.documentElement;
+      const toggle = document.querySelector('.theme-toggle');
+      const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
+      const effective = () => root.dataset.theme ?? (prefersLight.matches ? 'light' : 'dark');
+      const label = () =>
+        toggle?.setAttribute('aria-label', effective() === 'light' ? 'Switch to night theme' : 'Switch to day theme');
+      label();
+      prefersLight.addEventListener('change', label);
+      toggle?.addEventListener('click', () => {
+        const next = effective() === 'light' ? 'dark' : 'light';
         root.dataset.theme = next;
         try {
           localStorage.setItem('bhr-theme', next);
         } catch {}
+        label();
       });
     </script>
   </body>
