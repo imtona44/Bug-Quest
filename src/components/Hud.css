@@ -1,0 +1,13 @@
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem 0.9rem;
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  line-height: 1.6;
+  color: var(--bar-ink);
+}
+.hud-item { white-space: nowrap; }
+.hud-value { color: var(--bar-gold); font-variant-numeric: tabular-nums; }

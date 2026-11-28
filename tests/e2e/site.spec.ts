@@ -80,6 +80,18 @@ test('Reveal answer leaves the question unsolved', async ({ page }) => {
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 });
 
+test('the top bar counts XP and cleared levels', async ({ page }) => {
+  await page.goto('/rooms/open-redirect/');
+  const hud = page.getByTestId('hud');
+  await expect(hud).toContainText('XP 00000');
+  await expect(hud).toContainText('0/19 cleared');
+  const form = 'form[data-question="location-header"]';
+  await hydrated(page, form);
+  await page.locator(form).getByRole('textbox').fill('Location');
+  await page.locator(form).getByRole('button', { name: 'Submit' }).click();
+  await expect(hud).toContainText('XP 00100');
+});
+
 test('theme switch flips a night device to day and survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');

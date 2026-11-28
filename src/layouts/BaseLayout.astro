@@ -6,6 +6,8 @@ import '@fontsource/ibm-plex-sans/400-italic.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import { BOOK, SITE_NAME, url } from '../lib/site';
+import Hud from '../components/Hud.tsx';
+import { getLevels } from '../lib/rooms';
 
 interface Props {
   title: string;
@@ -13,6 +15,7 @@ interface Props {
 }
 const { title, description } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+const levels = await getLevels();
 ---
 <!doctype html>
 <html lang="en">
@@ -37,6 +40,7 @@ const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
     <header class="site-header">
       <div class="wrap header-row">
         <a class="brand" href={url('/')}>BUG <span>QUEST</span></a>
+        <Hud client:load levels={levels} />
         <button class="theme-toggle" type="button" aria-label="Switch between day and night theme">◐</button>
       </div>
     </header>
