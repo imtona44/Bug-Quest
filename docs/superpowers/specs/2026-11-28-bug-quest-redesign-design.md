@@ -222,7 +222,7 @@ The top bar contains:
 
 - It is made once with the pixelfx skill, for example a pickup or sparkle effect recolored to the gold/cream palette.
 - It is exported as a small transparent PNG sprite sheet in `public/fx/`.
-- It is played by CSS `steps()` as a single run, with `animation-iteration-count: 1`.
+- It is played by CSS `steps()` as a single 1.4s run: the row axis runs once (`animation-iteration-count: 1`, `forwards`, ending on a blank frame) and the column axis repeats once per row inside that run, so the effect never loops.
 - No pixelfx code ships with the site. The effect's license (MIT) is credited in the README.
 
 ### Other

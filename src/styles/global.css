@@ -91,6 +91,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font: 17px/1.65 var(--font-sans);
+  font-variant-emoji: text;
 }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 main.wrap { padding-top: 1.5rem; padding-bottom: 3rem; }

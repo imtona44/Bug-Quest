@@ -33,6 +33,7 @@
   background-position: 0 0;
   image-rendering: pixelated;
   pointer-events: none;
+  /* One 1.4s run: x steps through the 7 columns once per row (6 rows); y steps through the rows once and holds past the last row (blank frame). */
   animation:
     level-clear-sparkle-x 0.2333s steps(7) 6,
     level-clear-sparkle-y 1.4s steps(6) 1 forwards;

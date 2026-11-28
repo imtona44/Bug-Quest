@@ -69,7 +69,7 @@ export default function AttackFlow({ title, actors, steps }: Props) {
           {actors.map((a, i) => (
             <g key={a.id}>
               <line className="flow-lifeline" x1={i * COL + COL / 2} y1={50} x2={i * COL + COL / 2} y2={height - 6} />
-              <rect className={`flow-actor kind-${a.kind}`} x={i * COL + 10} y={8} width={COL - 20} height={42} rx={9} />
+              <rect className={`flow-actor kind-${a.kind}`} x={i * COL + 10} y={8} width={COL - 20} height={42} rx={0} />
               <text className="flow-actor-label" x={i * COL + COL / 2} y={29}>
                 {a.label}
               </text>
