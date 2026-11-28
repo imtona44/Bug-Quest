@@ -17,7 +17,7 @@
 
 ## Execution notes (from the user)
 
-- **Models:** implement with smaller models matched to each task. Implementers and per-task reviewers never use opus. The final whole-plan review, after Task 7, is the one exception and is done by opus (Opus 5.5).
+- **Models:** sonnet and haiku implement, with the model matched to each task as in the table below. Opus (Opus 5.5) does all the reviewing, both per task and the final whole-plan review after Task 7. It acts as the senior checking the juniors' work. Implementers never use opus.
 
   | Task | Model | Why |
   |---|---|---|
