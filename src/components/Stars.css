@@ -1,0 +1,4 @@
+.stars-glyphs { font-family: var(--font-sans); font-size: 1.1rem; letter-spacing: 2px; line-height: 1; }
+.star-on { color: var(--star); }
+.star-off { color: var(--muted); }
+.stars-total { font-family: var(--font-pixel); font-size: 0.7rem; white-space: nowrap; }

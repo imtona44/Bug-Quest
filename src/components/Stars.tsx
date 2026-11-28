@@ -1,0 +1,57 @@
+import { useEffect, useState } from 'react';
+import { getProgress, subscribe } from '../lib/progress';
+import { continueLevel, levelStars, starTotals, type Level, type Stars as StarCount } from '../lib/score';
+import './Stars.css';
+
+interface Props {
+  /** With `id`: all levels (needed to know which one is "continue"). Without: the levels to total up. */
+  levels: Level[];
+  /** Show this one level's 0–3 stars. Leave out to show the star total for `levels`. */
+  id?: string;
+}
+
+export default function Stars({ levels, id }: Props) {
+  const [stars, setStars] = useState<StarCount>(0);
+  const [isNext, setIsNext] = useState(false);
+  const [total, setTotal] = useState(() => starTotals({}, levels));
+
+  useEffect(() => {
+    const update = () => {
+      const p = getProgress();
+      if (id) {
+        const level = levels.find((l) => l.id === id);
+        setStars(level ? levelStars(p, level) : 0);
+        setIsNext(continueLevel(levels, p)?.id === id);
+      } else {
+        setTotal(starTotals(p, levels));
+      }
+    };
+    update();
+    return subscribe(update);
+  }, [levels, id]);
+
+  if (!id) {
+    return (
+      <span className="stars stars-total">
+        <span className="star-on" aria-hidden="true">
+          ★
+        </span>{' '}
+        {total.got}/{total.max}
+        <span className="sr-only"> stars</span>
+      </span>
+    );
+  }
+
+  return (
+    <span className="stars" data-stars={stars} data-next={isNext ? '' : undefined}>
+      <span className="stars-glyphs" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={i < stars ? 'star-on' : 'star-off'}>
+            {i < stars ? '★' : '☆'}
+          </span>
+        ))}
+      </span>
+      <span className="sr-only">{stars} of 3 stars</span>
+    </span>
+  );
+}

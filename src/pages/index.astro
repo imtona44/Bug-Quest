@@ -1,43 +1,47 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import RoomCard from '../components/RoomCard.astro';
-import { getRooms } from '../lib/rooms';
+import LevelTile from '../components/LevelTile.astro';
+import Stars from '../components/Stars.tsx';
+import ContinueButton from '../components/ContinueButton.tsx';
+import { getLevels } from '../lib/rooms';
 import { TRACKS } from '../lib/tracks';
 import { BOOK, SITE_NAME } from '../lib/site';
 
-const rooms = await getRooms();
-const groups = TRACKS.map((t) => ({ ...t, rooms: rooms.filter((r) => r.data.track === t.id) })).filter(
-  (g) => g.rooms.length > 0,
+const levels = await getLevels();
+const worlds = TRACKS.map((t) => ({ ...t, levels: levels.filter((l) => l.track === t.id) })).filter(
+  (w) => w.levels.length > 0,
 );
 ---
-<BaseLayout title={SITE_NAME} description="Learn how real websites get hacked, one plain-English room at a time.">
-  <section class="hero">
-    <p class="eyebrow">Free · Beginner friendly · Nothing to install</p>
-    <h1>Learn how real websites get hacked</h1>
+<BaseLayout title={SITE_NAME} description="Learn how real websites get hacked, one game level at a time.">
+  <section class="title-screen">
+    <h1 class="wordmark">BUG <span>QUEST</span></h1>
+    <p class="tagline pixel">LEARN HOW REAL WEBSITES GET HACKED</p>
     <p class="lede">
-      Each room takes one kind of web bug, explains it in plain words, lets you watch the attack step by step, and
-      retells real bug bounty reports that paid out. Then you answer a few questions to check you've got it.
+      Every level is one kind of web bug, following a chapter of the book. Read the idea, watch the attack step by
+      step, then beat the boss questions.
     </p>
-    <ol class="how">
-      <li><strong>Read the idea</strong> — an everyday analogy, no jargon.</li>
-      <li><strong>Watch the attack</strong> — click through it one step at a time.</li>
-      <li><strong>Check yourself</strong> — answer questions; your progress is saved in this browser.</li>
-    </ol>
+    <p class="lede">Your stars and XP are saved in this browser, and every level is open, so start anywhere.</p>
+    <ContinueButton client:load levels={levels} />
     <p class="note">
-      Only test websites that invite you to, such as bug bounty programs. Rooms follow the chapters of
+      Only test websites that invite you to, such as bug bounty programs. Levels follow the chapters of
       <a href={BOOK.url}><cite>{BOOK.title}</cite></a>.
     </p>
   </section>
 
   {
-    groups.map((g) => (
-      <section class="track" aria-labelledby={`track-${g.id}`}>
-        <h2 id={`track-${g.id}`}>{g.label}</h2>
-        <p class="track-blurb">{g.blurb}</p>
-        <ul class="room-grid">
-          {g.rooms.map((room) => (
+    worlds.map((w) => (
+      <section class="world" aria-labelledby={`world-${w.id}`}>
+        <div class="world-head">
+          <h2 id={`world-${w.id}`}>
+            <span class="world-n">World {w.world}</span> {w.label}
+          </h2>
+          <Stars client:visible levels={w.levels} />
+        </div>
+        <p class="world-blurb">{w.blurb}</p>
+        <ul class="level-grid">
+          {w.levels.map((level) => (
             <li>
-              <RoomCard room={room} />
+              <LevelTile level={level} levels={levels} />
             </li>
           ))}
         </ul>
@@ -47,15 +51,24 @@ const groups = TRACKS.map((t) => ({ ...t, rooms: rooms.filter((r) => r.data.trac
 </BaseLayout>
 
 <style>
-  .hero { padding: 1.5rem 0 1rem; }
-  .eyebrow { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin: 0; }
-  .hero h1 { font-size: clamp(2rem, 7vw, 3rem); margin: 0.4rem 0 0.8rem; }
-  .lede { font-size: 1.1rem; color: var(--muted); margin: 0; }
-  .how { margin: 1.2rem 0; padding-left: 1.3rem; }
-  .how li { margin: 0.3rem 0; }
+  .title-screen { padding: 1rem 0 0.5rem; }
+  .wordmark { font-size: clamp(1.8rem, 9vw, 3.2rem); margin: 0.5rem 0; text-shadow: 4px 4px 0 var(--shadow); }
+  .wordmark span { color: var(--star); }
+  .tagline { font-size: 0.75rem; line-height: 1.8; color: var(--world); margin: 0 0 1rem; }
+  .lede { max-width: 60ch; margin: 0 0 0.6rem; }
+  .title-screen :global(.continue-btn) { margin: 1rem 0; }
   .note { font-size: 0.9rem; color: var(--muted); }
-  .track { margin-top: 2rem; }
-  .track h2 { margin-bottom: 0.2rem; }
-  .track-blurb { margin: 0 0 1rem; color: var(--muted); }
-  .room-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
+  .world { margin-top: 2.5rem; }
+  .world-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; }
+  .world-head h2 { margin: 0; }
+  .world-n { display: block; font-size: 0.7rem; color: var(--world); margin-bottom: 0.4rem; }
+  .world-blurb { margin: 0.4rem 0 1rem; color: var(--muted); }
+  .level-grid {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 1.1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  }
 </style>

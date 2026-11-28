@@ -1,0 +1,47 @@
+---
+import Stars from './Stars.tsx';
+import type { Level } from '../lib/score';
+
+interface Props {
+  level: Level;
+  levels: Level[];
+}
+const { level, levels } = Astro.props;
+---
+<a class="level-tile" href={level.href}>
+  <span class="level-badge pixel" aria-hidden="true">{level.n}</span>
+  <span class="sr-only">Level {level.n}:</span>
+  <h3>{level.title}</h3>
+  <span class="level-meta">{level.difficulty} · {level.minutes} min</span>
+  <Stars client:visible levels={levels} id={level.id} />
+</a>
+
+<style>
+  .level-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+    padding: 0.9rem;
+    background: var(--surface);
+    color: var(--ink);
+    text-decoration: none;
+    border: 3px solid var(--shadow);
+    box-shadow: 5px 5px 0 var(--shadow);
+  }
+  .level-tile:hover { border-color: var(--star); }
+  .level-tile:has([data-stars='3']) { background: var(--tile-cleared); }
+  .level-tile:has([data-next]) { outline: 3px solid var(--action); outline-offset: 3px; }
+  .level-badge {
+    align-self: flex-start;
+    font-size: 0.75rem;
+    padding: 0.45rem 0.55rem;
+    background: var(--bg);
+    color: var(--ink);
+    border: 3px solid var(--shadow);
+  }
+  .level-tile:has([data-stars='3']) .level-badge { background: var(--star); color: var(--bg); }
+  .level-tile:has([data-next]) .level-badge { background: var(--action); color: var(--action-ink); }
+  h3 { margin: 0; font-family: var(--font-sans); font-size: 1.05rem; font-weight: 600; }
+  .level-meta { margin-top: auto; font-size: 0.85rem; color: var(--muted); text-transform: capitalize; }
+</style>

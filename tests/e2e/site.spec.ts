@@ -10,19 +10,49 @@ const roomTitles = roomFiles.map((f) =>
   /^title:\s*(.+)$/m.exec(readFileSync(roomsDir + f, 'utf8'))![1].trim().replace(/^(['"])(.*)\1$/, '$2'),
 );
 
+const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
+const questionIds = (file: string) =>
+  [...readFileSync(roomsDir + file, 'utf8').matchAll(/<Question\b[^>]*?\bid="([^"]+)"/gs)].map((m) => m[1]);
+
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
   await island.locator('> *').first().scrollIntoViewIfNeeded();
   await expect(island).not.toHaveAttribute('ssr');
 }
 
-test('home lists every room', async ({ page }) => {
+test('home shows every level inside its world', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('a.level-tile')).toHaveCount(roomFiles.length);
   for (let i = 0; i < roomTitles.length; i++) {
-    const card = page.locator('a.room-card').filter({ has: page.getByRole('heading', { name: roomTitles[i], exact: true }) });
-    await expect(card).toHaveCount(1);
-    await expect(card).toHaveAttribute('href', roomPaths[i]);
+    const world = page.locator(`section.world[aria-labelledby="world-${roomTracks[i]}"]`);
+    const tile = world
+      .locator('a.level-tile')
+      .filter({ has: page.getByRole('heading', { name: roomTitles[i], exact: true }) });
+    await expect(tile).toHaveCount(1);
+    await expect(tile).toHaveAttribute('href', roomPaths[i]);
   }
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^World ${n} `) })).toHaveCount(1);
+  }
+});
+
+test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
+  await page.goto('/');
+  const cont = page.getByTestId('continue');
+  await expect(cont).toHaveText('▶ START');
+  await expect(cont).toHaveAttribute('href', '/rooms/basics/');
+
+  const basics = roomFiles.find((f) => f.endsWith('-basics.mdx'))!;
+  await page.evaluate(
+    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ basics: ids })),
+    [STORAGE_KEY, questionIds(basics)] as const,
+  );
+  await page.reload();
+  await expect(cont).toHaveText('▶ CONTINUE: LEVEL 2');
+  await expect(cont).toHaveAttribute('href', '/rooms/open-redirect/');
+  const tile = page.locator('a.level-tile[href="/rooms/basics/"]');
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
 });
 
 test('XSS room: step through the attack, answer, and keep progress after reload', async ({ page }) => {
