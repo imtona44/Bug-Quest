@@ -17,7 +17,7 @@
 
 ## Execution notes (from the user)
 
-- **Models:** implement with smaller models matched to each task. No subagent in the implementation phase uses opus. Per-task reviews and the final whole-plan review use sonnet.
+- **Models:** implement with smaller models matched to each task. Implementers and per-task reviewers never use opus. The final whole-plan review, after Task 7, is the one exception and is done by opus (Opus 5.5).
 
   | Task | Model | Why |
   |---|---|---|
