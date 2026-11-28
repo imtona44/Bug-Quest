@@ -2,6 +2,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
+  flex: 1 1 0;
+  min-width: 0;
   gap: 0.4rem 0.9rem;
   margin: 0;
   font-family: var(--font-pixel);
@@ -11,3 +13,4 @@
 }
 .hud-item { white-space: nowrap; }
 .hud-value { color: var(--bar-gold); font-variant-numeric: tabular-nums; }
+.hud-cleared { display: inline-block; min-width: 2ch; text-align: right; }

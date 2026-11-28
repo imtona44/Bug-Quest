@@ -28,7 +28,7 @@ export default function Hud({ levels }: Props) {
       </span>
       <span className="hud-item">
         <span className="hud-value">
-          {cleared}/{levels.length}
+          <span className="hud-cleared">{cleared}</span>/{levels.length}
         </span>{' '}
         cleared
       </span>

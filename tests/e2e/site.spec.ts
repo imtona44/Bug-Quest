@@ -92,6 +92,21 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   await expect(hud).toContainText('XP 00100');
 });
 
+test.describe('top bar on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('keeps the wordmark, XP and theme switch on one row', async ({ page }) => {
+    await page.goto('/');
+    const brand = await page.locator('.brand').boundingBox();
+    const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
+    const toggle = await page.locator('.theme-toggle').boundingBox();
+    expect(brand && xp && toggle).toBeTruthy();
+    // Same row: vertical centres within 12px of each other.
+    const mid = (b: { y: number; height: number }) => b.y + b.height / 2;
+    expect(Math.abs(mid(brand!) - mid(xp!))).toBeLessThan(12);
+    expect(Math.abs(mid(brand!) - mid(toggle!))).toBeLessThan(12);
+  });
+});
+
 test('theme switch flips a night device to day and survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
