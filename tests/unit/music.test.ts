@@ -1,0 +1,176 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// A minimal stand-in for the Web Audio API: every node connects and returns what it was connected to.
+class FakeCtx {
+  static made = 0;
+  static starts = 0;
+  state = 'running';
+  currentTime = 0;
+  sampleRate = 8000;
+  destination = {};
+  onstatechange = () => {};
+  constructor() {
+    FakeCtx.made++;
+  }
+  private param() {
+    return { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  }
+  createGain() {
+    return { gain: this.param(), connect: (n: unknown) => n };
+  }
+  createOscillator() {
+    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start: () => { FakeCtx.starts++; }, stop() {} };
+  }
+  resume() {
+    return Promise.resolve();
+  }
+  suspend() {
+    return Promise.resolve();
+  }
+}
+
+// Fresh module state for every test.
+async function load() {
+  vi.resetModules();
+  return import('../../src/lib/music');
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  sessionStorage.clear();
+  FakeCtx.made = 0;
+  FakeCtx.starts = 0;
+});
+
+describe('music switch', () => {
+  it('is off by default', async () => {
+    const { isMusicOn } = await load();
+    expect(isMusicOn()).toBe(false);
+  });
+
+  it('stores the choice in localStorage', async () => {
+    const { isMusicOn, setMusicOn, MUSIC_KEY } = await load();
+    setMusicOn(true);
+    expect(localStorage.getItem(MUSIC_KEY)).toBe('on');
+    expect(isMusicOn()).toBe(true);
+    setMusicOn(false);
+    expect(localStorage.getItem(MUSIC_KEY)).toBe('off');
+    expect(isMusicOn()).toBe(false);
+  });
+
+  it('falls back to memory when storage is blocked', async () => {
+    const { isMusicOn, setMusicOn } = await load();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    setMusicOn(true);
+    expect(isMusicOn()).toBe(true);
+    setMusicOn(false);
+    expect(isMusicOn()).toBe(false);
+  });
+
+  it('notifies subscribers on change, until they unsubscribe', async () => {
+    const { setMusicOn, subscribeMusic } = await load();
+    const seen: boolean[] = [];
+    const off = subscribeMusic((on) => seen.push(on));
+    setMusicOn(true);
+    setMusicOn(false);
+    off();
+    setMusicOn(true);
+    expect(seen).toEqual([true, false]);
+  });
+});
+
+describe('playlist', () => {
+  it('has five tracks that cycle round', async () => {
+    const { TRACKS, nextTrack } = await load();
+    expect(TRACKS.length).toBe(5);
+    expect([0, 1, 2, 3, 4].map(nextTrack)).toEqual([1, 2, 3, 4, 0]);
+  });
+
+  it('gives every track 16 lead steps, 8 bass steps and a positive tempo', async () => {
+    const { TRACKS } = await load();
+    for (const t of TRACKS) {
+      expect(t.lead.length, t.name).toBe(16);
+      expect(t.bass.length, t.name).toBe(8);
+      expect(t.bpm, t.name).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('scheduler', () => {
+  it('builds no AudioContext while music is off', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { startMusic } = await load();
+    startMusic();
+    vi.advanceTimersByTime(500);
+    expect(FakeCtx.made).toBe(0);
+    expect(FakeCtx.starts).toBe(0);
+  });
+
+  it('starts oscillators while on, and stops scheduling after stopMusic()', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    expect(FakeCtx.made).toBe(1);
+    vi.advanceTimersByTime(500);
+    expect(FakeCtx.starts).toBeGreaterThanOrEqual(1);
+    stopMusic();
+    const after = FakeCtx.starts;
+    vi.advanceTimersByTime(2000);
+    expect(FakeCtx.starts).toBe(after);
+  });
+
+  it('does not start a second timer when called twice', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    startMusic();
+    expect(FakeCtx.made).toBe(1);
+    stopMusic();
+  });
+
+  it('does not throw with no AudioContext at all', async () => {
+    vi.stubGlobal('AudioContext', undefined);
+    vi.stubGlobal('webkitAudioContext', undefined);
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    expect(() => startMusic()).not.toThrow();
+    expect(() => stopMusic()).not.toThrow();
+  });
+
+  it('moves on to the next track after the loops are done and remembers it', async () => {
+    const { setMusicOn, startMusic, stopMusic, TRACK_KEY } = await load();
+    setMusicOn(true);
+    // The fake audio clock never moves on its own, so push it along with the timers.
+    let now = 0;
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeCtx {
+        constructor() {
+          super();
+          Object.defineProperty(this, 'currentTime', { get: () => now });
+        }
+      },
+    );
+    startMusic();
+    for (let i = 0; i < 400; i++) {
+      now += 0.5;
+      vi.advanceTimersByTime(60);
+    }
+    stopMusic();
+    expect(Number(sessionStorage.getItem(TRACK_KEY))).toBeGreaterThanOrEqual(1);
+  });
+});

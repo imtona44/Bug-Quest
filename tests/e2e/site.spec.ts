@@ -98,6 +98,7 @@ async function expectNoOverlap(page: Page) {
   const boxes = [
     await page.locator('.brand').boundingBox(),
     ...(await Promise.all((await page.locator('.hud-item').all()).map((l) => l.boundingBox()))),
+    await page.locator('.music-toggle').boundingBox(),
     await page.locator('.sound-toggle').boundingBox(),
     await page.locator('.theme-toggle').boundingBox(),
   ];
@@ -578,13 +579,15 @@ test.describe('top bar on a phone', () => {
     await page.goto('/');
     const brand = await page.locator('.brand').boundingBox();
     const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
+    const music = await page.locator('.music-toggle').boundingBox();
     const sound = await page.locator('.sound-toggle').boundingBox();
     const toggle = await page.locator('.theme-toggle').boundingBox();
-    expect(brand && xp && sound && toggle).toBeTruthy();
+    expect(brand && xp && music && sound && toggle).toBeTruthy();
     // Same row: each box overlaps the wordmark's vertical span.
     const sameRow = (a: { y: number; height: number }, b: { y: number; height: number }) =>
       a.y < b.y + b.height && b.y < a.y + a.height;
     expect(sameRow(brand!, xp!)).toBe(true);
+    expect(sameRow(brand!, music!)).toBe(true);
     expect(sameRow(brand!, sound!)).toBe(true);
     expect(sameRow(brand!, toggle!)).toBe(true);
     await expectNoOverlap(page);
@@ -624,6 +627,20 @@ test('the sound switch mutes, and remembers it after a reload', async ({ page })
   await expect(sound).toHaveAttribute('aria-pressed', 'false');
   await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('music is off until switched on, and remembers the choice', async ({ page }) => {
+  await page.goto('/');
+  const music = page.locator('.music-toggle');
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await expect(music).toHaveAccessibleName('Music');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => localStorage.getItem('bq-music'))).toBe('on');
+  await page.reload();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await music.click();
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a day device starts in day and the first switch goes to night', async ({ page }) => {

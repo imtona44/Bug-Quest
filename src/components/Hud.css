@@ -16,6 +16,11 @@
 .hud-cleared { display: inline-block; min-width: 2ch; text-align: right; }
 
 /* Very narrow phones: keep the count, hide the word visually (screen readers still read it). */
-@media (max-width: 359px) {
+@media (max-width: 419px) {
   .hud-word { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+}
+
+/* Below 360px the HUD gets its own row under the wordmark. */
+@media (max-width: 359px) {
+  .hud { order: 3; flex-basis: 100%; }
 }

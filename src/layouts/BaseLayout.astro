@@ -66,6 +66,18 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       <div class="wrap header-row">
         <a class="brand" href={url('/')}>BUG <span>QUEST</span></a>
         <Hud client:load levels={levels} />
+        <button class="music-toggle" type="button" aria-pressed="false" aria-label="Music">
+          <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+            <path d="M6 3h7v2H8v7H7v1H4v-1H3v-2h1v-1h3V3z M12 5h1v6h-1v1H9v-1H8V9h1V8h3z" />
+            <path class="mus-off" d="M2 2h1v1H2zM3 3h1v1H3zM4 4h1v1H4zM5 5h1v1H5zM6 6h1v1H6zM7 7h1v1H7zM8 8h1v1H8zM9 9h1v1H9zM10 10h1v1h-1zM11 11h1v1h-1zM12 12h1v1h-1zM13 13h1v1h-1z" />
+          </svg>
+        </button>
+        <script is:inline>
+          try {
+            if (localStorage.getItem('bq-music') === 'on')
+              document.querySelector('.music-toggle').setAttribute('aria-pressed', 'true');
+          } catch {}
+        </script>
         <button class="sound-toggle" type="button" aria-pressed="true" aria-label="Sound">
           <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
             <path d="M2 6h3v4H2zM5 5h1v6H5zM6 4h1v8H6zM7 3h1v10H7z" />
@@ -97,6 +109,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     {bug && <Bug />}
     <script>
       import { isMuted, play, setMuted } from '../lib/sound';
+      import { isMusicOn, setMusicOn, startMusic, stopMusic, setMusicPaused } from '../lib/music';
 
       const root = document.documentElement;
       const toggle = document.querySelector('.theme-toggle');
@@ -123,8 +136,25 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
         syncSound();
       });
       window.addEventListener('storage', (e) => { if (e.key === 'bq-sound') syncSound(); }); // another tab muted or unmuted
+      const music = document.querySelector('.music-toggle');
+      const syncMusic = () => music?.setAttribute('aria-pressed', String(isMusicOn()));
+      syncMusic();
+      music?.addEventListener('click', () => {
+        setMusicOn(!isMusicOn());
+        syncMusic();
+        if (isMusicOn()) startMusic();
+        else stopMusic();
+      });
+      // Browsers only allow sound after a gesture on the page: start on the first one if music is on.
+      const kick = () => startMusic();
+      addEventListener('pointerdown', kick, { once: true });
+      addEventListener('keydown', kick, { once: true });
+      document.addEventListener('visibilitychange', () => setMusicPaused(document.hidden));
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'bq-music') syncMusic();
+      });
       // One listener for every click blip. It runs after the button's own listener, so turning sound on gives a blip.
-      const CLICKY = '.btn, .theme-toggle, .sound-toggle, .task > summary, .flow-controls button, .link-button';
+      const CLICKY = '.btn, .theme-toggle, .sound-toggle, .music-toggle, .task > summary, .flow-controls button, .link-button';
       document.addEventListener('click', (e) => {
         const target = e.target instanceof Element ? e.target : null;
         if (!target) return;
@@ -141,8 +171,9 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
   .header-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
   .brand { font-family: var(--font-pixel); font-size: 0.85rem; color: var(--bar-ink); text-decoration: none; margin-right: auto; white-space: nowrap; }
   .brand span { color: var(--bar-gold); }
-  /* Both header switches: the same 2rem square so the row still fits a 320px phone. */
+  /* All three header switches: the same 2rem square so the row still fits a phone. */
   .theme-toggle,
+  .music-toggle,
   .sound-toggle {
     display: inline-flex;
     align-items: center;
@@ -154,7 +185,9 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     line-height: 1;
     box-shadow: 0 4px 0 var(--console-line);
   }
-  .sound-toggle svg { display: block; width: 16px; height: 16px; }
+  .sound-toggle svg,
+  .music-toggle svg { display: block; width: 16px; height: 16px; }
+  .music-toggle[aria-pressed='true'] .mus-off { display: none; }
   .sound-toggle[aria-pressed='false'] .snd-on,
   .sound-toggle[aria-pressed='true'] .snd-off { display: none; }
   @media (max-width: 359px) {
