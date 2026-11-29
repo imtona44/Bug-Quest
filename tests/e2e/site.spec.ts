@@ -396,12 +396,24 @@ test.describe('pixel transition', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cross-Site Scripting (XSS)');
   });
 
-  test('the boss link keeps the plain slide', async ({ page }) => {
+  test('a quiz link has no pixel transition', async ({ page }) => {
     await watchWipe(page);
     await page.goto('/rooms/xss/');
     await page.locator('a.boss-cta').click();
     await page.waitForURL('**/rooms/xss/quiz/');
     expect(await arrivedWith(page)).toBeNull();
+  });
+
+  test('clearing a boss and pressing NEXT covers the screen, dialog included', async ({ page }) => {
+    await watchWipe(page);
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await playRun(page, 'xss');
+    const dialog = page.getByTestId('run-dialog');
+    await dialog.getByRole('link', { name: '▶ NEXT: LEVEL 8' }).click();
+    await expect(page.locator('dialog[open]')).toHaveCount(0, { timeout: 300 });
+    await page.waitForURL('**/rooms/template-injection/');
+    expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
   });
 });
 
@@ -409,6 +421,15 @@ test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('no pixel transition', async ({ page }) => {
     await watchWipe(page);
+    await page.goto('/');
+    // The click handler itself must stand down under reduced motion (the head script also gates on it).
+    const prevented = await page.locator('a.level-tile[href="/rooms/xss/"]').evaluate((a) => {
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      a.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(prevented).toBe(false);
+    await page.waitForURL('**/rooms/xss/');
     await page.goto('/');
     await page.locator('a.level-tile[href="/rooms/xss/"]').click();
     await page.waitForURL('**/rooms/xss/');

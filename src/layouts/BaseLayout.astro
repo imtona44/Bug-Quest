@@ -41,7 +41,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     <script is:inline>
       // Pixel wipe hand-off: the previous page covered the screen and left the pattern here.
       try {
-        var p = sessionStorage.getItem('bq-wipe');
+        const p =sessionStorage.getItem('bq-wipe');
         if (p) {
           sessionStorage.removeItem('bq-wipe');
           if (
@@ -55,7 +55,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
             });
           }
         }
-      } catch (e) {}
+      } catch {}
     </script>
   </head>
   <body>

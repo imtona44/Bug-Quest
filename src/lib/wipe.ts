@@ -68,6 +68,8 @@ function paint(ctx: CanvasRenderingContext2D, pattern: WipePattern, f: number, c
     for (let c = 0; c < cols; c++) if (covered(pattern, c, r, cols, rows, f, ranks[r * cols + c])) ctx.fillRect(c, r, 1, 1);
 }
 
+let generation = 0;
+
 /** Animate from `from` to `to` (0 = clear, 1 = covered) in FRAMES chunky steps over WIPE_MS. The first frame is drawn at once. */
 function animate(canvas: HTMLCanvasElement, pattern: WipePattern, from: number, to: number, win: WinLike, done: () => void) {
   const cols = Math.ceil(win.innerWidth / BLOCK);
@@ -83,7 +85,9 @@ function animate(canvas: HTMLCanvasElement, pattern: WipePattern, from: number, 
   paint(ctx, pattern, from, cols, rows, ranks);
   const start = win.performance.now();
   let lastStep = 0;
+  const id = ++generation;
   const tick = (now: number) => {
+    if (id !== generation) return; // a newer animation took over the canvas
     const t = Math.min(1, (now - start) / WIPE_MS);
     const step = Math.round(t * FRAMES);
     if (step !== lastStep) {
@@ -108,6 +112,11 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
   const doc = win.document;
   const root = doc.documentElement;
   let leaving = false;
+  const reset = () => {
+    leaving = false;
+    clear(canvas);
+    canvas.classList.remove('is-drawing');
+  };
 
   const arrived = root.dataset.wipe;
   if (isPattern(arrived)) {
@@ -134,6 +143,7 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
     // Same page (for example a #hash link): no new page would arrive to uncover.
     if (dest.pathname === win.location.pathname) return;
     e.preventDefault();
+    doc.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close()); // a modal sits in the top layer, above the cover
     leaving = true;
     const pattern = PATTERNS[Math.floor(Math.random() * PATTERNS.length)];
     try {
@@ -142,7 +152,16 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
       // No session storage: the next page just arrives uncovered.
     }
     canvas.classList.add('is-drawing');
-    animate(canvas, pattern, 0, 1, win, () => win.location.assign(dest.href));
+    animate(canvas, pattern, 0, 1, win, () => {
+      win.location.assign(dest.href);
+      // If the navigation is stopped or never commits, don't leave this page black (and don't let a later page uncover by surprise).
+      win.setTimeout(() => {
+        reset();
+        try {
+          win.sessionStorage.removeItem(WIPE_KEY);
+        } catch {}
+      }, 4000);
+    });
   });
 
   // The cover replaces the page-slide view transition for this navigation.
@@ -152,9 +171,7 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
   // Back/forward cache: a page restored after leaving must not stay covered.
   win.addEventListener('pageshow', (e) => {
     if ((e as PageTransitionEvent).persisted) {
-      leaving = false;
-      clear(canvas);
-      canvas.classList.remove('is-drawing');
+      reset();
     }
   });
 }
