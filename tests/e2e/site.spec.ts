@@ -459,10 +459,12 @@ test.describe('wandering bug', () => {
     const bug = page.locator('.wander-bug');
     await expect(bug).toHaveCount(1);
     await expect(page.locator('.bug-host')).toHaveAttribute('aria-hidden', 'true');
-    // The bug is moving, so dispatch the click instead of waiting for it to hold still.
-    await bug.dispatchEvent('click');
-    await expect(bug).toHaveClass(/is-squashed/);
-    await expect(bug.locator('.bug-bit')).toHaveCount(8);
+    // Click and inspect in one synchronous round-trip, so the 450 ms squash timer can't remove it first.
+    const state = await bug.evaluate((b) => {
+      b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      return { squashed: b.classList.contains('is-squashed'), bits: b.querySelectorAll('.bug-bit').length };
+    });
+    expect(state).toEqual({ squashed: true, bits: 8 });
     await page.clock.runFor(500);
     await expect(bug).toHaveCount(0);
   });

@@ -13,7 +13,13 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  delete (document as { hidden?: boolean }).hidden;
 });
+
+const setHidden = (value: boolean) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+  document.dispatchEvent(new Event('visibilitychange'));
+};
 
 describe('startBug', () => {
   it('does nothing with reduced motion', () => {
@@ -57,6 +63,34 @@ describe('startBug', () => {
     expect(bug.querySelectorAll('.bug-bit')).toHaveLength(8);
     vi.advanceTimersByTime(SQUASH_MS);
     expect(host.querySelectorAll('.wander-bug')).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(1);
+    stop();
+  });
+
+  it('pauses while the tab is hidden and resumes when shown', () => {
+    vi.stubGlobal('matchMedia', media(false));
+    const stop = startBug(host, window, () => 0.5);
+    setHidden(true);
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    expect(host.querySelectorAll('.wander-bug')).toHaveLength(0);
+    setHidden(false);
+    expect(vi.getTimerCount()).toBe(1);
+    vi.advanceTimersByTime(45_000);
+    expect(host.querySelectorAll('.wander-bug')).toHaveLength(1);
+    stop();
+  });
+
+  it('does not book the next bug while hidden after a squash', () => {
+    vi.stubGlobal('matchMedia', media(false));
+    const stop = startBug(host, window, () => 0.5);
+    vi.advanceTimersByTime(15_000);
+    host.querySelector<HTMLButtonElement>('.wander-bug')!.click();
+    setHidden(true);
+    vi.advanceTimersByTime(SQUASH_MS);
+    expect(host.querySelectorAll('.wander-bug')).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+    setHidden(false);
     expect(vi.getTimerCount()).toBe(1);
     stop();
   });

@@ -16,7 +16,7 @@ const SPRITE =
   '</svg></span>';
 // Where the eight gold squash bits fly (px).
 const BITS: [number, number][] = [
-  [-24, -24], [0, -32], [24, -24], [32, 0], [24, 24], [0, 32], [-24, 24], [-32, 0],
+  [-20, -14], [0, -16], [20, -14], [28, 0], [20, 14], [0, 16], [-20, 14], [-28, 0],
 ];
 
 export function startBug(
@@ -37,7 +37,7 @@ export function startBug(
   const leave = () => {
     bug?.remove();
     bug = null;
-    schedule(NEXT_MS);
+    if (!doc.hidden) schedule(NEXT_MS); // onVisibility books one when the tab comes back
   };
   const squash = (b: HTMLButtonElement) => {
     if (b.classList.contains('is-squashed')) return;
@@ -59,6 +59,7 @@ export function startBug(
     b.tabIndex = -1;
     b.className = rand() < 0.5 ? 'wander-bug is-left' : 'wander-bug';
     b.innerHTML = SPRITE;
+    b.addEventListener('pointerdown', (e) => e.preventDefault()); // don't move focus to a decorative, soon-removed button
     b.addEventListener('click', () => squash(b));
     b.addEventListener('animationend', (e) => {
       // Only the crawl ending counts, not the legs or the squash bits.
