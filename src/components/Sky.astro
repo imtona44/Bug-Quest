@@ -1,0 +1,20 @@
+<canvas class="sky" aria-hidden="true"></canvas>
+
+<script>
+  import { startSky } from '../lib/sky';
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.sky');
+  if (canvas) startSky(canvas);
+</script>
+
+<style>
+  .sky {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    image-rendering: pixelated;
+    view-transition-name: sky;
+  }
+</style>

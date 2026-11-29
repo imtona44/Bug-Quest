@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import { BOOK, SITE_NAME, url } from '../lib/site';
 import Hud from '../components/Hud.tsx';
+import Sky from '../components/Sky.astro';
 import { getLevels } from '../lib/rooms';
 
 interface Props {
@@ -36,6 +37,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     </script>
   </head>
   <body>
+    <Sky />
     <a class="skip" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap header-row">

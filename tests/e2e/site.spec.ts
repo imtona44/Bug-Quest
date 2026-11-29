@@ -282,6 +282,10 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     expect(await page.locator('a.level-tile').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
+  test('the sky is a still picture', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('canvas.sky')).toHaveAttribute('data-still', '');
+  });
   test('level clear appears without any animation', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await clearXss(page);
@@ -329,12 +333,12 @@ test.describe('top bar on a 320px phone', () => {
 test('theme switch flips a night device to day and survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 26, 47)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(29, 26, 47)');
   await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', 'Switch to day theme');
   await page.locator('.theme-toggle').click();
   await expect(page.locator('.theme-toggle')).toHaveAttribute('aria-label', 'Switch to night theme');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
@@ -342,10 +346,19 @@ test('theme switch flips a night device to day and survives a reload', async ({ 
 test('a day device starts in day and the first switch goes to night', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
   await page.locator('.theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(29, 26, 47)');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(29, 26, 47)');
+});
+
+test('the sky drifts behind every page', async ({ page }) => {
+  await page.goto('/rooms/xss/');
+  const sky = page.locator('canvas.sky');
+  await expect(sky).toHaveCount(1);
+  await expect(sky).not.toHaveAttribute('data-still');
+  await expect(sky).toHaveCSS('position', 'fixed');
+  await expect(sky).toHaveCSS('pointer-events', 'none');
 });
 
 test.describe('phone width', () => {
