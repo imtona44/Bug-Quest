@@ -396,6 +396,20 @@ test.describe('pixel transition', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cross-Site Scripting (XSS)');
   });
 
+  test('a double-click still covers the screen', async ({ page }) => {
+    await watchWipe(page);
+    await page.goto('/');
+    const second = await page.locator('a.level-tile[href="/rooms/xss/"]').evaluate((a) => {
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+      const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+      a.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    expect(second).toBe(true);
+    await page.waitForURL('**/rooms/xss/');
+    expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
+  });
+
   test('a quiz link has no pixel transition', async ({ page }) => {
     await watchWipe(page);
     await page.goto('/rooms/xss/');

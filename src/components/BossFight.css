@@ -80,7 +80,7 @@
   100% { opacity: 0; transform: translate(-50%, -110%) scale(1); }
 }
 
-/* The result block (inline here; inside a dialog from Task 3). */
+/* The result block: inside the pop-up, and on the page after Esc. */
 .run-summary { text-align: center; padding: 1.25rem; background: var(--console); border: 3px solid var(--console-deep); box-shadow: 6px 6px 0 var(--shadow); }
 .run-title { margin: 0 0 0.75rem; color: var(--console-gold); font-size: clamp(0.85rem, 4vw, 1.2rem); }
 .run-summary.is-over .run-title { color: var(--console-bad); }

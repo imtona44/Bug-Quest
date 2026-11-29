@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { getProgress, getSolved, markSolved } from '../lib/progress';
 import { getBest, recordRun } from '../lib/best';
 import { HEARTS, answer, next, reveal, runStars, startRun, type BankQuestion, type RunState } from '../lib/run';
@@ -154,9 +155,8 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
           <span className="boss-heart-lost">{'♡'.repeat(HEARTS - run.hearts)}</span>
         </span>
         <span className="sr-only">{hearts(run.hearts)} left, </span>
-        <span>
-          Q {Math.min(run.index + 1, total)}/{total}
-        </span>
+        <span aria-hidden="true">Q {Math.min(run.index + 1, total)}/{total}</span>
+        <span className="sr-only">question {Math.min(run.index + 1, total)} of {total}, </span>
         <span>+{run.xp} XP this run</span>
       </p>
       <p className="sr-only" aria-live="polite">
@@ -238,11 +238,13 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
         />
       )}
 
-      {ribbon && (
-        <div className="boss-ribbon pixel" aria-hidden="true">
-          {ribbon}
-        </div>
-      )}
+      {ribbon &&
+        createPortal(
+          <div className="boss-ribbon pixel" aria-hidden="true">
+            {ribbon}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

@@ -134,7 +134,12 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
   }
 
   doc.addEventListener('click', (e) => {
-    if (leaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (leaving) {
+      // A second click during the cover (e.g. a double-click) must not start its own, uncovered navigation.
+      if (e.target instanceof Element && e.target.closest('a')) e.preventDefault();
+      return;
+    }
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const a = e.target instanceof Element ? e.target.closest('a') : null;
     if (!a || !a.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
