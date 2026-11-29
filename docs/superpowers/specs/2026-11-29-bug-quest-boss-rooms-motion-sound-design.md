@@ -114,7 +114,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - `.site-header` gets `view-transition-name: site-header` and `.sky` gets `view-transition-name: sky`. Neither group animates (`animation: none`), so the bar and sky stay still while the page content moves.
   - Inside `@media (prefers-reduced-motion: reduce)`, all of these get `animation: none`.
 - **Map tiles rise in:**
-  - On the home page, each `.level-tile` plays `rise` once: opacity 0 → 1 and `translateY(12px)` → 0 over 420 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, `both`.
+  - On the home page, each `.level-tile` plays `rise` once: opacity 0 → 1 and `translateY(12px)` → 0 over 420 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, fill mode `backwards`. It's `backwards` rather than `both` so the hover and focus lift can move the tile after the rise ends.
   - It's staggered by `animation-delay: calc(var(--i) * 30ms)`, where `--i` is the tile's index across the whole map.
 - **Tile hover and focus lift:** `transform: translate(-3px, -3px)`, with the hard shadow growing from 5px to 8px, over 180 ms using the same spring curve. This is in addition to the existing focus ring.
 - **XP roll-up:**
@@ -156,7 +156,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - `correct`: square, 660 Hz for 70 ms, then 990 Hz for 110 ms.
   - `wrong`: triangle, 220 Hz falling to 140 Hz over 160 ms.
   - `squash`: a 60 ms white-noise burst (from an `AudioBuffer`) through a 1,200 Hz lowpass, plus square 180 → 90 Hz over 90 ms.
-  - `clear`: square arpeggio 523, 659, 784 and 1,047 Hz, 90 ms each, with the last held for 260 ms.
+  - `clear`: square arpeggio 523, 659, 784 and 1,047 Hz, 90 ms each, with the last held for 260 ms. It starts 0.2 s late so it follows the final answer's `correct` blip.
 - **When muted:** `play` returns before touching audio.
 
 ### Where sounds play
@@ -168,7 +168,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - `.flow-controls button`;
   - `.link-button`.
   - It skips `button[type="submit"]` inside `.question`, because those get correct or wrong instead.
-- **`correct` and `wrong`:** `Question.tsx`, on submit. Reveal plays nothing.
+- **`correct` and `wrong`:** `Question.tsx`, on submit. Hint and Reveal are `.link-button`s, so they get only the ordinary `click`.
 - **`squash`:** `bug.ts`.
 - **`clear`:** `LevelClear.tsx`, when `fresh` becomes true (the same moment the star pop and sparkle start).
 
@@ -177,7 +177,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - `<button class="sound-toggle" type="button" aria-pressed="true|false" aria-label="Sound">`.
   - `aria-pressed="true"` means sound is on.
   - It renders a pixel speaker: an inline SVG, 16×16 grid, `crispEdges`, `currentColor`. With sound on it has two wave bars; when muted it has an ✕.
-- **Same box as the theme toggle,** so the header row still fits at 320 px. The 320 px no-overlap e2e test must include `.sound-toggle`.
+- **Same box as the theme toggle:** both switches are a 2rem square. The header gap becomes 0.5rem, and below 360 px the wordmark drops to 0.75rem, so the row still fits at 320 px. The 320 px and 375 px header tests check that no two of the wordmark, the HUD items and the two switches overlap.
 - **Startup:** the initial state comes from `isMuted()` in an inline script, so the icon is right before paint.
 
 ## 4. Testing
