@@ -13,7 +13,7 @@
         "the website",
         "website"
       ],
-      "hint": "It's in the name: server-side."
+      "hint": "It's the computer that sends out the pages."
     },
     {
       "id": "ssrf-localhost",
@@ -27,7 +27,7 @@
     },
     {
       "id": "ssrf-metadata",
-      "prompt": "Which IP address answers questions about the server itself on cloud hosts like AWS?",
+      "prompt": "Which IP address answers questions about the machine itself on cloud hosts like AWS?",
       "answer": [
         "169.254.169.254",
         "http://169.254.169.254",
@@ -80,7 +80,7 @@
     },
     {
       "id": "ssrf-hostname",
-      "prompt": "At ESEA, Buerhaus stopped at a safe proof: the server's internal ___ name coming back.",
+      "prompt": "At ESEA, Buerhaus stopped at a safe proof: the machine's internal ___ name coming back.",
       "answer": [
         "host",
         "hostname",

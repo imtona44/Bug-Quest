@@ -2,18 +2,18 @@
   "questions": [
     {
       "id": "race-name",
-      "prompt": "A bug where the result depends on which of several near-simultaneous requests finishes first is called a ___.",
+      "prompt": "A bug where the result depends on which of several requests that arrive almost together finishes first is called a ___.",
       "answer": [
         "race condition",
         "a race condition",
         "race",
         "race conditions"
       ],
-      "hint": "The requests race each other."
+      "hint": "Think of runners, where whoever finishes first wins."
     },
     {
       "id": "race-parallel",
-      "prompt": "To test for a race condition, you send several requests at the same moment. What is the word for that?",
+      "prompt": "To test for this kind of bug, you send several requests so they all arrive together. What's the word for sending them like that?",
       "answer": [
         "in parallel",
         "parallel",
@@ -105,7 +105,7 @@
     },
     {
       "id": "race-repeater",
-      "prompt": "Which Burp tool can send a group of requests at the same moment?",
+      "prompt": "Which Burp tool can fire a group of requests together?",
       "answer": [
         "Repeater",
         "burp repeater",

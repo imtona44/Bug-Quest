@@ -27,7 +27,7 @@
         "period",
         "full stop"
       ],
-      "hint": "The end of a domain name decides who owns it."
+      "hint": "It's the smallest punctuation mark, and it separates the parts of a domain name."
     },
     {
       "id": "interstitial",
@@ -51,7 +51,7 @@
         "end",
         "the end"
       ],
-      "hint": "Think of the Shopify dot trick."
+      "hint": "Think of the Shopify case."
     },
     {
       "id": "redirect-zendesk",
@@ -64,7 +64,7 @@
     },
     {
       "id": "redirect-zendesk-script",
-      "prompt": "Anyone can create their own Zendesk help desk and add what to its design, which let Jamal forward the browser?",
+      "prompt": "In the HackerOne case, anyone could build their own help desk and add what to its design, which let Jamal forward the browser?",
       "answer": [
         "JavaScript",
         "js",
@@ -76,7 +76,7 @@
     },
     {
       "id": "redirect-try-chars",
-      "prompt": "If you only control part of an address, try characters that change its meaning, like a dot or ___.",
+      "prompt": "If you only control part of an address, try a character that changes its meaning. Which symbol, found in email addresses, is one?",
       "answer": [
         "@",
         "at sign",

@@ -39,7 +39,7 @@
         "http-only",
         "httponly flag"
       ],
-      "hint": "It means the cookie is for HTTP only."
+      "hint": "It's in the fixes list, on the line about session cookies."
     },
     {
       "id": "xss-reflected",
@@ -65,7 +65,7 @@
     },
     {
       "id": "xss-blind",
-      "prompt": "Stored XSS that runs on a page you can't see, like an admin page listing new users, is called ___ XSS.",
+      "prompt": "XSS that fires on a page you can't see, like an admin page listing new users, is called ___ XSS.",
       "answer": [
         "blind",
         "blind xss"
@@ -93,7 +93,7 @@
     },
     {
       "id": "xss-csp",
-      "prompt": "Besides encoding output and HttpOnly cookies, what can a site add so the browser refuses unexpected scripts? Three words.",
+      "prompt": "Besides encoding output, what can a site add so the browser refuses unexpected scripts? Three words.",
       "answer": [
         "Content Security Policy",
         "csp",

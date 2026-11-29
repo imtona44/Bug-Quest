@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "hpp-duplicate",
-      "prompt": "HTTP parameter pollution is about sending the same ___ more than once in a request.",
+      "prompt": "HPP is about sending the same ___ more than once in a request.",
       "answer": [
         "parameter",
         "parameters",
@@ -97,7 +97,7 @@
         "u parameter",
         "u="
       ],
-      "hint": "Facebook used the last one."
+      "hint": "It's the one Facebook's link used to hold the address being shared."
     },
     {
       "id": "hpp-client-side",

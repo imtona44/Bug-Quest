@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "sub-cname",
-      "prompt": "Which kind of DNS record says 'this name is really that other name'?",
+      "prompt": "Which kind of entry in a domain's settings says 'this name is really that other name'?",
       "answer": [
         "CNAME",
         "cname record",
@@ -15,7 +15,7 @@
     },
     {
       "id": "sub-dangling",
-      "prompt": "What do we call a DNS record that still points at a service the company no longer uses?",
+      "prompt": "What do we call an entry in a domain's settings that still points at a service the company no longer uses?",
       "answer": [
         "dangling record",
         "a dangling record",
@@ -54,7 +54,7 @@
     },
     {
       "id": "sub-arecord",
-      "prompt": "Which kind of DNS record points a name at an IP address?",
+      "prompt": "Which kind of entry in a domain's settings points a name at an IP address?",
       "answer": [
         "A record",
         "a",
@@ -76,13 +76,12 @@
     },
     {
       "id": "sub-proof-page",
-      "prompt": "What harmless proof page did Ebrietas put on the claimed Fastly name?",
+      "prompt": "What was the file name of the harmless proof page Ebrietas put on the claimed Fastly name?",
       "answer": [
         "takeover.html",
-        "takeover",
-        "takeover page"
+        "takeover html"
       ],
-      "hint": "Look at the Snapchat case."
+      "hint": "It ends in .html. Look at the Snapchat case."
     },
     {
       "id": "sub-nosuchbucket",

@@ -60,7 +60,7 @@
     },
     {
       "id": "html-cyberchef",
-      "prompt": "Which free tool does the Coinbase lesson suggest for encoding and decoding text in many formats?",
+      "prompt": "Which free tool does the Coinbase lesson suggest for converting text between many formats?",
       "answer": [
         "CyberChef",
         "cyber chef"

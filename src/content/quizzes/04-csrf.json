@@ -37,7 +37,7 @@
     },
     {
       "id": "samesite",
-      "prompt": "Which cookie setting, when set to Lax or Strict, stops the browser sending the cookie on most requests caused by other sites?",
+      "prompt": "Which cookie setting lets a site tell the browser not to send the cookie on requests caused by other sites?",
       "answer": [
         "SameSite",
         "same site",
@@ -49,14 +49,14 @@
     },
     {
       "id": "csrf-samesite-none",
-      "prompt": "Which SameSite value means the cookie is sent even when another site causes the request?",
+      "prompt": "Which cookie setting value means the cookie is sent even when another site causes the request?",
       "answer": [
         "None",
         "SameSite=None",
         "samesite none",
         "samesite: none"
       ],
-      "hint": "It's the opposite of Strict."
+      "hint": "It's the setting that adds no restriction at all."
     },
     {
       "id": "csrf-shopify-twitter",
@@ -83,7 +83,7 @@
     },
     {
       "id": "csrf-chrome-lax",
-      "prompt": "Chrome treats cookies that choose no SameSite setting as which value?",
+      "prompt": "When a cookie doesn't choose a cross-site sending rule, Chrome quietly applies which value?",
       "answer": [
         "Lax",
         "samesite=lax",
@@ -93,7 +93,7 @@
     },
     {
       "id": "csrf-xss-token",
-      "prompt": "If a site also has this bug, the attacker's script runs on the site itself and can read the CSRF token. What bug?",
+      "prompt": "If a site also has this bug, the attacker's script runs on the site itself and can read the secret value in the site's forms. What bug?",
       "answer": [
         "XSS",
         "cross-site scripting",

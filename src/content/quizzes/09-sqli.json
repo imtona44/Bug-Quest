@@ -77,7 +77,7 @@
     },
     {
       "id": "sqli-drupal",
-      "prompt": "Which popular website software had the $3,000 bug in its prepared statements for lists of values?",
+      "prompt": "Which popular website software had the $3,000 bug in how it built database queries for lists of values?",
       "answer": [
         "Drupal",
         "drupal 7"

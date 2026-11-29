@@ -57,7 +57,7 @@
     },
     {
       "id": "tpl-csti",
-      "prompt": "SSTI runs on the server. What is the short name for template injection that runs in the visitor's browser?",
+      "prompt": "Template injection can also run in the visitor's browser instead of on the website. What is its short name?",
       "answer": [
         "CSTI",
         "client-side template injection",
@@ -79,7 +79,7 @@
     },
     {
       "id": "tpl-7777777",
-      "prompt": "Orange Tsai set their name to {{ '7'*7 }} and the email greeted them as which text?",
+      "prompt": "Orange Tsai set their name to {{ '7'*7 }} and the greeting they got back showed which text?",
       "answer": [
         "7777777"
       ],
@@ -87,7 +87,7 @@
     },
     {
       "id": "tpl-smarty-version",
-      "prompt": "At Unikrn, the name {$smarty.version} made the email show which version number?",
+      "prompt": "At Unikrn, asking the template engine to print its own version made the page show which version number?",
       "answer": [
         "2.6.18",
         "smarty 2.6.18",
@@ -108,7 +108,7 @@
     },
     {
       "id": "tpl-angularjs",
-      "prompt": "Pages with ng- attributes in the source may use which JavaScript framework, where {{7*7}} turning into 49 means client-side template injection?",
+      "prompt": "Pages with ng- attributes in the source may use which JavaScript framework, where a {{7*7}} test can reveal an attack that runs in the browser?",
       "answer": [
         "AngularJS",
         "angular",
