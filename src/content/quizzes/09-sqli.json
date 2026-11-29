@@ -54,6 +54,64 @@
         "parameterized statements"
       ],
       "hint": "Prepared …"
+    },
+    {
+      "id": "sqli-base64",
+      "prompt": "In the Uber case, the p parameter looked like random letters. Which encoding was it?",
+      "answer": [
+        "base64",
+        "base 64",
+        "base-64"
+      ],
+      "hint": "The name contains a number."
+    },
+    {
+      "id": "sqli-sleep",
+      "prompt": "Orange Tsai's page paused for 12 seconds. Which SQL function made the database wait?",
+      "answer": [
+        "sleep",
+        "sleep()",
+        "sleep(12)"
+      ],
+      "hint": "What you do when you're tired."
+    },
+    {
+      "id": "sqli-drupal",
+      "prompt": "Which popular website software had the $3,000 bug in its prepared statements for lists of values?",
+      "answer": [
+        "Drupal",
+        "drupal 7"
+      ],
+      "hint": "Stefan Horst found it."
+    },
+    {
+      "id": "sqli-hash-encoded",
+      "prompt": "In an address, # starts a fragment. How do you send a # URL-encoded?",
+      "answer": [
+        "%23",
+        "23"
+      ],
+      "hint": "A % and two digits."
+    },
+    {
+      "id": "sqli-sqlmap",
+      "prompt": "Which tool automates SQL injection testing, but sends many requests, so use it only if the program allows?",
+      "answer": [
+        "sqlmap",
+        "sql map"
+      ],
+      "hint": "Its name is SQL plus 'map'."
+    },
+    {
+      "id": "sqli-rows",
+      "prompt": "Never use always-true tests like OR '1'='1 on forms that change data. The condition can match every ___.",
+      "answer": [
+        "row",
+        "rows",
+        "every row",
+        "all rows"
+      ],
+      "hint": "Tables are made of columns and these."
     }
   ]
 }

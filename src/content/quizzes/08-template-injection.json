@@ -54,6 +54,66 @@
         "smarty template engine"
       ],
       "hint": "It's a PHP engine that uses single braces."
+    },
+    {
+      "id": "tpl-csti",
+      "prompt": "SSTI runs on the server. What is the short name for template injection that runs in the visitor's browser?",
+      "answer": [
+        "CSTI",
+        "client-side template injection",
+        "client side template injection",
+        "clientside template injection"
+      ],
+      "hint": "Swap the S for a C."
+    },
+    {
+      "id": "tpl-jinja2",
+      "prompt": "In the Uber case, which Python template engine handled Orange Tsai's name?",
+      "answer": [
+        "Jinja2",
+        "jinja",
+        "jinja 2",
+        "jinja-2"
+      ],
+      "hint": "It's named like a shrine in Japan."
+    },
+    {
+      "id": "tpl-7777777",
+      "prompt": "Orange Tsai set their name to {{ '7'*7 }} and the email greeted them as which text?",
+      "answer": [
+        "7777777"
+      ],
+      "hint": "Python repeats text when you multiply it."
+    },
+    {
+      "id": "tpl-smarty-version",
+      "prompt": "At Unikrn, the name {$smarty.version} made the email show which version number?",
+      "answer": [
+        "2.6.18",
+        "smarty 2.6.18",
+        "version 2.6.18"
+      ],
+      "hint": "It's three numbers separated by dots."
+    },
+    {
+      "id": "tpl-pass-as-data",
+      "prompt": "To fix template injection, never glue a visitor's text into a template. Pass it to the template as ___ instead.",
+      "answer": [
+        "data",
+        "as data"
+      ],
+      "hint": "The engine should treat it as words, not instructions."
+    },
+    {
+      "id": "tpl-angularjs",
+      "prompt": "Pages with ng- attributes in the source may use which JavaScript framework, where {{7*7}} turning into 49 means client-side template injection?",
+      "answer": [
+        "AngularJS",
+        "angular",
+        "angular js",
+        "angular.js"
+      ],
+      "hint": "It starts with the word 'Angular'."
     }
   ]
 }

@@ -57,6 +57,72 @@
         "non-ascii characters"
       ],
       "hint": "Characters that take several bytes to store."
+    },
+    {
+      "id": "crlf-header-injection",
+      "prompt": "Adding your own header to a reply by sneaking in a line break is called ___ injection.",
+      "answer": [
+        "header",
+        "header injection",
+        "crlf",
+        "crlf injection"
+      ],
+      "hint": "It's about adding a new line at the top of the message."
+    },
+    {
+      "id": "crlf-splitting",
+      "prompt": "Using line breaks to make one reply look like two, the second written by the attacker, is called response ___.",
+      "answer": [
+        "splitting",
+        "response splitting",
+        "http response splitting"
+      ],
+      "hint": "One thing becomes two."
+    },
+    {
+      "id": "crlf-blocklist",
+      "prompt": "A filter that blocks a list of known bad characters can often be slipped past with encoding tricks. What is it called?",
+      "answer": [
+        "blocklist",
+        "block list",
+        "block-list",
+        "a blocklist",
+        "blacklist",
+        "black list",
+        "deny list",
+        "denylist"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "crlf-twitter-code",
+      "prompt": "In the Twitter case, the Chinese character with this code number ended in 0A like LF. Which code number (it starts with U+)?",
+      "answer": [
+        "U+560A",
+        "560a",
+        "u560a"
+      ],
+      "hint": "The last two characters are 0A."
+    },
+    {
+      "id": "crlf-x-test",
+      "prompt": "What is the name of the harmless test header the lesson suggests injecting, like %0d%0a___:%20hello?",
+      "answer": [
+        "X-Test",
+        "x test",
+        "xtest"
+      ],
+      "hint": "It starts with X and says what you're doing."
+    },
+    {
+      "id": "crlf-content-disposition",
+      "prompt": "Which header, used for file downloads, is one place where a site may copy your input into a reply?",
+      "answer": [
+        "Content-Disposition",
+        "content disposition",
+        "contentdisposition"
+      ],
+      "hint": "Its name starts with 'Content-'."
     }
   ]
 }

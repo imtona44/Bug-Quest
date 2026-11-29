@@ -48,6 +48,64 @@
         "?error="
       ],
       "hint": "Its normal value was access_denied."
+    },
+    {
+      "id": "html-social-engineering",
+      "prompt": "Attacks that work by fooling people rather than breaking software are called ___ engineering.",
+      "answer": [
+        "social",
+        "social engineering"
+      ],
+      "hint": "It's about people, so think of society."
+    },
+    {
+      "id": "html-cyberchef",
+      "prompt": "Which free tool does the Coinbase lesson suggest for encoding and decoding text in many formats?",
+      "answer": [
+        "CyberChef",
+        "cyber chef"
+      ],
+      "hint": "Its name sounds like a cook for the internet."
+    },
+    {
+      "id": "html-coinbase-decoded",
+      "prompt": "Coinbase cleaned the review text first, then did what to it afterwards, which brought the tags back to life?",
+      "answer": [
+        "decoded",
+        "decoded it",
+        "decode",
+        "decoding"
+      ],
+      "hint": "It turned the entity codes back into real characters."
+    },
+    {
+      "id": "html-spoofing-case",
+      "prompt": "The Within Security bug showed your own words on the login page with no HTML needed. What is this called: content ___?",
+      "answer": [
+        "spoofing",
+        "content spoofing"
+      ],
+      "hint": "It means faking something to look official."
+    },
+    {
+      "id": "html-bold-test",
+      "prompt": "To test if a site includes your HTML, type <___>test</___>. Which one-letter tag shows 'test' in bold?",
+      "answer": [
+        "b",
+        "<b>",
+        "<b>test</b>"
+      ],
+      "hint": "It's the first letter of 'bold'."
+    },
+    {
+      "id": "html-wordpress",
+      "prompt": "Within Security's site was built with which popular publishing software?",
+      "answer": [
+        "WordPress",
+        "word press",
+        "wp"
+      ],
+      "hint": "The login page was wp-login.php."
     }
   ]
 }

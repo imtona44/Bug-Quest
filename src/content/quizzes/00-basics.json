@@ -35,6 +35,65 @@
         "stateless"
       ],
       "hint": "State-…"
+    },
+    {
+      "id": "basics-scope",
+      "prompt": "A bug bounty program's rules list which of the company's sites you may test. What is that list called?",
+      "answer": [
+        "scope",
+        "the scope",
+        "in scope",
+        "in-scope"
+      ],
+      "hint": "Test only what is 'in' it."
+    },
+    {
+      "id": "basics-port-https",
+      "prompt": "Browsers connect to https sites on which port number?",
+      "answer": [
+        "443",
+        "port 443"
+      ],
+      "hint": "Plain http uses port 80."
+    },
+    {
+      "id": "basics-fragment",
+      "prompt": "Which part of an address, starting with #, is kept by the browser and never sent to the server?",
+      "answer": [
+        "fragment",
+        "the fragment",
+        "url fragment"
+      ],
+      "hint": "It points to a spot within the page, like #reviews."
+    },
+    {
+      "id": "basics-space-encoded",
+      "prompt": "URL-encoded, a space is written as a % followed by two hex digits. Which code is it?",
+      "answer": [
+        "%20",
+        "20"
+      ],
+      "hint": "The two digits are a 2 and a 0."
+    },
+    {
+      "id": "basics-proxy",
+      "prompt": "What is a tool like Burp Suite called when it sits between your browser and a site and shows every request and response?",
+      "answer": [
+        "proxy",
+        "a proxy",
+        "intercepting proxy",
+        "web proxy"
+      ],
+      "hint": "It's a go-between."
+    },
+    {
+      "id": "basics-status-404",
+      "prompt": "Which status code means the page was not found?",
+      "answer": [
+        "404",
+        "404 not found"
+      ],
+      "hint": "It's in the 4xx family: your request was refused or wrong."
     }
   ]
 }

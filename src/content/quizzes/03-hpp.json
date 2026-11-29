@@ -48,6 +48,76 @@
         "userid"
       ],
       "hint": "It held the user's ID."
+    },
+    {
+      "id": "hpp-tomcat",
+      "prompt": "When a Java server on Tomcat gets the same parameter twice, which value does it keep: the first or the last?",
+      "answer": [
+        "first",
+        "the first",
+        "the first one",
+        "first one",
+        "the first value",
+        "first value",
+        "first parameter",
+        "the first parameter"
+      ],
+      "hint": "It's the opposite of PHP."
+    },
+    {
+      "id": "hpp-aspnet",
+      "prompt": "ASP.NET joins repeated values into one. Which character does it put between them?",
+      "answer": [
+        ",",
+        "comma",
+        "a comma"
+      ],
+      "hint": "It's the punctuation mark used in lists."
+    },
+    {
+      "id": "hpp-sig",
+      "prompt": "In the Twitter unsubscribe link, which parameter held the signature made from the user's ID?",
+      "answer": [
+        "sig",
+        "the sig",
+        "sig parameter",
+        "the sig parameter",
+        "signature"
+      ],
+      "hint": "It's a three-letter short form of 'signature'."
+    },
+    {
+      "id": "hpp-share-param",
+      "prompt": "In the HackerOne share-button case, which one-letter parameter in Facebook's link did the hacker add a second time?",
+      "answer": [
+        "u",
+        "&u",
+        "the u parameter",
+        "u parameter",
+        "u="
+      ],
+      "hint": "Facebook used the last one."
+    },
+    {
+      "id": "hpp-client-side",
+      "prompt": "When the extra parameter ends up in a link the site hands back to the browser, it's called ___-side HPP.",
+      "answer": [
+        "client",
+        "client-side",
+        "client side",
+        "clientside"
+      ],
+      "hint": "The browser is the other half of the conversation from the server."
+    },
+    {
+      "id": "hpp-url-builder",
+      "prompt": "To stop HPP in links, developers should build them with a proper ___ builder that encodes every value, instead of gluing strings together.",
+      "answer": [
+        "URL",
+        "url builder",
+        "a url builder"
+      ],
+      "hint": "Web addresses are called this for short."
     }
   ]
 }

@@ -40,6 +40,64 @@
         "httponly flag"
       ],
       "hint": "It means the cookie is for HTTP only."
+    },
+    {
+      "id": "xss-reflected",
+      "prompt": "A search page prints 'Results for: …' using text from the link. Which kind of XSS is that?",
+      "answer": [
+        "reflected",
+        "reflected xss"
+      ],
+      "hint": "The page echoes it back, like a mirror."
+    },
+    {
+      "id": "xss-dom",
+      "prompt": "XSS where the page's own JavaScript copies text, like what follows #, into the page is called ___-based XSS.",
+      "answer": [
+        "DOM",
+        "dom-based",
+        "dom based",
+        "dom xss"
+      ],
+      "hint": "It's the browser's live model of the page."
+    },
+    {
+      "id": "xss-blind",
+      "prompt": "Stored XSS that runs on a page you can't see, like an admin page listing new users, is called ___ XSS.",
+      "answer": [
+        "blind",
+        "blind xss"
+      ],
+      "hint": "You can't see where it fires."
+    },
+    {
+      "id": "xss-prove-domain",
+      "prompt": "Which code does the lesson use to prove XSS and show which site the code ran on? Write alert(___).",
+      "answer": [
+        "document.domain",
+        "alert(document.domain)"
+      ],
+      "hint": "It's a document property with the word 'domain' in it."
+    },
+    {
+      "id": "xss-view-source",
+      "prompt": "Which text do you type before an address in the browser to see the page's source code?",
+      "answer": [
+        "view-source:",
+        "view-source",
+        "view source"
+      ],
+      "hint": "Two words joined by a hyphen, then a colon."
+    },
+    {
+      "id": "xss-csp",
+      "prompt": "What can a site add so the browser refuses unexpected scripts? Three words, shortened to CSP.",
+      "answer": [
+        "Content Security Policy",
+        "csp",
+        "a content security policy"
+      ],
+      "hint": "The first word is 'Content'."
     }
   ]
 }

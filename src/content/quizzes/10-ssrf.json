@@ -55,6 +55,58 @@
         "?1.png"
       ],
       "hint": "It starts a query string."
+    },
+    {
+      "id": "ssrf-webhook",
+      "prompt": "A message a site sends to an address you choose when something happens is called a ___.",
+      "answer": [
+        "webhook",
+        "web hook",
+        "webhooks"
+      ],
+      "hint": "It 'hooks' onto the web."
+    },
+    {
+      "id": "ssrf-url-param",
+      "prompt": "ESEA's media_preview.php took an address in a parameter. What name is a classic SSRF clue?",
+      "answer": [
+        "url",
+        "the url parameter",
+        "url parameter",
+        "?url=",
+        "url="
+      ],
+      "hint": "It's what a web address is called for short."
+    },
+    {
+      "id": "ssrf-hostname",
+      "prompt": "At ESEA, Buerhaus stopped at a safe proof: the server's internal ___ name coming back.",
+      "answer": [
+        "host",
+        "hostname",
+        "host name"
+      ],
+      "hint": "It's the name a machine goes by on a network."
+    },
+    {
+      "id": "ssrf-imdsv2",
+      "prompt": "Which newer AWS metadata service, which only answers requests that carry a token, should developers require?",
+      "answer": [
+        "IMDSv2",
+        "imds v2",
+        "imds2",
+        "imds version 2"
+      ],
+      "hint": "Four letters, then v and a number."
+    },
+    {
+      "id": "ssrf-corp-google",
+      "prompt": "In the Google case, internal sites lived under which domain?",
+      "answer": [
+        "corp.google.com",
+        "ad.corp.google.com"
+      ],
+      "hint": "It has 'corp' in it, short for 'corporate'."
     }
   ]
 }

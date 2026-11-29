@@ -37,6 +37,77 @@
         "interstitial page"
       ],
       "hint": "It starts with 'inter'."
+    },
+    {
+      "id": "redirect-read-direction",
+      "prompt": "Domain names are read from the ___. The end decides who owns the address.",
+      "answer": [
+        "right",
+        "the right",
+        "right to left",
+        "the right side",
+        "right side",
+        "end",
+        "the end"
+      ],
+      "hint": "Think of the Shopify dot trick."
+    },
+    {
+      "id": "redirect-zendesk",
+      "prompt": "In the HackerOne case, which help-desk service let Mahmoud Jamal forward people to an evil site?",
+      "answer": [
+        "Zendesk",
+        "zendesk help desk"
+      ],
+      "hint": "The link started with hackerone.com/zendesk_session."
+    },
+    {
+      "id": "redirect-zendesk-script",
+      "prompt": "Anyone can create their own Zendesk help desk and add what to its design, which let Jamal forward the browser?",
+      "answer": [
+        "JavaScript",
+        "js",
+        "a script",
+        "script",
+        "scripts"
+      ],
+      "hint": "It's code the browser runs."
+    },
+    {
+      "id": "redirect-try-chars",
+      "prompt": "If you only control part of an address, try characters that change its meaning, like a dot or ___.",
+      "answer": [
+        "@",
+        "at sign",
+        "the at sign",
+        "at symbol",
+        "an at sign"
+      ],
+      "hint": "It sits in an email address between the name and the domain."
+    },
+    {
+      "id": "redirect-allowlist",
+      "prompt": "Developers should only send people to destinations on a list they keep. What kind of list?",
+      "answer": [
+        "allow-list",
+        "allow list",
+        "allowlist",
+        "whitelist",
+        "white list",
+        "white-list"
+      ],
+      "hint": "It lists what is allowed, and everything else is refused."
+    },
+    {
+      "id": "redirect-oauth",
+      "prompt": "An open redirect alone often pays little. It gets serious when it helps steal login tokens, as in which later room?",
+      "answer": [
+        "OAuth",
+        "oauth vulnerabilities",
+        "oauth room",
+        "the oauth room"
+      ],
+      "hint": "It's a login system that lets you 'sign in with' another site."
     }
   ]
 }

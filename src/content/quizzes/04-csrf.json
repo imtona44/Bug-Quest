@@ -46,6 +46,71 @@
         "samesite attribute"
       ],
       "hint": "Same…"
+    },
+    {
+      "id": "csrf-samesite-none",
+      "prompt": "Which SameSite value means the cookie is sent even when another site causes the request?",
+      "answer": [
+        "None",
+        "SameSite=None",
+        "samesite none",
+        "samesite: none"
+      ],
+      "hint": "It's the opposite of Strict."
+    },
+    {
+      "id": "csrf-shopify-twitter",
+      "prompt": "In the Shopify CSRF case, which account did the hidden image request disconnect from the shop owner's app?",
+      "answer": [
+        "Twitter",
+        "their twitter account",
+        "twitter account",
+        "the twitter account"
+      ],
+      "hint": "It was the account they used to tweet about products."
+    },
+    {
+      "id": "csrf-instacart-zone",
+      "prompt": "In the Instacart case, the hidden form changed which setting for a delivery shopper: their work ___?",
+      "answer": [
+        "zone",
+        "zones",
+        "work zone",
+        "delivery zone",
+        "work zones"
+      ],
+      "hint": "It was set with a ZIP code."
+    },
+    {
+      "id": "csrf-chrome-lax",
+      "prompt": "Chrome treats cookies that choose no SameSite setting as which value?",
+      "answer": [
+        "Lax",
+        "samesite=lax",
+        "samesite lax"
+      ],
+      "hint": "It's the gentler of the two settings that stop most cross-site requests."
+    },
+    {
+      "id": "csrf-xss-token",
+      "prompt": "If a site also has this bug, the attacker's script runs on the site itself and can read the CSRF token. What bug?",
+      "answer": [
+        "XSS",
+        "cross-site scripting",
+        "cross site scripting"
+      ],
+      "hint": "It's the bug where an attacker's JavaScript runs in the page."
+    },
+    {
+      "id": "csrf-password-again",
+      "prompt": "For the most important actions, like changing an email, what should the site ask you to enter again?",
+      "answer": [
+        "password",
+        "your password",
+        "the password",
+        "the user's password"
+      ],
+      "hint": "It's the secret you use to log in."
     }
   ]
 }
