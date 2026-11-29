@@ -59,10 +59,24 @@ async function submitAnswer(page: Page, text: string) {
   await boss.getByRole('button', { name: 'Enter' }).click();
 }
 
-/** Miss `misses` times on the first question, then answer every question right until the run ends. */
+/** Answer wrong once (one try per question), see the answer, and press NEXT unless that was the last heart. */
+async function missQuestion(page: Page) {
+  const id = await currentQuestion(page);
+  await submitAnswer(page, 'definitely-not-it');
+  const boss = page.getByTestId('boss');
+  await expect(boss.getByText('Answer:')).toBeVisible();
+  if ((await endScreen(page).count()) > 0) return;
+  await boss.getByRole('button', { name: '▶ NEXT' }).click();
+  await page.waitForFunction((prev) => {
+    const f = document.querySelector('[data-testid="boss"] form[data-question]');
+    return !f || f.getAttribute('data-question') !== prev;
+  }, id);
+}
+
+/** Miss the first `misses` questions (each ends with NEXT), then answer every question right until the run ends. */
 async function playRun(page: Page, slug: string, misses = 0) {
   await currentQuestion(page);
-  for (let i = 0; i < misses; i++) await submitAnswer(page, 'definitely-not-it');
+  for (let i = 0; i < misses; i++) await missQuestion(page);
   while ((await page.locator('[data-testid="boss"] form[data-question]').count()) > 0) {
     const id = await currentQuestion(page);
     await submitAnswer(page, rightAnswer(slug, id));
@@ -199,21 +213,38 @@ test('wrong answers cost hearts and lower the stars', async ({ page }) => {
   await page.goto('/rooms/open-redirect/quiz/');
   await currentQuestion(page);
   await submitAnswer(page, 'definitely-not-it');
-  await expect(page.getByTestId('boss')).toContainText('2 hearts left');
-  await expect(page.getByTestId('boss').getByText('Not quite — try again.')).toBeVisible();
-  await submitAnswer(page, 'definitely-not-it');
+  const boss = page.getByTestId('boss');
+  await expect(boss).toContainText('2 hearts left');
+  await expect(boss.getByText('Answer:')).toBeVisible();
+  await expect(boss.getByText('✗ Not quite')).toBeVisible();
+  await expect(boss.getByRole('button', { name: '▶ NEXT' })).toBeFocused();
+  await boss.getByRole('button', { name: '▶ NEXT' }).click();
+  await missQuestion(page);
   await playRun(page, 'open-redirect');
   await expect(endScreen(page)).toContainText('1 of 3 stars');
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), BEST_KEY)).toEqual({ 'open-redirect': 1 });
+});
+
+test('a lost heart jolts once, then rests as an empty heart', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/xss/quiz/');
+  await currentQuestion(page);
+  await submitAnswer(page, 'definitely-not-it');
+  await expect(page.locator('.heart.is-losing')).toHaveCount(1);
+  await expect(page.locator('.heart.is-losing')).toHaveCount(0);
+  await expect(page.locator('.heart.is-lost')).toHaveCount(1);
 });
 
 test('three misses end the run, and a retake starts a fresh one', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
-  for (let i = 0; i < 3; i++) await submitAnswer(page, 'definitely-not-it');
+  for (let i = 0; i < 3; i++) await missQuestion(page);
   const end = endScreen(page);
   await expect(end).toContainText('GAME OVER');
+  // The question that ended the run stays on the page behind the dialog, with its answer.
+  await expect(page.locator('[data-testid="boss"] form[data-question]')).toHaveCount(1);
+  await expect(page.getByTestId('boss').getByText('Answer:')).toBeVisible();
   await expect(end).toContainText(`You answered 0 of ${runSizeOf('sqli')}`);
   await expect(end.getByRole('link', { name: '◀ BACK TO CHAPTER' })).toHaveAttribute('href', '/rooms/sqli/');
   await end.getByRole('button', { name: '↻ RETAKE' }).click();
@@ -249,7 +280,7 @@ test('game over pops up with RETAKE focused', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
-  for (let i = 0; i < 3; i++) await submitAnswer(page, 'definitely-not-it');
+  for (let i = 0; i < 3; i++) await missQuestion(page);
   await expect(page.getByRole('dialog', { name: 'GAME OVER' })).toBeVisible();
   await expect(page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' })).toBeFocused();
 });
@@ -466,6 +497,10 @@ test.describe('reduced motion', () => {
     await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first, { timeout: 300 });
     // A one-shot check (no retry): right after the instant advance, no ribbon exists.
     expect(await page.locator('.boss-ribbon').count()).toBe(0);
+    await submitAnswer(page, 'definitely-not-it');
+    await expect(page.getByTestId('boss').getByText('Answer:')).toBeVisible();
+    expect(await page.locator('.heart.is-losing').count()).toBe(0);
+    await page.getByTestId('boss').getByRole('button', { name: '▶ NEXT' }).click();
     await playRun(page, 'xss');
     await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await expect(endScreen(page)).toContainText('LEVEL CLEAR!');

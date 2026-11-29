@@ -29,7 +29,11 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
   const [run, setRun] = useState<RunState | null>(null);
   const [value, setValue] = useState('');
   const [showHint, setShowHint] = useState(false);
-  const [wrongTries, setWrongTries] = useState(0);
+  // True when the current question ended by a wrong answer rather than a Reveal.
+  const [missed, setMissed] = useState(false);
+  // The heart that was just lost is jolting.
+  const [losing, setLosing] = useState(false);
+  const shownHearts = useRef(HEARTS);
   const [say, setSay] = useState('');
   const [ribbon, setRibbon] = useState<string | null>(null);
   const lastIds = useRef<string[]>([]);
@@ -50,22 +54,29 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
   const resetBox = () => {
     setValue('');
     setShowHint(false);
-    setWrongTries(0);
+    setMissed(false);
   };
   const advance = (s: RunState) => {
     resetBox();
     return next(s);
   };
 
-  // A new question: clear the box, hint and wrong count; focus the input once the player is playing.
+  // A new question: clear the box and hint; focus the input once the player is playing.
   useEffect(() => {
     if (!run || run.phase !== 'asking') return;
     setValue('');
     setShowHint(false);
-    setWrongTries(0);
+    setMissed(false);
     if (interacted.current) inputRef.current?.focus();
-    // Only when the question itself changes, not after a wrong answer.
+    // Only when the question itself changes.
   }, [run?.questions, run?.index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A heart was just lost: jolt it once (not under reduced motion).
+  useEffect(() => {
+    if (!run) return;
+    if (run.hearts < shownHearts.current && !reduce.current) setLosing(true);
+    shownHearts.current = run.hearts;
+  }, [run?.hearts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // End of a run: save the result and play its sound.
   useEffect(() => {
@@ -101,10 +112,15 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     const { state, outcome } = answer(run, value, already);
     if (outcome === 'ignored') return;
     if (outcome === 'wrong') {
+      const right = Array.isArray(current.answer) ? current.answer[0] : current.answer;
       setRun(state);
-      setWrongTries((n) => n + 1);
+      setMissed(true);
       play('wrong');
-      setSay(state.phase === 'over' ? 'Game over.' : `Wrong. ${hearts(state.hearts)} left.`);
+      setSay(
+        state.phase === 'over'
+          ? `Game over. The answer was ${right}.`
+          : `Wrong. The answer is ${right}. ${hearts(state.hearts)} left.`,
+      );
       return;
     }
     markSolved(room, current.id);
@@ -131,6 +147,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     const state = reveal(run);
     if (state === run) return;
     setRun(state);
+    setMissed(false);
     setSay(state.phase === 'over' ? 'Game over.' : `Answer revealed. ${hearts(state.hearts)} left.`);
   }
 
@@ -141,18 +158,34 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     window.clearTimeout(timer.current);
     setRibbon(null);
     setSay('');
+    setMissed(false);
+    setLosing(false);
+    shownHearts.current = HEARTS;
     setRun(startRun(bank, lastIds.current));
   }
 
-  const formClass = run.phase === 'asking' && wrongTries > 0 ? 'is-wrong' : `is-${run.phase}`;
+  const formClass = `is-${run.phase}`;
   const best: Stars = ended ? (getBest(getProgress())[room] ?? 0) : 0;
 
   return (
     <div className="boss on-console" data-testid="boss">
       <p className="boss-status pixel">
         <span className="boss-hearts" aria-hidden="true">
-          {'♥'.repeat(run.hearts)}
-          <span className="boss-heart-lost">{'♡'.repeat(HEARTS - run.hearts)}</span>
+          {Array.from({ length: HEARTS }, (_, i) =>
+            i < run.hearts ? (
+              <span key={i} className="heart">
+                ♥
+              </span>
+            ) : (
+              <span
+                key={i}
+                className={`heart is-lost${i === run.hearts && losing ? ' is-losing' : ''}`}
+                onAnimationEnd={i === run.hearts ? () => setLosing(false) : undefined}
+              >
+                ♡
+              </span>
+            ),
+          )}
         </span>
         <span className="sr-only">{hearts(run.hearts)} left, </span>
         <span aria-hidden="true">Q {Math.min(run.index + 1, total)}/{total}</span>
@@ -163,7 +196,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
         {say}
       </p>
 
-      {!ended && (
+      {run.phase !== 'clear' && (
         <form key={q.id} className={`question ${formClass}`} onSubmit={submit} data-question={q.id}>
           <label htmlFor={inputId} className="question-prompt">
             {q.prompt}
@@ -185,14 +218,9 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
             </button>
           </div>
           <div>
-            {run.phase === 'asking' && wrongTries > 0 && (
-              <p key={wrongTries} className="question-feedback bad">
-                ✗ Not quite — try again.
-              </p>
-            )}
-            {run.phase === 'revealed' && (
-              <p className="question-feedback">
-                Answer: <code>{shownAnswer}</code>
+            {(run.phase === 'revealed' || run.phase === 'over') && (
+              <p className={`question-feedback${missed ? ' bad' : ''}`}>
+                {missed && <>✗ Not quite. </>}Answer: <code>{shownAnswer}</code>
               </p>
             )}
             {showHint && run.phase === 'asking' && <p className="question-hint">Hint: {q.hint}</p>}

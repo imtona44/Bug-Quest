@@ -69,19 +69,20 @@ describe('a run', () => {
     expect(answer(s, `  ${alt.toUpperCase()} `, false).outcome).toBe('right');
   });
 
-  it('takes a heart for a wrong answer and keeps the same question', () => {
+  it('takes a heart for a wrong answer and reveals it (one try per question)', () => {
     const s = startRun(bank);
     const { state, outcome } = answer(s, 'nope', false);
     expect(outcome).toBe('wrong');
-    expect(state).toMatchObject({ phase: 'asking', index: 0, hearts: 2 });
+    expect(state).toMatchObject({ phase: 'revealed', index: 0, hearts: 2, right: 0 });
+    expect(answer(state, (s.questions[0].answer as string[])[0], false).outcome).toBe('ignored');
   });
 
-  it('ends the run on the third miss', () => {
+  it('ends the run on the third miss, one question each', () => {
     let s = startRun(bank);
+    s = next(answer(s, 'x', false).state);
+    s = next(answer(s, 'x', false).state);
     s = answer(s, 'x', false).state;
-    s = answer(s, 'x', false).state;
-    s = answer(s, 'x', false).state;
-    expect(s).toMatchObject({ phase: 'over', hearts: 0 });
+    expect(s).toMatchObject({ phase: 'over', hearts: 0, index: 2 });
     expect(runStars(s)).toBe(0);
   });
 
@@ -92,8 +93,8 @@ describe('a run', () => {
 
   it('ends the run when a reveal spends the last heart', () => {
     let s = startRun(bank);
-    s = answer(s, 'x', false).state;
-    s = answer(s, 'x', false).state;
+    s = next(answer(s, 'x', false).state);
+    s = next(answer(s, 'x', false).state);
     expect(reveal(s).phase).toBe('over');
   });
 
@@ -126,7 +127,7 @@ describe('a run', () => {
     expect(next(asking)).toBe(asking);
 
     let over = startRun(bank);
-    for (let i = 0; i < 3; i++) over = answer(over, 'x', false).state;
+    for (let i = 0; i < 3; i++) over = next(answer(over, 'x', false).state);
     expect(answer(over, right(over), false).outcome).toBe('ignored');
     expect(reveal(over)).toBe(over);
     expect(next(over)).toBe(over);

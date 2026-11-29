@@ -77,11 +77,12 @@ export function answer(
       outcome: 'right',
     };
   }
+  // One try per question: a wrong answer costs a heart and shows the answer, like Reveal.
   const hearts = s.hearts - 1;
-  return { state: { ...s, hearts, phase: hearts === 0 ? 'over' : 'asking' }, outcome: 'wrong' };
+  return { state: { ...s, hearts, phase: hearts === 0 ? 'over' : 'revealed' }, outcome: 'wrong' };
 }
 
-/** Give up on the current question: costs a heart, and the question is missed. */
+/** Give up on the current question: costs a heart, and the question is missed (same as a wrong answer). */
 export function reveal(s: RunState): RunState {
   if (s.phase !== 'asking' || s.hearts <= 0) return s;
   const hearts = s.hearts - 1;
