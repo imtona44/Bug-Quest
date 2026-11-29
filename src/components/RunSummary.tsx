@@ -15,6 +15,8 @@ export interface RunSummaryProps {
   onRetake: () => void;
   /** Lets a dialog point aria-labelledby at the heading. */
   headingId?: string;
+  /** The right answer to the question the run was lost on (over only). */
+  lostAnswer?: string;
 }
 
 function StarRow({ count }: { count: number }) {
@@ -47,6 +49,11 @@ export default function RunSummary(p: RunSummaryProps) {
         <p className="run-line">
           You answered {p.right} of {p.total} · <span className="run-best">best <StarRow count={p.best} /></span>
           <span className="sr-only">{p.best} of 3 stars</span>
+        </p>
+      )}
+      {!clear && p.lostAnswer && (
+        <p className="run-answer">
+          The answer was: <code>{p.lostAnswer}</code>
         </p>
       )}
       {clear && <p className="run-xp pixel">+{p.xp} XP this run</p>}

@@ -148,7 +148,10 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     if (state === run) return;
     setRun(state);
     setMissed(false);
-    setSay(state.phase === 'over' ? 'Game over.' : `Answer revealed. ${hearts(state.hearts)} left.`);
+    const revealed = Array.isArray(run.questions[run.index].answer)
+      ? run.questions[run.index].answer[0]
+      : (run.questions[run.index].answer as string);
+    setSay(state.phase === 'over' ? `Game over. The answer was ${revealed}.` : `Answer revealed. ${hearts(state.hearts)} left.`);
   }
 
   function retake() {
@@ -164,7 +167,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     setRun(startRun(bank, lastIds.current));
   }
 
-  const formClass = `is-${run.phase}`;
+  const formClass = `is-${run.phase}${missed ? ' is-missed' : ''}`;
   const best: Stars = ended ? (getBest(getProgress())[room] ?? 0) : 0;
 
   return (
@@ -181,6 +184,12 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
                 key={i}
                 className={`heart is-lost${i === run.hearts && losing ? ' is-losing' : ''}`}
                 onAnimationEnd={i === run.hearts ? () => setLosing(false) : undefined}
+                // React has no onAnimationCancel prop, so listen natively (a cancelled jolt must not stick).
+                ref={
+                  i === run.hearts
+                    ? (el) => el?.addEventListener('animationcancel', () => setLosing(false), { once: true })
+                    : undefined
+                }
               >
                 ♡
               </span>
@@ -254,6 +263,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
           key={run.questions.map((x) => x.id).join()}
           sparkleSrc={sparkleSrc}
           kind={run.phase === 'clear' ? 'clear' : 'over'}
+          lostAnswer={run.phase === 'over' ? shownAnswer : undefined}
           stars={runStars(run)}
           best={run.phase === 'clear' ? (Math.max(best, runStars(run)) as Stars) : best}
           xp={run.xp}

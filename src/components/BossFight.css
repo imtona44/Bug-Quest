@@ -7,8 +7,9 @@
   margin: 1.1rem 0;
 }
 .question.is-correct { border-left-color: var(--console-gold); }
-.question.is-over { border-left-color: var(--console-bad); }
 .question.is-revealed { border-left-color: var(--console-muted); }
+.question.is-missed,
+.question.is-over { border-left-color: var(--console-bad); }
 .question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
 .question-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .question-row input {
@@ -96,6 +97,7 @@
 .run-stars { margin: 0.25rem 0; font-family: var(--font-sans); font-size: 2.2rem; letter-spacing: 0.4rem; }
 .run-stars > span > span, .run-line .run-best > span > span { display: inline-block; }
 .run-line { margin: 0.5rem 0; }
+.run-answer { margin: 0.5rem 0; font-weight: 600; }
 .run-best { white-space: nowrap; }
 .run-line .star-on, .run-line .star-off { font-size: 1.1rem; }
 .run-summary .star-off { color: var(--console-muted); }
