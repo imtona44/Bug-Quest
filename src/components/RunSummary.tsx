@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Stars } from '../lib/score';
 
 export interface RunSummaryProps {
@@ -35,10 +35,13 @@ function StarRow({ count }: { count: number }) {
 export default function RunSummary(p: RunSummaryProps) {
   const clear = p.kind === 'clear';
   const [spinning, setSpinning] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   const retake = () => {
+    if (spinning) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return p.onRetake();
     setSpinning(true);
-    window.setTimeout(p.onRetake, 250);
+    timer.current = window.setTimeout(p.onRetake, 250);
   };
   // The last level's "next" is the map already, so don't show a second MAP button.
   const showMap = clear && p.next.href !== p.mapHref;

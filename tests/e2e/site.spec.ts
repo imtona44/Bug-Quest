@@ -486,14 +486,29 @@ test.describe('pixel transition', () => {
 });
 
 test('pressing RETAKE spins its arrow before the new run', async ({ page }) => {
+  await page.clock.install();
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
   for (let i = 0; i < 3; i++) await missQuestion(page);
-  const retake = page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' });
+  const dialog = page.getByTestId('run-dialog');
+  const retake = dialog.getByRole('button', { name: '↻ RETAKE' });
+  // Let the hover spin finish first: the press spin must still play afterwards.
+  await retake.hover();
+  await page.waitForTimeout(600);
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
   await retake.click();
-  await expect(page.locator('.run-retake.is-spinning .retake-arrow')).toHaveCount(1);
+  const arrow = page.locator('.run-retake.is-spinning .retake-arrow');
+  await expect(arrow).toHaveCount(1);
+  expect(await arrow.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+  // A second press during the spin must not start a second run.
+  await retake.click({ force: true });
+  await page.clock.runFor(300);
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  await expect(dialog).toHaveCount(0);
+  const id = await currentQuestion(page);
+  await page.clock.runFor(300);
+  expect(await currentQuestion(page)).toBe(id);
 });
 
 test.describe('reduced motion', () => {
@@ -542,6 +557,9 @@ test.describe('reduced motion', () => {
     const box = page.locator('.run-box');
     expect(await box.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
     await expect(page.locator('.run-sparkle')).toHaveCount(0);
+    // With the clock stopped, a delayed retake could never happen: it must run at once.
+    await page.clock.install();
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60_000);
     await page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' }).click();
     await expect(page.getByTestId('boss')).toContainText('3 hearts left');
     expect(await page.locator('.is-spinning').count()).toBe(0);
