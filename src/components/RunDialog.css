@@ -72,8 +72,8 @@
 @keyframes run-sparkle-x { from { background-position-x: 0; } to { background-position-x: -1568px; } }
 @keyframes run-sparkle-y { from { background-position-y: 0; } to { background-position-y: -1296px; } }
 
-/* A tall dialog on a short screen must scroll. */
-@media (max-height: 28rem) { .run-dialog { overflow-y: auto; } }
+/* A tall dialog on a short screen must scroll (vertically only: the ribbon tails just clip). */
+@media (max-height: 28rem) { .run-dialog { overflow: hidden auto; } }
 
 /* The global kill switch covers elements and ::before/::after, but not ::backdrop. */
 @media (prefers-reduced-motion: reduce) {
