@@ -1,0 +1,27 @@
+<canvas class="pixel-wipe" aria-hidden="true"></canvas>
+
+<script>
+  import { startWipe } from '../lib/wipe';
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.pixel-wipe');
+  if (canvas) startWipe(canvas);
+</script>
+
+<style is:global>
+  .pixel-wipe {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    image-rendering: pixelated;
+  }
+  /* A page arriving mid-wipe is fully covered from its first paint, until the canvas takes over. */
+  html[data-wipe] .pixel-wipe {
+    background: #0e0c1a;
+    /* Failsafe: if the script never runs, never leave the screen black. */
+    animation: wipe-failsafe 0s linear 1.5s forwards;
+  }
+  html[data-wipe] .pixel-wipe.is-drawing { background: transparent; }
+  @keyframes wipe-failsafe { to { visibility: hidden; } }
+</style>

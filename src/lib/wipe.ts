@@ -54,3 +54,107 @@ export function makeRanks(n: number, rand: () => number = Math.random): number[]
 export function isChapterPath(pathname: string): boolean {
   return /^\/rooms\/[^/]+\/$/.test(pathname);
 }
+
+type WinLike = Window & typeof globalThis;
+interface SwapEvent extends Event {
+  viewTransition?: { skipTransition(): void } | null;
+}
+
+/** Draw one frame: each canvas pixel is one block (the canvas is scaled up with pixelated rendering). */
+function paint(ctx: CanvasRenderingContext2D, pattern: WipePattern, f: number, cols: number, rows: number, ranks: number[]) {
+  ctx.clearRect(0, 0, cols, rows);
+  ctx.fillStyle = WIPE_COLOR;
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) if (covered(pattern, c, r, cols, rows, f, ranks[r * cols + c])) ctx.fillRect(c, r, 1, 1);
+}
+
+/** Animate from `from` to `to` (0 = clear, 1 = covered) in FRAMES chunky steps over WIPE_MS. The first frame is drawn at once. */
+function animate(canvas: HTMLCanvasElement, pattern: WipePattern, from: number, to: number, win: WinLike, done: () => void) {
+  const cols = Math.ceil(win.innerWidth / BLOCK);
+  const rows = Math.ceil(win.innerHeight / BLOCK);
+  canvas.width = cols;
+  canvas.height = rows;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    done();
+    return;
+  }
+  const ranks = makeRanks(cols * rows);
+  paint(ctx, pattern, from, cols, rows, ranks);
+  const start = win.performance.now();
+  let lastStep = 0;
+  const tick = (now: number) => {
+    const t = Math.min(1, (now - start) / WIPE_MS);
+    const step = Math.round(t * FRAMES);
+    if (step !== lastStep) {
+      lastStep = step;
+      paint(ctx, pattern, from + ((to - from) * step) / FRAMES, cols, rows, ranks);
+    }
+    if (t < 1) win.requestAnimationFrame(tick);
+    else done();
+  };
+  win.requestAnimationFrame(tick);
+}
+
+function clear(canvas: HTMLCanvasElement) {
+  canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+/**
+ * Uncover a page that arrived covered (html[data-wipe], set by the head script), and cover the screen
+ * before following a plain click on a chapter-room link.
+ */
+export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): void {
+  const doc = win.document;
+  const root = doc.documentElement;
+  let leaving = false;
+
+  const arrived = root.dataset.wipe;
+  if (isPattern(arrived)) {
+    // Draw the full cover first, then let the CSS cover go: no flash between the two.
+    animate(canvas, arrived, 1, 0, win, () => {
+      clear(canvas);
+      canvas.classList.remove('is-drawing');
+      delete root.dataset.wipe;
+    });
+    canvas.classList.add('is-drawing');
+  } else if (arrived !== undefined) {
+    delete root.dataset.wipe;
+  }
+
+  doc.addEventListener('click', (e) => {
+    if (leaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (win.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const a = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!a || !a.href || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const dest = new URL(a.href, win.location.href);
+    const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+    const path = base && dest.pathname.startsWith(base) ? dest.pathname.slice(base.length) || '/' : dest.pathname;
+    if (dest.origin !== win.location.origin || !isChapterPath(path)) return;
+    // Same page (for example a #hash link): no new page would arrive to uncover.
+    if (dest.pathname === win.location.pathname) return;
+    e.preventDefault();
+    leaving = true;
+    const pattern = PATTERNS[Math.floor(Math.random() * PATTERNS.length)];
+    try {
+      win.sessionStorage.setItem(WIPE_KEY, pattern);
+    } catch {
+      // No session storage: the next page just arrives uncovered.
+    }
+    canvas.classList.add('is-drawing');
+    animate(canvas, pattern, 0, 1, win, () => win.location.assign(dest.href));
+  });
+
+  // The cover replaces the page-slide view transition for this navigation.
+  win.addEventListener('pageswap', (e) => {
+    if (leaving) (e as SwapEvent).viewTransition?.skipTransition();
+  });
+  // Back/forward cache: a page restored after leaving must not stay covered.
+  win.addEventListener('pageshow', (e) => {
+    if ((e as PageTransitionEvent).persisted) {
+      leaving = false;
+      clear(canvas);
+      canvas.classList.remove('is-drawing');
+    }
+  });
+}

@@ -374,8 +374,46 @@ test('saves from before question banks still show three stars', async ({ page })
   await expect(page.getByTestId('hud')).toContainText('XP 00400');
 });
 
+/** Records whether the page arrived covered by a pixel wipe (read before the uncover finishes). */
+async function watchWipe(page: Page) {
+  await page.addInitScript(() => {
+    addEventListener('DOMContentLoaded', () => {
+      (window as unknown as { __wipe: string | null }).__wipe = document.documentElement.dataset.wipe ?? null;
+    });
+  });
+}
+const arrivedWith = (page: Page) => page.evaluate(() => (window as unknown as { __wipe: string | null }).__wipe);
+
+test.describe('pixel transition', () => {
+  test('a map tile covers the screen in pixels, then the chapter uncovers', async ({ page }) => {
+    await watchWipe(page);
+    await page.goto('/');
+    await page.locator('a.level-tile[href="/rooms/xss/"]').click();
+    await page.waitForURL('**/rooms/xss/');
+    expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.wipe ?? null), { timeout: 1500 }).toBeNull();
+    expect(await page.evaluate(() => sessionStorage.getItem('bq-wipe'))).toBeNull();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Cross-Site Scripting (XSS)');
+  });
+
+  test('the boss link keeps the plain slide', async ({ page }) => {
+    await watchWipe(page);
+    await page.goto('/rooms/xss/');
+    await page.locator('a.boss-cta').click();
+    await page.waitForURL('**/rooms/xss/quiz/');
+    expect(await arrivedWith(page)).toBeNull();
+  });
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+  test('no pixel transition', async ({ page }) => {
+    await watchWipe(page);
+    await page.goto('/');
+    await page.locator('a.level-tile[href="/rooms/xss/"]').click();
+    await page.waitForURL('**/rooms/xss/');
+    expect(await arrivedWith(page)).toBeNull();
+  });
   test('map tiles appear without rising', async ({ page }) => {
     await page.goto('/');
     expect(await page.locator('a.level-tile').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
