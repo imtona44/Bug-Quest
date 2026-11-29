@@ -216,15 +216,16 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
 
 /* Page changes: the browser's own cross-document view transitions (no library). */
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: vt-out 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-::view-transition-new(root) { animation: vt-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-/* The top bar and the sky hold still while the page content moves. */
-::view-transition-group(site-header),
-::view-transition-old(site-header),
-::view-transition-new(site-header),
-::view-transition-group(sky),
-::view-transition-old(sky),
-::view-transition-new(sky) { animation: none; }
+/* Only the page content moves. It is named (page, page-foot) instead of animating root, because named
+   groups paint above root: animating root left the sky group drawn over the content. */
+::view-transition-old(page), ::view-transition-old(page-foot) { animation: vt-out 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-new(page), ::view-transition-new(page-foot) { animation: vt-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* The background, top bar and sky hold still. */
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root),
+::view-transition-group(page), ::view-transition-group(page-foot),
+::view-transition-group(site-header), ::view-transition-old(site-header), ::view-transition-new(site-header),
+::view-transition-group(sky), ::view-transition-old(sky), ::view-transition-new(sky) { animation: none; }
+::view-transition-group(site-header) { z-index: 1; } /* page groups come later in paint order; keep the bar on top */
 @keyframes vt-out { to { opacity: 0; transform: translateY(-8px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
 

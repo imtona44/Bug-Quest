@@ -110,8 +110,10 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
 ### 2c. Smooth modern touches
 - **Page transitions:**
   - Add `@view-transition { navigation: auto; }` to `global.css`. This is the browser's own cross-document view transitions, with no library; unsupported browsers navigate normally.
-  - `::view-transition-old(root)` fades out and moves up 8 px over 180 ms; `::view-transition-new(root)` fades in from 8 px below over 220 ms. Both use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
-  - `.site-header` gets `view-transition-name: site-header` and `.sky` gets `view-transition-name: sky`. Neither group animates (`animation: none`), so the bar and sky stay still while the page content moves.
+  - The moving content is the named groups `page` (`#main`) and `page-foot` (`.site-footer`), not `root`. Their old image fades out and moves up 8 px over 180 ms; their new image fades in from 8 px below over 220 ms. Both use `cubic-bezier(0.2, 0.8, 0.2, 1)`.
+  - This is because named groups paint above `root`, so animating `root` left the sky drawn over the content.
+  - `.site-header` gets `view-transition-name: site-header` and `.sky` gets `view-transition-name: sky`. `root`, `site-header` and `sky` don't animate (`animation: none`), so the background, bar and sky stay still while the page content moves.
+  - `site-header` gets `z-index: 1` so the bar stays on top of the page groups, which come later in paint order.
   - Inside `@media (prefers-reduced-motion: reduce)`, all of these get `animation: none`.
 - **Map tiles rise in:**
   - On the home page, each `.level-tile` plays `rise` once: opacity 0 → 1 and `translateY(12px)` → 0 over 420 ms, `cubic-bezier(0.34, 1.56, 0.64, 1)`, fill mode `backwards`. It's `backwards` rather than `both` so the hover and focus lift can move the tile after the rise ends.

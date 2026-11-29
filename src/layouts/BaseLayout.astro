@@ -137,5 +137,6 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
   @media (max-width: 359px) {
     .brand { font-size: 0.75rem; }
   }
-  .site-footer { border-top: 4px solid var(--shadow); color: var(--muted); font-size: 0.9rem; padding: 1.5rem 0; }
+  #main { view-transition-name: page; }
+  .site-footer { border-top: 4px solid var(--shadow); color: var(--muted); font-size: 0.9rem; padding: 1.5rem 0; view-transition-name: page-foot; }
 </style>
