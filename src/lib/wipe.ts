@@ -112,7 +112,9 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
   const doc = win.document;
   const root = doc.documentElement;
   let leaving = false;
+  let failsafe: number | undefined;
   const reset = () => {
+    win.clearTimeout(failsafe);
     leaving = false;
     clear(canvas);
     canvas.classList.remove('is-drawing');
@@ -152,10 +154,12 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
       // No session storage: the next page just arrives uncovered.
     }
     canvas.classList.add('is-drawing');
+    // A cover can cut short this page's own arrival uncover: it is no longer arriving.
+    delete root.dataset.wipe;
     animate(canvas, pattern, 0, 1, win, () => {
       win.location.assign(dest.href);
       // If the navigation is stopped or never commits, don't leave this page black (and don't let a later page uncover by surprise).
-      win.setTimeout(() => {
+      failsafe = win.setTimeout(() => {
         reset();
         try {
           win.sessionStorage.removeItem(WIPE_KEY);
