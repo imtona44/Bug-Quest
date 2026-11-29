@@ -46,10 +46,13 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
   }, [bank]);
 
   // Reset the answer box where the question advances, so the new question never flashes the old answer.
-  const advance = (s: RunState) => {
+  const resetBox = () => {
     setValue('');
     setShowHint(false);
     setWrongTries(0);
+  };
+  const advance = (s: RunState) => {
+    resetBox();
     return next(s);
   };
 
@@ -116,7 +119,8 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       setRibbon(null);
-      setRun((s) => (s ? advance(s) : s));
+      resetBox();
+      setRun((s) => (s ? next(s) : s));
     }, RIBBON_MS);
   }
 

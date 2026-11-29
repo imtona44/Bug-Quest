@@ -45,7 +45,7 @@ export default function RunSummary(p: RunSummaryProps) {
         </p>
       ) : (
         <p className="run-line">
-          You answered {p.right} of {p.total} · best <StarRow count={p.best} />
+          You answered {p.right} of {p.total} · <span className="run-best">best <StarRow count={p.best} /></span>
           <span className="sr-only">{p.best} of 3 stars</span>
         </p>
       )}

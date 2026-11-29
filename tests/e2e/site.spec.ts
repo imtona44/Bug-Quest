@@ -237,6 +237,7 @@ test('the result pops up as a dialog that takes focus, and Esc leaves the result
   await expect(dialog).toHaveCount(0);
   const strip = page.getByTestId('run-results');
   await expect(strip).toContainText('LEVEL CLEAR!');
+  await expect(strip.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toBeFocused();
   await strip.getByRole('button', { name: '↻ RETAKE' }).click();
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
 });
@@ -387,7 +388,8 @@ test.describe('reduced motion', () => {
     await submitAnswer(page, rightAnswer('xss', first));
     // Reduced motion skips the 900 ms ribbon: the next question is there at once and no ribbon ever shows.
     await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first, { timeout: 300 });
-    await expect(page.locator('.boss-ribbon')).toHaveCount(0, { timeout: 0 });
+    // A one-shot check (no retry): right after the instant advance, no ribbon exists.
+    expect(await page.locator('.boss-ribbon').count()).toBe(0);
     await playRun(page, 'xss');
     await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await expect(endScreen(page)).toContainText('LEVEL CLEAR!');

@@ -9,7 +9,7 @@
   left: -18px;
   right: -18px;
   top: -18px;
-  z-index: 1;
+  z-index: 4;
   margin: 0;
   height: 36px;
   line-height: 36px;
@@ -22,11 +22,14 @@
 .run-dialog .run-title::after { content: ''; position: absolute; top: 10px; border: 18px solid var(--action-shadow); z-index: -1; }
 .run-dialog .run-title::before { left: -20px; border-left-color: transparent; }
 .run-dialog .run-title::after { right: -20px; border-right-color: transparent; }
-.run-dialog .is-over .run-title { color: var(--action-ink); background: var(--bad); box-shadow: 0 5px 0 #5a1a10; }
-.run-dialog .is-over .run-title::before,
-.run-dialog .is-over .run-title::after { border-color: #5a1a10; }
-.run-dialog .is-over .run-title::before { border-left-color: transparent; }
-.run-dialog .is-over .run-title::after { border-right-color: transparent; }
+.run-dialog .run-summary.is-over .run-title { color: var(--action-ink); background: var(--bad); box-shadow: 0 5px 0 #5a1a10; }
+.run-dialog .run-summary.is-over .run-title::before,
+.run-dialog .run-summary.is-over .run-title::after { border-color: #5a1a10; }
+.run-dialog .run-summary.is-over .run-title::before { border-left-color: transparent; }
+.run-dialog .run-summary.is-over .run-title::after { border-right-color: transparent; }
+
+/* Stars sit above the sparkle; the ribbon sits above both. */
+.run-dialog .run-stars { position: relative; z-index: 3; }
 
 /* Stars pop in one by one after the box lands. */
 .run-dialog .run-stars .star-on { animation: run-star 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
@@ -68,6 +71,9 @@
 }
 @keyframes run-sparkle-x { from { background-position-x: 0; } to { background-position-x: -1568px; } }
 @keyframes run-sparkle-y { from { background-position-y: 0; } to { background-position-y: -1296px; } }
+
+/* A tall dialog on a short screen must scroll. */
+@media (max-height: 28rem) { .run-dialog { overflow-y: auto; } }
 
 /* The global kill switch covers elements and ::before/::after, but not ::backdrop. */
 @media (prefers-reduced-motion: reduce) {

@@ -85,8 +85,9 @@
 .run-title { margin: 0 0 0.75rem; color: var(--console-gold); font-size: clamp(0.85rem, 4vw, 1.2rem); }
 .run-summary.is-over .run-title { color: var(--console-bad); }
 .run-stars { margin: 0.25rem 0; font-family: var(--font-sans); font-size: 2.2rem; letter-spacing: 0.4rem; }
-.run-stars > span > span, .run-line > span > span { display: inline-block; }
+.run-stars > span > span, .run-line .run-best > span > span { display: inline-block; }
 .run-line { margin: 0.5rem 0; }
+.run-best { white-space: nowrap; }
 .run-line .star-on, .run-line .star-off { font-size: 1.1rem; }
 .run-summary .star-off { color: var(--console-muted); }
 .run-xp { font-size: 0.75rem; color: var(--console-teal); margin: 0.5rem 0 1rem; }

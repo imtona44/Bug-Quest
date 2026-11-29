@@ -10,6 +10,7 @@ interface Props extends Omit<RunSummaryProps, 'headingId'> {
 /** The end-of-run result as a centred modal pop-up. After Esc, the same result stays on the page as a strip. */
 export default function RunDialog({ sparkleSrc, ...summary }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
   const headingId = useId();
   const [open, setOpen] = useState(true);
   const [reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -24,6 +25,11 @@ export default function RunDialog({ sparkleSrc, ...summary }: Props) {
     return () => d.removeEventListener('close', onClose);
   }, []);
 
+  // After Esc the dialog is gone; hand focus to the strip's primary action instead of <body>.
+  useEffect(() => {
+    if (!open) stripRef.current?.querySelector<HTMLElement>('.run-primary')?.focus();
+  }, [open]);
+
   const retake = () => {
     ref.current?.close();
     summary.onRetake();
@@ -31,7 +37,7 @@ export default function RunDialog({ sparkleSrc, ...summary }: Props) {
 
   if (!open) {
     return (
-      <div data-testid="run-results">
+      <div ref={stripRef} data-testid="run-results">
         <RunSummary {...summary} />
       </div>
     );
