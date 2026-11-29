@@ -156,6 +156,31 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   await expect(hud).toContainText('XP 00100');
 });
 
+test('map tiles rise in and lift on hover', async ({ page }) => {
+  await page.goto('/');
+  const tile = page.locator('a.level-tile').first();
+  expect(await tile.evaluate((el) => getComputedStyle(el).animationName)).toBe('rise');
+  await tile.hover();
+  await expect
+    .poll(() => tile.evaluate((el) => getComputedStyle(el).transform))
+    .toBe('matrix(1, 0, 0, 1, -3, -3)');
+});
+
+test('day stars are glowing gold with a dark edge', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await page.evaluate(
+    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ basics: ids })),
+    [STORAGE_KEY, questionIds(roomFiles.find((f) => f.endsWith('-basics.mdx'))!)] as const,
+  );
+  await page.reload();
+  // The tile's stars hydrate when visible (client:visible), so bring the tile into view first.
+  await page.locator('a.level-tile[href="/rooms/basics/"]').scrollIntoViewIfNeeded();
+  const star = page.locator('a.level-tile[href="/rooms/basics/"] .star-on').first();
+  await expect(star).toHaveCSS('color', 'rgb(255, 201, 60)');
+  expect(await star.evaluate((el) => getComputedStyle(el).textShadow)).toContain('rgb(122, 90, 0)');
+});
+
 test('a level page shows its level, world, book chapters and boss', async ({ page }) => {
   await page.goto('/rooms/reports/');
   const strip = page.getByRole('navigation', { name: 'Breadcrumb' });
@@ -253,6 +278,10 @@ test('clearing a level shows LEVEL CLEAR, three stars and the next level', async
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+  test('map tiles appear without rising', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.locator('a.level-tile').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
   test('level clear appears without any animation', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await clearXss(page);

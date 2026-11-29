@@ -78,7 +78,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 </html>
 
 <style>
-  .site-header { background: var(--bar); color: var(--bar-ink); border-bottom: 4px solid var(--shadow); --focus: var(--bar-gold); --link: var(--bar-gold); }
+  .site-header { background: var(--bar); color: var(--bar-ink); border-bottom: 4px solid var(--shadow); --focus: var(--bar-gold); --link: var(--bar-gold); view-transition-name: site-header; }
   .header-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
   .brand { font-family: var(--font-pixel); font-size: 0.85rem; color: var(--bar-ink); text-decoration: none; margin-right: auto; white-space: nowrap; }
   .brand span { color: var(--bar-gold); }

@@ -5,10 +5,11 @@ import type { Level, LevelRef } from '../lib/score';
 interface Props {
   level: Level;
   levels: LevelRef[];
+  index: number;
 }
-const { level, levels } = Astro.props;
+const { level, levels, index } = Astro.props;
 ---
-<a class="level-tile" href={level.href}>
+<a class="level-tile" href={level.href} style={`--i: ${index}`}>
   <span class="level-badge pixel" aria-hidden="true">{level.n}</span>
   <span class="sr-only">Level {level.n}:</span>
   <h3>{level.title}</h3>
@@ -28,8 +29,19 @@ const { level, levels } = Astro.props;
     text-decoration: none;
     border: 3px solid var(--shadow);
     box-shadow: 5px 5px 0 var(--shadow);
+    transition:
+      transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* backwards (not both): after the rise ends, hover and focus can move the tile again. */
+    animation: rise 420ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 30ms);
   }
   .level-tile:hover { border-color: var(--star); }
+  .level-tile:hover,
+  .level-tile:focus-visible { transform: translate(-3px, -3px); box-shadow: 8px 8px 0 var(--shadow); }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px); }
+  }
   .level-tile:has([data-stars='3']) { background: var(--tile-cleared); }
   .level-tile:has([data-next]) { outline: 3px solid var(--action); outline-offset: 3px; }
   .level-tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

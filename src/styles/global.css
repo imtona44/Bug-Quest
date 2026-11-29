@@ -8,6 +8,10 @@
   --muted: #b9b2d4;
   --world: #7fd1c7;
   --star: #ffcf4a;
+  /* Star glyphs: a fill, an outline (day only) and a soft glow. --star stays for gold text. */
+  --star-fill: #ffcf4a;
+  --star-edge: transparent;
+  --star-glow: rgba(255, 207, 74, 0.45);
   --link: #7fd1c7;
   --focus: #ffcf4a;
   --code-bg: #2a2542;
@@ -57,6 +61,9 @@
   --muted: #4f4868;
   --world: #1b625c;
   --star: #7a5a00;
+  --star-fill: #ffc93c;
+  --star-edge: #7a5a00;
+  --star-glow: rgba(255, 201, 60, 0.6);
   --link: #a33421;
   --focus: #1d1a2f;
   --code-bg: #e9e1cc;
@@ -75,6 +82,9 @@
     --muted: #4f4868;
     --world: #1b625c;
     --star: #7a5a00;
+    --star-fill: #ffc93c;
+    --star-edge: #7a5a00;
+    --star-glow: rgba(255, 201, 60, 0.6);
     --link: #a33421;
     --focus: #1d1a2f;
     --code-bg: #e9e1cc;
@@ -151,6 +161,7 @@ form button[type='submit'],
   line-height: 1.6;
   text-decoration: none;
   padding: 0.7rem 0.9rem;
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
 }
 .btn-quiet { background: var(--surface); color: var(--ink); box-shadow: 0 4px 0 var(--shadow); }
 button:active:not(:disabled):not([aria-disabled='true']),
@@ -192,7 +203,33 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
 .room-summary { color: var(--muted); margin: 0; }
 .room-meta { font-size: 0.7rem; line-height: 1.8; color: var(--world); margin: 0.9rem 0 0; }
 
+/* Glowing gold star glyphs. The day outline keeps them at least 3:1 on cream. */
+.star-glow {
+  color: var(--star-fill);
+  text-shadow:
+    1px 0 0 var(--star-edge),
+    -1px 0 0 var(--star-edge),
+    0 1px 0 var(--star-edge),
+    0 -1px 0 var(--star-edge),
+    0 0 6px var(--star-glow);
+}
+
+/* Page changes: the browser's own cross-document view transitions (no library). */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+::view-transition-new(root) { animation: vt-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* The top bar and the sky hold still while the page content moves. */
+::view-transition-group(site-header),
+::view-transition-old(site-header),
+::view-transition-new(site-header),
+::view-transition-group(sky),
+::view-transition-old(sky),
+::view-transition-new(sky) { animation: none; }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(8px); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:active, .btn:active { transform: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

@@ -50,7 +50,7 @@ export default function LevelClear({ room, total, nextHref, nextLabel, sparkleSr
             )}
             <span className="level-clear-glyphs" aria-hidden="true">
               {[0, 1, 2].map((i) => (
-                <span key={i} className="level-clear-star" style={{ animationDelay: `${i * 150}ms` }}>
+                <span key={i} className="level-clear-star star-glow" style={{ animationDelay: `${i * 150}ms` }}>
                   ★
                 </span>
               ))}

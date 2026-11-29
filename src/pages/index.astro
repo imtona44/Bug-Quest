@@ -42,7 +42,7 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
         <ul class="level-grid">
           {w.levels.map((level) => (
             <li>
-              <LevelTile level={level} levels={refs} />
+              <LevelTile level={level} levels={refs} index={levels.indexOf(level)} />
             </li>
           ))}
         </ul>

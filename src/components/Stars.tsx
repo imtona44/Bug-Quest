@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
 import { continueLevel, levelStars, starTotals, type LevelRef, type Stars as StarCount } from '../lib/score';
 import './Stars.css';
@@ -14,13 +14,19 @@ export default function Stars({ levels, id }: Props) {
   const [stars, setStars] = useState<StarCount>(0);
   const [isNext, setIsNext] = useState(false);
   const [total, setTotal] = useState(() => starTotals({}, levels));
+  // Stars at index >= popFrom (and < stars) were earned while this page was open, so they pop.
+  const [popFrom, setPopFrom] = useState<number | null>(null);
+  const seen = useRef<number | null>(null);
 
   useEffect(() => {
     const update = () => {
       const p = getProgress();
       if (id) {
         const level = levels.find((l) => l.id === id);
-        setStars(level ? levelStars(p, level) : 0);
+        const now = level ? levelStars(p, level) : 0;
+        if (seen.current !== null && now > seen.current) setPopFrom(seen.current);
+        seen.current = now;
+        setStars(now);
         setIsNext(continueLevel(levels, p)?.id === id);
       } else {
         setTotal(starTotals(p, levels));
@@ -33,7 +39,7 @@ export default function Stars({ levels, id }: Props) {
   if (!id) {
     return (
       <span className="stars stars-total">
-        <span className="star-on" aria-hidden="true">
+        <span className="star-on star-glow" aria-hidden="true">
           ★
         </span>{' '}
         {total.got}/{total.max}
@@ -46,7 +52,12 @@ export default function Stars({ levels, id }: Props) {
     <span className="stars" data-stars={stars} data-next={isNext ? '' : undefined}>
       <span className="stars-glyphs" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={i < stars ? 'star-on' : 'star-off'}>
+          <span
+            key={i}
+            className={
+              i < stars ? `star-on star-glow${popFrom !== null && i >= popFrom ? ' is-new' : ''}` : 'star-off'
+            }
+          >
             {i < stars ? '★' : '☆'}
           </span>
         ))}

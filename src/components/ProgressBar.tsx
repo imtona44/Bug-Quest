@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getSolved, subscribe } from '../lib/progress';
 import './ProgressBar.css';
 
@@ -9,9 +9,17 @@ interface Props {
 
 export default function ProgressBar({ room, total }: Props) {
   const [done, setDone] = useState(0);
+  // Blocks at index >= popFrom (and < done) filled while this page was open, so they pop.
+  const [popFrom, setPopFrom] = useState<number | null>(null);
+  const seen = useRef<number | null>(null);
 
   useEffect(() => {
-    const update = () => setDone(Math.min(getSolved(room).length, total));
+    const update = () => {
+      const now = Math.min(getSolved(room).length, total);
+      if (seen.current !== null && now > seen.current) setPopFrom(seen.current);
+      seen.current = now;
+      setDone(now);
+    };
     update();
     return subscribe(update);
   }, [room, total]);
@@ -27,7 +35,12 @@ export default function ProgressBar({ room, total }: Props) {
         aria-valuenow={done}
       >
         {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`progress-block${i < done ? ' is-done' : ''}`} />
+          <span
+            key={i}
+            className={`progress-block${i < done ? ' is-done' : ''}${
+              popFrom !== null && i >= popFrom && i < done ? ' is-new' : ''
+            }`}
+          />
         ))}
       </div>
       <span className="progress-text" data-testid="room-progress">
