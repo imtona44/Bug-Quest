@@ -27,7 +27,7 @@
         "period",
         "full stop"
       ],
-      "hint": "It's the smallest punctuation mark, and it separates the parts of a domain name."
+      "hint": "Look at the value the hacker gave checkout_url."
     },
     {
       "id": "interstitial",
@@ -76,7 +76,7 @@
     },
     {
       "id": "redirect-try-chars",
-      "prompt": "If you only control part of an address, try a character that changes its meaning. Which symbol, found in email addresses, is one?",
+      "prompt": "Besides the character from the Shopify case, which other character does the HackerOne lesson suggest trying when you only control part of an address?",
       "answer": [
         "@",
         "at sign",
@@ -87,7 +87,7 @@
         "the at symbol",
         "an at symbol"
       ],
-      "hint": "It sits in an email address between the name and the domain."
+      "hint": "It's named in the Lessons line closing the HackerOne case."
     },
     {
       "id": "redirect-allowlist",

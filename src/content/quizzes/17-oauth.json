@@ -117,13 +117,17 @@
     },
     {
       "id": "oauth-exact",
-      "prompt": "Developers should compare redirect URIs with the registered ones ___, with nothing extra allowed.",
+      "prompt": "Developers should compare the address the provider sends the browser back to with the registered one ___, with nothing extra allowed.",
       "answer": [
         "exactly",
         "exact",
         "exact match",
         "an exact match",
-        "in full"
+        "in full",
+        "strictly",
+        "strict",
+        "a strict match",
+        "strict match"
       ],
       "hint": "The opposite of loosely."
     },

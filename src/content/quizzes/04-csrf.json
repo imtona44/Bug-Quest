@@ -45,7 +45,7 @@
         "samesite cookie",
         "samesite attribute"
       ],
-      "hint": "Same…"
+      "hint": "It's in the Words to know list."
     },
     {
       "id": "csrf-samesite-none",
@@ -56,7 +56,7 @@
         "samesite none",
         "samesite: none"
       ],
-      "hint": "It's the setting that adds no restriction at all."
+      "hint": "It's the value the bank in the demo used."
     },
     {
       "id": "csrf-shopify-twitter",

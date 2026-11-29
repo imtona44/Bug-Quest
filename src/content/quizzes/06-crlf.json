@@ -96,13 +96,13 @@
     },
     {
       "id": "crlf-twitter-code",
-      "prompt": "In the Twitter case, FileDescriptor's sneaky character was written with which code number (it starts with U+)?",
+      "prompt": "In the Twitter case, which code number did FileDescriptor's line-feed character have (it starts with U+)?",
       "answer": [
         "U+560A",
         "560a",
         "u560a"
       ],
-      "hint": "The character that gave a line feed. Its first two hex digits are the part Twitter dropped."
+      "hint": "Its first two hex digits are the part Twitter dropped."
     },
     {
       "id": "crlf-x-test",

@@ -64,7 +64,7 @@
         "client side template injection",
         "clientside template injection"
       ],
-      "hint": "The browser is the client side."
+      "hint": "It's in the Words to know list."
     },
     {
       "id": "tpl-jinja2",
@@ -87,7 +87,7 @@
     },
     {
       "id": "tpl-smarty-version",
-      "prompt": "At Unikrn, asking the template engine to print its own version made the page show which version number?",
+      "prompt": "At Unikrn, asking the template engine to print its own version made the next invitation show which version number?",
       "answer": [
         "2.6.18",
         "smarty 2.6.18",
