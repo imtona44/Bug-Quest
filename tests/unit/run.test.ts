@@ -43,6 +43,12 @@ describe('drawRun', () => {
   });
 });
 
+describe('an empty bank', () => {
+  it('ignores answers instead of crashing', () => {
+    expect(answer(startRun([]), 'x', false).outcome).toBe('ignored');
+  });
+});
+
 describe('a run', () => {
   it('starts on the first question with full hearts', () => {
     const s = startRun(bank);

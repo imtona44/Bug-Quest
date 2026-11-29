@@ -15,6 +15,7 @@ describe('covered', () => {
     it(`${p}: nothing at 0, everything at 1, and never uncovers as f grows`, () => {
       expect(count(p, 0)).toBe(0);
       expect(count(p, 1)).toBe(COLS * ROWS);
+      expect(count(p, 0.999)).toBe(COLS * ROWS);
       for (let k = 0; k < 12; k++) {
         const f0 = k / 12;
         const f1 = (k + 1) / 12;

@@ -1,5 +1,5 @@
 import { EVENT, type Progress } from './progress';
-import { LEGACY_QUESTIONS } from './legacy';
+import { LEGACY_IDS } from './legacy';
 import type { Best, Stars } from './score';
 
 export const BEST_KEY = 'bq-best-v1';
@@ -39,10 +39,11 @@ function write(next: Best): void {
 }
 
 /** Saves from before question banks: a level whose original questions were all solved counts as 3 stars. */
-export function migrate(progress: Progress, legacy: Readonly<Record<string, number>> = LEGACY_QUESTIONS): Best {
+export function migrate(progress: Progress, legacy: Readonly<Record<string, readonly string[]>> = LEGACY_IDS): Best {
   const best: Best = {};
-  for (const [id, count] of Object.entries(legacy)) {
-    if (count > 0 && (progress[id]?.length ?? 0) >= count) best[id] = 3;
+  for (const [id, ids] of Object.entries(legacy)) {
+    const solved = progress[id] ?? [];
+    if (ids.length > 0 && ids.every((q) => solved.includes(q))) best[id] = 3;
   }
   return best;
 }

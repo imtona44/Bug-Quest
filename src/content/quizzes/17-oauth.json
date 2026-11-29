@@ -1,0 +1,88 @@
+{
+  "questions": [
+    {
+      "id": "oauth-redirect",
+      "prompt": "Which OAuth parameter tells the sign-in provider where to send the browser, with the code or token, afterwards?",
+      "answer": [
+        "redirect_uri",
+        "redirect uri",
+        "redirect_url",
+        "redirect url",
+        "the redirect_uri",
+        "the redirect uri",
+        "redirecturi",
+        "redirect_uri parameter",
+        "the redirect_uri parameter",
+        "redirect parameter"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "oauth-state",
+      "prompt": "Which OAuth parameter carries a random value that protects against CSRF?",
+      "answer": [
+        "state",
+        "the state parameter",
+        "state parameter",
+        "state value",
+        "the state value"
+      ],
+      "hint": "Five letters."
+    },
+    {
+      "id": "oauth-slack",
+      "prompt": "In the Slack case, which part of the redirect address did Slack actually check?",
+      "answer": [
+        "the start",
+        "start",
+        "the beginning",
+        "beginning",
+        "the prefix",
+        "prefix",
+        "only the start",
+        "only the beginning",
+        "the first part",
+        "how it started",
+        "how it starts",
+        "the start of the address",
+        "the beginning of the address",
+        "start of the url",
+        "the start of the url",
+        "only checked the start",
+        "how the address started"
+      ],
+      "hint": "google.com.mx was accepted."
+    },
+    {
+      "id": "oauth-at",
+      "prompt": "In the Microsoft case, which character made everything before it count as a username, so the real destination became example.com?",
+      "answer": [
+        "@",
+        "at sign",
+        "the at sign",
+        "at symbol",
+        "the at symbol",
+        "@ sign",
+        "the @ sign",
+        "@ symbol",
+        "at",
+        "the @ character",
+        "@ character",
+        "at character"
+      ],
+      "hint": "It appears in every email address."
+    },
+    {
+      "id": "oauth-scope",
+      "prompt": "In OAuth, what is the word for what a token allows, such as 'read your email address'?",
+      "answer": [
+        "scope",
+        "scopes",
+        "oauth scope",
+        "oauth scopes",
+        "the scope"
+      ],
+      "hint": "Careful: it has a different meaning in bug bounty programs."
+    }
+  ]
+}

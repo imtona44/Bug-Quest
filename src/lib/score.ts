@@ -5,7 +5,7 @@ export interface Level {
   id: string; // room slug, e.g. "xss"
   n: number; // level number = book chapter (1..19)
   title: string;
-  total: number; // number of questions
+  total: number; // questions in the level's bank
   href: string; // already passed through url()
   track: string; // track id = world
   difficulty: string;
@@ -17,65 +17,62 @@ export type Stars = 0 | 1 | 2 | 3;
 export type Best = Record<string, Stars>;
 export const XP_PER_ANSWER = 100;
 
-/** 1 star for any correct answer, 2 for at least half, 3 for all. */
-export function starsFor(solved: number, total: number): Stars {
-  if (total <= 0 || solved <= 0) return 0;
-  const s = Math.min(solved, total);
-  if (s === total) return 3;
-  if (s * 2 >= total) return 2;
-  return 1;
-}
-
-/** Correct answers saved for a level, capped at its question count (old ids never push it over). */
+/** Correct answers saved for a level, capped at its bank size. */
 export function solvedIn(progress: Progress, level: Pick<Level, 'id' | 'total'>): number {
   return Math.min(progress[level.id]?.length ?? 0, level.total);
 }
 
-export function levelStars(progress: Progress, level: Pick<Level, 'id' | 'total'>): Stars {
-  return starsFor(solvedIn(progress, level), level.total);
+/** Stars = the best boss-fight run ever (see best.ts). */
+export function levelStars(best: Best, level: Pick<Level, 'id'>): Stars {
+  return best[level.id] ?? 0;
 }
 
-export function isCleared(progress: Progress, level: Pick<Level, 'id' | 'total'>): boolean {
-  return level.total > 0 && solvedIn(progress, level) === level.total;
+/** A level is cleared once its boss has been beaten, at any star count. */
+export function isCleared(best: Best, level: Pick<Level, 'id'>): boolean {
+  return levelStars(best, level) > 0;
 }
 
 export function xpFor(progress: Progress, levels: LevelRef[]): number {
   return levels.reduce((sum, l) => sum + solvedIn(progress, l) * XP_PER_ANSWER, 0);
 }
 
-export function clearedCount(progress: Progress, levels: LevelRef[]): number {
-  return levels.filter((l) => isCleared(progress, l)).length;
+export function clearedCount(best: Best, levels: LevelRef[]): number {
+  return levels.filter((l) => l.total > 0 && isCleared(best, l)).length;
 }
 
 export type LevelRef = Pick<Level, 'id' | 'total'>;
 
-export function starTotals(progress: Progress, levels: LevelRef[]): { got: number; max: number } {
+export function starTotals(best: Best, levels: LevelRef[]): { got: number; max: number } {
   const scored = levels.filter((l) => l.total > 0);
   return {
-    got: scored.reduce((sum, l) => sum + levelStars(progress, l), 0),
+    got: scored.reduce((sum, l) => sum + levelStars(best, l), 0),
     max: scored.length * 3,
   };
 }
 
-/** The first level with questions that isn't fully cleared, or null when all are. */
-export function continueLevel<T extends LevelRef>(levels: T[], progress: Progress): T | null {
-  return levels.find((l) => l.total > 0 && !isCleared(progress, l)) ?? null;
+/** The first level with questions that isn't cleared yet, or null when all are. */
+export function continueLevel<T extends LevelRef>(levels: T[], best: Best): T | null {
+  return levels.find((l) => l.total > 0 && !isCleared(best, l)) ?? null;
 }
 
 export interface RoomLike {
   id: string;
-  data: { title: string; order: number; track: string; questions: number; difficulty: string; minutes: number };
+  data: { title: string; order: number; track: string; difficulty: string; minutes: number };
 }
 
-/** Sort rooms by `order` and number them 1..n; level N is book chapter N. */
-export function buildLevels(rooms: RoomLike[], toHref: (path: string) => string): Level[] {
+/** Sort rooms by `order` and number them 1..n; level N is book chapter N. `totalOf` gives each bank's size. */
+export function buildLevels(
+  rooms: RoomLike[],
+  totalOf: (id: string) => number,
+  toHref: (path: string) => string,
+): Level[] {
   return [...rooms]
     .sort((a, b) => a.data.order - b.data.order)
     .map((r, i) => ({
       id: r.id,
       n: i + 1,
       title: r.data.title,
-      total: r.data.questions,
+      total: totalOf(r.id),
       href: toHref(`/rooms/${r.id}/`),
       track: r.data.track,
       difficulty: r.data.difficulty,

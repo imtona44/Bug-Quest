@@ -1,22 +1,24 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
-import ProgressBar from '../components/ProgressBar.tsx';
 import Stars from '../components/Stars.tsx';
-import LevelClear from '../components/LevelClear.tsx';
+import BossFight from '../components/BossFight.tsx';
 import { url } from '../lib/site';
 import { getLevels } from '../lib/rooms';
+import { HEARTS, RUN_SIZE, type BankQuestion } from '../lib/run';
 
 interface Props {
   room: CollectionEntry<'rooms'>;
   next?: CollectionEntry<'rooms'>;
+  bank: BankQuestion[];
 }
-const { room, next } = Astro.props;
+const { room, next, bank } = Astro.props;
 const d = room.data;
 const levels = await getLevels();
 const refs = levels.map(({ id, total }) => ({ id, total }));
 const level = levels.find((l) => l.id === room.id)!;
 const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
+const runSize = Math.min(RUN_SIZE, bank.length);
 ---
 <BaseLayout title={`Boss: ${d.title}`} description={`Boss questions for ${d.title}. ${d.summary}`}>
   <nav class="level-strip pixel" aria-label="Breadcrumb">
@@ -31,21 +33,19 @@ const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
 
   <header class="room-head">
     <h1>Boss: {d.title}</h1>
-    <p class="room-meta pixel">{d.questions} QUESTIONS · +100 XP EACH</p>
-    <ProgressBar client:load room={room.id} total={d.questions} />
+    <p class="room-meta pixel">{runSize} QUESTIONS · {HEARTS} HEARTS · +100 XP EACH</p>
   </header>
 
-  <section class="quiz-arena" aria-label="Boss questions">
-    <slot />
-  </section>
-
-  <LevelClear
+  <BossFight
     client:load
     room={room.id}
-    total={d.questions}
-    nextHref={nextLevel ? nextLevel.href : url('/')}
-    nextLabel={nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP'}
-    sparkleSrc={url('/fx/level-clear-sparkle.png')}
+    bank={bank}
+    next={{
+      href: nextLevel ? nextLevel.href : url('/'),
+      label: nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP',
+    }}
+    chapterHref={level.href}
+    mapHref={url('/')}
   />
 
   <p class="quiz-foot"><a class="quiz-back pixel" href={level.href}>◀ BACK TO CHAPTER</a></p>

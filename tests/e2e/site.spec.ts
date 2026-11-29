@@ -14,8 +14,64 @@ const roomTitles = roomFiles.map((f) =>
 );
 
 const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
-const questionIds = (file: string) =>
-  [...readFileSync(quizDir + file, 'utf8').matchAll(/<Question\b[^>]*?\bid="([^"]+)"/gs)].map((m) => m[1]);
+interface BankQ {
+  id: string;
+  prompt: string;
+  answer: string | string[];
+  hint: string;
+}
+const BEST_KEY = 'bq-best-v1';
+const bankOf = (file: string): BankQ[] =>
+  JSON.parse(readFileSync(quizDir + file.replace(/\.mdx$/, '.json'), 'utf8')).questions;
+const fileOf = (slug: string) => roomFiles.find((f) => slugOf(f) === slug)!;
+const questionIds = (file: string) => bankOf(file).map((q) => q.id);
+const runSizeOf = (slug: string) => Math.min(5, bankOf(fileOf(slug)).length);
+const rightAnswer = (slug: string, id: string) => {
+  const a = bankOf(fileOf(slug)).find((q) => q.id === id)!.answer;
+  return Array.isArray(a) ? a[0] : a;
+};
+/** The end-of-run screen (Task 3 turns this into the pop-up dialog). */
+const endScreen = (page: Page) => page.getByTestId('run-results');
+
+/** Start from a known save: `best` is always written, so the one-time migration never runs. */
+async function seed(page: Page, data: { progress?: Record<string, string[]>; best?: Record<string, number> }) {
+  await page.goto('/');
+  await page.evaluate(
+    ([pk, bk, d]) => {
+      localStorage.clear();
+      if (d.progress) localStorage.setItem(pk, JSON.stringify(d.progress));
+      localStorage.setItem(bk, JSON.stringify(d.best ?? {}));
+    },
+    [STORAGE_KEY, BEST_KEY, data] as const,
+  );
+}
+
+/** The id of the question on screen (waits for the boss to hydrate). */
+async function currentQuestion(page: Page): Promise<string> {
+  const form = page.locator('[data-testid="boss"] form[data-question]');
+  await expect(form).toHaveCount(1);
+  return (await form.getAttribute('data-question'))!;
+}
+
+async function submitAnswer(page: Page, text: string) {
+  const boss = page.getByTestId('boss');
+  await boss.getByRole('textbox').fill(text);
+  await boss.getByRole('button', { name: 'Enter' }).click();
+}
+
+/** Miss `misses` times on the first question, then answer every question right until the run ends. */
+async function playRun(page: Page, slug: string, misses = 0) {
+  await currentQuestion(page);
+  for (let i = 0; i < misses; i++) await submitAnswer(page, 'definitely-not-it');
+  while ((await page.locator('[data-testid="boss"] form[data-question]').count()) > 0) {
+    const id = await currentQuestion(page);
+    await submitAnswer(page, rightAnswer(slug, id));
+    await page.waitForFunction((prev) => {
+      const f = document.querySelector('[data-testid="boss"] form[data-question]');
+      return !f || f.getAttribute('data-question') !== prev;
+    }, id);
+  }
+}
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
@@ -66,10 +122,7 @@ test('the continue button starts at level 1 and moves on once it is cleared', as
   await expect(cont).toHaveAttribute('href', '/rooms/basics/');
 
   const basics = roomFiles.find((f) => f.endsWith('-basics.mdx'))!;
-  await page.evaluate(
-    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ basics: ids })),
-    [STORAGE_KEY, questionIds(basics)] as const,
-  );
+  await seed(page, { progress: { basics: questionIds(basics) }, best: { basics: 3 } });
   await page.reload();
   await expect(cont).toHaveText('▶ CONTINUE: LEVEL 2');
   await expect(cont).toHaveAttribute('href', '/rooms/open-redirect/');
@@ -88,8 +141,7 @@ test('the continue button says PLAY AGAIN when every level is cleared', async ({
   const all = Object.fromEntries(
     roomFiles.map((f) => [slugOf(f), questionIds(f)]),
   );
-  await page.goto('/');
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(all)] as const);
+  await seed(page, { progress: all, best: Object.fromEntries(roomFiles.map((f) => [slugOf(f), 3])) });
   await page.reload();
   const cont = page.getByTestId('continue');
   await expect(cont).toHaveText('▶ PLAY AGAIN');
@@ -112,67 +164,88 @@ test('XSS chapter room: step through the attack, then head to the boss', async (
   const boss = page.locator('a.boss-cta');
   await expect(boss).toHaveText('▶ FIGHT THE BOSS');
   await expect(boss).toHaveAttribute('href', '/rooms/xss/quiz/');
-  await expect(page.locator('.boss-note')).toHaveText('4 questions · +100 XP each');
+  await expect(page.locator('.boss-note')).toHaveText(`${runSizeOf('xss')} questions · 3 hearts · +100 XP each`);
 });
 
-test('XSS quiz room: answer, and keep progress after reload', async ({ page }) => {
+test('a clean boss fight clears the level with three stars', async ({ page }) => {
+  await seed(page, {});
   await page.goto('/rooms/xss/quiz/');
+  const n = runSizeOf('xss');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boss: Cross-Site Scripting (XSS)');
-  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-
-  const form = 'form[data-question="stored-name"]';
-  await hydrated(page, form);
-  await page.locator(form).getByRole('textbox').fill('Stored');
-  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
-  await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
-  await expect(page.locator(form).getByText('Correct ✓')).toBeFocused();
-  await expect(page.locator('.progress-block.is-new')).toHaveCount(1);
-  await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
-
-  await page.reload();
-  await hydrated(page, form);
-  await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
-  await expect(page.locator(form).getByText('Correct ✓')).not.toBeFocused();
-  await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
-  await expect(page.locator('.progress-block.is-new')).toHaveCount(0);
+  await expect(page.getByTestId('boss')).toContainText(`Q 1/${n}`);
+  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  await playRun(page, 'xss');
+  const end = endScreen(page);
+  await expect(end).toContainText('LEVEL CLEAR!');
+  await expect(end).toContainText('3 of 3 stars');
+  await expect(end).toContainText(`+${n * 100} XP this run`);
+  await expect(end.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toHaveAttribute('href', '/rooms/template-injection/');
+  await expect(page.getByTestId('hud')).toContainText(`XP ${String(n * 100).padStart(5, '0')}`);
+  await expect(page.locator('.level-strip [data-stars="3"]')).toHaveCount(1);
+  await page.goto('/');
+  const tile = page.locator('a.level-tile[href="/rooms/xss/"]');
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
 });
 
-test('a wrong answer is rejected and not saved', async ({ page }) => {
+test('wrong answers cost hearts and lower the stars', async ({ page }) => {
+  await seed(page, {});
   await page.goto('/rooms/open-redirect/quiz/');
-  const form = 'form[data-question="location-header"]';
-  await hydrated(page, form);
-  await page.locator(form).getByRole('textbox').fill('Referer');
-  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
-  await expect(page.locator(form).getByText('Not quite — try again.')).toBeVisible();
-  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-
-  await page.reload();
-  await hydrated(page, form);
-  await expect(page.locator(form).getByText('Correct ✓')).toHaveCount(0);
-  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+  await currentQuestion(page);
+  await submitAnswer(page, 'definitely-not-it');
+  await expect(page.getByTestId('boss')).toContainText('2 hearts left');
+  await expect(page.getByTestId('boss').getByText('Not quite — try again.')).toBeVisible();
+  await submitAnswer(page, 'definitely-not-it');
+  await playRun(page, 'open-redirect');
+  await expect(endScreen(page)).toContainText('1 of 3 stars');
+  expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), BEST_KEY)).toEqual({ 'open-redirect': 1 });
 });
 
-test('Reveal answer leaves the question unsolved', async ({ page }) => {
-  await page.goto('/rooms/open-redirect/quiz/');
-  const form = 'form[data-question="location-header"]';
-  await hydrated(page, form);
-  await page.locator(form).getByRole('button', { name: 'Reveal answer' }).click();
-  await expect(page.locator(form).getByText('Answer:')).toBeVisible();
-  await expect(page.locator(form).getByText('Location', { exact: true })).toBeVisible();
-  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
-  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
+test('three misses end the run, and a retake starts a fresh one', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/sqli/quiz/');
+  await currentQuestion(page);
+  for (let i = 0; i < 3; i++) await submitAnswer(page, 'definitely-not-it');
+  const end = endScreen(page);
+  await expect(end).toContainText('GAME OVER');
+  await expect(end).toContainText(`You answered 0 of ${runSizeOf('sqli')}`);
+  await expect(end.getByRole('link', { name: '◀ BACK TO CHAPTER' })).toHaveAttribute('href', '/rooms/sqli/');
+  await end.getByRole('button', { name: '↻ RETAKE' }).click();
+  await expect(end).toHaveCount(0);
+  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  await expect(page.getByTestId('boss')).toContainText(`Q 1/${runSizeOf('sqli')}`);
+  await expect(page.getByTestId('boss').getByRole('textbox')).toBeFocused();
+});
+
+test('Reveal costs a heart and cannot be undone from DevTools', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/xss/quiz/');
+  const id = await currentQuestion(page);
+  const boss = page.getByTestId('boss');
+  await boss.getByRole('button', { name: /Reveal answer/ }).click();
+  await expect(boss.getByText('Answer:')).toBeVisible();
+  await expect(boss).toContainText('2 hearts left');
+  await expect(boss.getByRole('button', { name: '▶ NEXT' })).toBeFocused();
+  // Tamper: turn the box and button back on, as someone could in F12, then submit the right answer.
+  await page.evaluate(() => {
+    document.querySelectorAll('[data-testid="boss"] input, [data-testid="boss"] button[type="submit"]').forEach((el) => el.removeAttribute('disabled'));
+  });
+  await boss.getByRole('textbox').fill(rightAnswer('xss', id));
+  await boss.getByRole('button', { name: 'Enter' }).click();
+  await expect(boss.getByText('Answer:')).toBeVisible();
+  await expect(boss).toContainText('+0 XP this run');
+  await expect(page.getByTestId('hud')).toContainText('XP 00000');
+  expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
 });
 
 test('the top bar counts XP and cleared levels', async ({ page }) => {
+  await seed(page, {});
   await page.goto('/rooms/open-redirect/quiz/');
   const hud = page.getByTestId('hud');
   await expect(hud).toContainText('XP 00000');
   await expect(hud).toContainText('0/19 cleared');
-  const form = 'form[data-question="location-header"]';
-  await hydrated(page, form);
-  await page.locator(form).getByRole('textbox').fill('Location');
-  await page.locator(form).getByRole('button', { name: 'Enter' }).click();
+  const id = await currentQuestion(page);
+  await submitAnswer(page, rightAnswer('open-redirect', id));
   await expect(hud).toContainText('XP 00100');
   const xpItem = hud.locator('.hud-item').first();
   await expect(xpItem.locator('.sr-only')).toHaveText('100 XP');
@@ -191,11 +264,7 @@ test('map tiles rise in and lift on hover', async ({ page }) => {
 
 test('day stars are glowing gold with a dark edge', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/');
-  await page.evaluate(
-    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ basics: ids })),
-    [STORAGE_KEY, questionIds(roomFiles.find((f) => f.endsWith('-basics.mdx'))!)] as const,
-  );
+  await seed(page, { best: { basics: 3 } });
   await page.reload();
   // The tile's stars hydrate when visible (client:visible), so bring the tile into view first.
   await page.locator('a.level-tile[href="/rooms/basics/"]').scrollIntoViewIfNeeded();
@@ -218,85 +287,50 @@ test('a level page shows its level, world, book chapters and boss', async ({ pag
   await expect(quizStrip).toContainText('LEVEL 19');
   await expect(quizStrip).toContainText('BOSS');
   await expect(quizStrip.getByRole('link', { name: '◀ BACK TO CHAPTER' })).toHaveAttribute('href', '/rooms/reports/');
-  await page.evaluate(
-    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ reports: ids })),
-    [STORAGE_KEY, questionIds(roomFiles.find((f) => f.endsWith('-reports.mdx'))!)] as const,
-  );
-  await page.reload();
-  await expect(page.getByTestId('level-clear').getByRole('link', { name: '▶ BACK TO MAP' })).toHaveAttribute('href', '/');
+  await seed(page, {});
+  await page.goto('/rooms/reports/quiz/');
+  await playRun(page, 'reports');
+  const end = endScreen(page);
+  await expect(end.getByRole('link', { name: '▶ BACK TO MAP' })).toHaveAttribute('href', '/');
+  await expect(end.getByRole('link', { name: '◀ MAP' })).toHaveCount(0);
 });
 
 test('every chapter room sends you to its boss and holds no questions', async ({ page }) => {
   for (let i = 0; i < roomFiles.length; i++) {
     await page.goto(roomPaths[i]);
     await expect(page.locator('form.question')).toHaveCount(0);
-    await expect(page.getByRole('progressbar')).toHaveCount(0);
-    await expect(page.getByTestId('level-clear')).toHaveCount(0);
+    await expect(page.getByTestId('boss')).toHaveCount(0);
     await expect(page.locator('a.boss-cta')).toHaveAttribute('href', quizPaths[i]);
   }
 });
 
-test('every quiz room holds its questions, its progress and a way back', async ({ page }) => {
+test('every quiz room starts a boss fight and has a way back', async ({ page }) => {
   for (let i = 0; i < roomFiles.length; i++) {
     await page.goto(quizPaths[i]);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Boss: ${roomTitles[i]}`);
-    await expect(page.locator('form.question')).toHaveCount(questionIds(roomFiles[i]).length);
-    await expect(page.getByRole('progressbar')).toHaveCount(1);
+    await expect(page.getByTestId('boss')).toContainText(`Q 1/${runSizeOf(slugOf(roomFiles[i]))}`);
     await expect(page.locator('a.quiz-back')).toHaveAttribute('href', roomPaths[i]);
   }
 });
 
-test('progress saved before the split still clears the boss and the map tile', async ({ page }) => {
-  // The open-redirect ids as they were before the quiz moved to its own file.
+test('saves from before question banks still show three stars', async ({ page }) => {
+  // The open-redirect ids as they were before banks; written before the site's first load, so migration runs.
   const before = ['location-header', 'redirect-status', 'dot-trick', 'interstitial'];
-  await page.goto('/');
-  await page.evaluate(
-    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ 'open-redirect': ids })),
+  await page.addInitScript(
+    ([pk, ids]) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.clear();
+      localStorage.setItem(pk, JSON.stringify({ 'open-redirect': ids }));
+    },
     [STORAGE_KEY, before] as const,
   );
-  await page.goto('/rooms/open-redirect/quiz/');
-  await expect(page.getByTestId('room-progress')).toHaveText('4 of 4 questions solved');
-  await expect(page.getByTestId('level-clear')).toBeVisible();
   await page.goto('/');
   const tile = page.locator('a.level-tile[href="/rooms/open-redirect/"]');
   await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
-});
-
-const XSS_ANSWERS: Record<string, string> = {
-  'entity-lt': '&lt;',
-  'stored-name': 'stored',
-  'js-breakout': "'",
-  httponly: 'HttpOnly',
-};
-
-async function clearXss(page: Page) {
-  for (const [id, answer] of Object.entries(XSS_ANSWERS)) {
-    const form = `form[data-question="${id}"]`;
-    await hydrated(page, form);
-    await page.locator(form).getByRole('textbox').fill(answer);
-    await page.locator(form).getByRole('button', { name: 'Enter' }).click();
-    await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
-  }
-}
-
-test('clearing a level shows LEVEL CLEAR, three stars and the next level', async ({ page }) => {
-  await page.goto('/rooms/xss/quiz/');
-  await expect(page.getByTestId('level-clear')).toHaveCount(0);
-  await clearXss(page);
-  const panel = page.getByTestId('level-clear');
-  await expect(panel).toBeVisible();
-  await expect(panel).toHaveClass(/is-fresh/);
-  await expect(page.locator('.level-clear-wrap [aria-live="polite"]')).toHaveText('Level clear! You earned 400 XP.');
-  await expect(panel.getByText('+400 XP')).toBeVisible();
-  await expect(panel.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toHaveAttribute('href', '/rooms/template-injection/');
+  await expect(page.getByTestId('hud')).toContainText('1/19 cleared');
   await expect(page.getByTestId('hud')).toContainText('XP 00400');
-  await expect(page.locator('.level-strip [data-stars="3"]')).toHaveCount(1);
-
-  await page.reload();
-  await expect(page.getByTestId('level-clear')).toBeVisible();
-  await expect(page.getByTestId('level-clear')).not.toHaveClass(/is-fresh/);
-  await expect(page.locator('.level-clear-wrap [aria-live="polite"]')).toHaveText('');
 });
 
 test.describe('reduced motion', () => {
@@ -309,14 +343,12 @@ test.describe('reduced motion', () => {
     await page.goto('/');
     await expect(page.locator('canvas.sky')).toHaveAttribute('data-still', '');
   });
-  test('level clear appears without any animation', async ({ page }) => {
+  test('a run goes straight from answer to answer, with no ribbon', async ({ page }) => {
+    await seed(page, {});
     await page.goto('/rooms/xss/quiz/');
-    await clearXss(page);
-    const panel = page.getByTestId('level-clear');
-    await expect(panel).toBeVisible();
-    await expect(panel.locator('.level-clear-sparkle')).toBeHidden();
-    const name = await panel.locator('.level-clear-star').first().evaluate((el) => getComputedStyle(el).animationName);
-    expect(name).toBe('none');
+    await playRun(page, 'xss');
+    await expect(page.locator('.boss-ribbon')).toHaveCount(0);
+    await expect(endScreen(page)).toContainText('LEVEL CLEAR!');
   });
   test('no bug ever crawls', async ({ page }) => {
     await page.clock.install();

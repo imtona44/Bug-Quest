@@ -70,6 +70,7 @@ export function answer(
 ): { state: RunState; outcome: 'right' | 'wrong' | 'ignored' } {
   if (s.phase !== 'asking' || s.hearts <= 0) return { state: s, outcome: 'ignored' };
   const q = s.questions[s.index];
+  if (!q) return { state: s, outcome: 'ignored' };
   if (isCorrect(input, q.answer)) {
     return {
       state: { ...s, phase: 'correct', right: s.right + 1, xp: s.xp + (alreadySolved ? 0 : XP_PER_ANSWER) },

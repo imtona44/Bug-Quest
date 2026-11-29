@@ -1,0 +1,233 @@
+import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { getProgress, getSolved, markSolved } from '../lib/progress';
+import { getBest, recordRun } from '../lib/best';
+import { HEARTS, answer, next, reveal, runStars, startRun, type BankQuestion, type RunState } from '../lib/run';
+import type { Stars } from '../lib/score';
+import { play } from '../lib/sound';
+import RunSummary from './RunSummary';
+import './BossFight.css';
+
+interface Props {
+  room: string;
+  bank: BankQuestion[];
+  /** The next level's chapter room, or the map after the last level. */
+  next: { href: string; label: string };
+  chapterHref: string;
+  mapHref: string;
+}
+
+/** How long the "CORRECT!" ribbon shows before the next question. */
+const RIBBON_MS = 900;
+const hearts = (n: number) => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
+
+export default function BossFight({ room, bank, next: nextLevel, chapterHref, mapHref }: Props) {
+  const inputId = useId();
+  // Drawn on the client only (random), so the server renders a loading line.
+  const [run, setRun] = useState<RunState | null>(null);
+  const [value, setValue] = useState('');
+  const [showHint, setShowHint] = useState(false);
+  const [wrongTries, setWrongTries] = useState(0);
+  const [say, setSay] = useState('');
+  const [ribbon, setRibbon] = useState<string | null>(null);
+  const [best, setBest] = useState<Stars>(0);
+  const lastIds = useRef<string[]>([]);
+  const timer = useRef<number | undefined>(undefined);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  const reduce = useRef(false);
+  // Only move focus after the player has acted (never on page load).
+  const interacted = useRef(false);
+
+  useEffect(() => {
+    reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setRun(startRun(bank));
+    return () => window.clearTimeout(timer.current);
+  }, [bank]);
+
+  // A new question: clear the box, hint and wrong count; focus the input once the player is playing.
+  useEffect(() => {
+    if (!run || run.phase !== 'asking') return;
+    setValue('');
+    setShowHint(false);
+    setWrongTries(0);
+    if (interacted.current) inputRef.current?.focus();
+    // Only when the question itself changes, not after a wrong answer.
+  }, [run?.questions, run?.index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // End of a run: save the result and play its sound.
+  useEffect(() => {
+    if (!run) return;
+    if (run.phase === 'clear') {
+      recordRun(room, runStars(run), getProgress());
+      play('clear');
+    }
+    if (run.phase === 'over') play('gameover');
+    if (run.phase === 'clear' || run.phase === 'over') setBest(getBest(getProgress())[room] ?? 0);
+    if (run.phase === 'revealed') nextRef.current?.focus();
+  }, [run?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!run) {
+    return (
+      <div className="boss on-console" data-testid="boss">
+        <p className="boss-loading pixel">LOADING THE BOSS…</p>
+      </div>
+    );
+  }
+
+  const total = run.questions.length;
+  const ended = run.phase === 'clear' || run.phase === 'over';
+  const q = run.questions[Math.min(run.index, total - 1)];
+  const shownAnswer = Array.isArray(q.answer) ? q.answer[0] : q.answer;
+
+  function submit(e: SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+    interacted.current = true;
+    if (!run) return;
+    const current = run.questions[run.index];
+    const already = getSolved(room).includes(current.id);
+    // The run decides, not the DOM: a re-enabled input after a reveal is ignored here.
+    const { state, outcome } = answer(run, value, already);
+    if (outcome === 'ignored') return;
+    if (outcome === 'wrong') {
+      setRun(state);
+      setWrongTries((n) => n + 1);
+      play('wrong');
+      setSay(state.phase === 'over' ? 'Game over.' : `Wrong. ${hearts(state.hearts)} left.`);
+      return;
+    }
+    markSolved(room, current.id);
+    play('correct');
+    setSay('Correct.');
+    if (reduce.current) {
+      setRun(next(state));
+      return;
+    }
+    setRun(state);
+    setRibbon(already ? 'CORRECT!' : 'CORRECT! +100 XP');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      setRibbon(null);
+      setRun((s) => (s ? next(s) : s));
+    }, RIBBON_MS);
+  }
+
+  function giveUp() {
+    interacted.current = true;
+    if (!run) return;
+    const state = reveal(run);
+    if (state === run) return;
+    setRun(state);
+    setSay(state.phase === 'over' ? 'Game over.' : `Answer revealed. ${hearts(state.hearts)} left.`);
+  }
+
+  function retake() {
+    interacted.current = true;
+    if (!run) return;
+    lastIds.current = run.questions.map((x) => x.id);
+    window.clearTimeout(timer.current);
+    setRibbon(null);
+    setSay('');
+    setRun(startRun(bank, lastIds.current));
+  }
+
+  const formClass = run.phase === 'asking' && wrongTries > 0 ? 'is-wrong' : `is-${run.phase}`;
+
+  return (
+    <div className="boss on-console" data-testid="boss">
+      <p className="boss-status pixel">
+        <span className="boss-hearts" aria-hidden="true">
+          {'♥'.repeat(run.hearts)}
+          <span className="boss-heart-lost">{'♡'.repeat(HEARTS - run.hearts)}</span>
+        </span>
+        <span className="sr-only">{hearts(run.hearts)} left, </span>
+        <span>
+          Q {Math.min(run.index + 1, total)}/{total}
+        </span>
+        <span>+{run.xp} XP this run</span>
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {say}
+      </p>
+
+      {!ended && (
+        <form className={`question ${formClass}`} onSubmit={submit} data-question={q.id}>
+          <label htmlFor={inputId} className="question-prompt">
+            {q.prompt}
+          </label>
+          <div className="question-row">
+            <input
+              ref={inputRef}
+              id={inputId}
+              type="text"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              disabled={run.phase !== 'asking'}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Your answer"
+            />
+            <button type="submit" disabled={run.phase !== 'asking' || value.trim() === ''}>
+              Enter
+            </button>
+          </div>
+          <div>
+            {run.phase === 'asking' && wrongTries > 0 && (
+              <p key={wrongTries} className="question-feedback bad">
+                ✗ Not quite — try again.
+              </p>
+            )}
+            {run.phase === 'revealed' && (
+              <p className="question-feedback">
+                Answer: <code>{shownAnswer}</code>
+              </p>
+            )}
+            {showHint && run.phase === 'asking' && <p className="question-hint">Hint: {q.hint}</p>}
+          </div>
+          {run.phase === 'asking' && (
+            <div className="question-tools">
+              <button
+                type="button"
+                className="link-button"
+                aria-disabled={showHint}
+                onClick={() => !showHint && setShowHint(true)}
+              >
+                Hint
+              </button>
+              <button type="button" className="link-button" onClick={giveUp}>
+                Reveal answer (costs ♥)
+              </button>
+            </div>
+          )}
+          {run.phase === 'revealed' && (
+            <button ref={nextRef} type="button" className="btn boss-next" onClick={() => setRun(next(run))}>
+              ▶ NEXT
+            </button>
+          )}
+        </form>
+      )}
+
+      {ended && (
+        <div data-testid="run-results">
+          <RunSummary
+            kind={run.phase === 'clear' ? 'clear' : 'over'}
+            stars={runStars(run)}
+            best={best}
+            xp={run.xp}
+            right={run.right}
+            total={total}
+            next={nextLevel}
+            chapterHref={chapterHref}
+            mapHref={mapHref}
+            onRetake={retake}
+          />
+        </div>
+      )}
+
+      {ribbon && (
+        <div className="boss-ribbon pixel" aria-hidden="true">
+          {ribbon}
+        </div>
+      )}
+    </div>
+  );
+}

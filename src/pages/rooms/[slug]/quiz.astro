@@ -1,21 +1,15 @@
 ---
-import { render } from 'astro:content';
 import QuizLayout from '../../../layouts/QuizLayout.astro';
-import { getQuiz, getRooms } from '../../../lib/rooms';
+import { getBanks, getRooms } from '../../../lib/rooms';
 
 export async function getStaticPaths() {
-  const rooms = await getRooms();
+  const [rooms, banks] = await Promise.all([getRooms(), getBanks()]);
   return rooms
-    .map((room, i) => ({ room, next: rooms[i + 1] }))
-    .filter(({ room }) => room.data.questions > 0)
-    .map(({ room, next }) => ({ params: { slug: room.id }, props: { room, next } }));
+    .map((room, i) => ({ room, next: rooms[i + 1], bank: banks[room.id] ?? [] }))
+    .filter(({ bank }) => bank.length > 0)
+    .map(({ room, next, bank }) => ({ params: { slug: room.id }, props: { room, next, bank } }));
 }
 
-const { room, next } = Astro.props;
-const quiz = await getQuiz(room.id);
-if (!quiz) throw new Error(`No quiz file for room "${room.id}" (expected src/content/quizzes/*-${room.id}.mdx)`);
-const { Content } = await render(quiz);
+const { room, next, bank } = Astro.props;
 ---
-<QuizLayout room={room} next={next}>
-  <Content />
-</QuizLayout>
+<QuizLayout room={room} next={next} bank={bank} />

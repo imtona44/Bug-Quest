@@ -1,0 +1,51 @@
+{
+  "questions": [
+    {
+      "id": "csrf-cookie",
+      "prompt": "What does the browser attach automatically to requests to a site, which CSRF takes advantage of?",
+      "answer": [
+        "cookie",
+        "cookies",
+        "the cookie",
+        "session cookie",
+        "the session cookie"
+      ],
+      "hint": "It's the note that proves you're logged in."
+    },
+    {
+      "id": "csrf-get",
+      "prompt": "Which HTTP method should never change data, because even an <img> tag on another site can trigger it?",
+      "answer": [
+        "GET",
+        "get request",
+        "a get request"
+      ],
+      "hint": "Look at the Shopify case."
+    },
+    {
+      "id": "csrf-token",
+      "prompt": "What is the secret, random value a site puts in its own forms to stop CSRF called?",
+      "answer": [
+        "csrf token",
+        "a csrf token",
+        "anti-csrf token",
+        "xsrf token",
+        "csrf-token",
+        "token"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "samesite",
+      "prompt": "Which cookie setting, when set to Lax or Strict, stops the browser sending the cookie on most requests caused by other sites?",
+      "answer": [
+        "SameSite",
+        "same site",
+        "same-site",
+        "samesite cookie",
+        "samesite attribute"
+      ],
+      "hint": "Same…"
+    }
+  ]
+}

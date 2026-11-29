@@ -1,0 +1,50 @@
+{
+  "questions": [
+    {
+      "id": "xxe-name",
+      "prompt": "What does XXE stand for?",
+      "answer": [
+        "XML external entity",
+        "xml external entities",
+        "xml external entity injection",
+        "xml external entity attack"
+      ],
+      "hint": "X-X-E: the first X is the data format."
+    },
+    {
+      "id": "xxe-dtd",
+      "prompt": "The section at the top of an XML file where entities are defined is called the ___.",
+      "answer": [
+        "DTD",
+        "the dtd",
+        "document type definition",
+        "doctype",
+        "!doctype"
+      ],
+      "hint": "Three letters, in the Words to know list."
+    },
+    {
+      "id": "xxe-file",
+      "prompt": "Which server file did the Google case first display as proof?",
+      "answer": [
+        "/etc/passwd",
+        "etc/passwd",
+        "passwd",
+        "the passwd file"
+      ],
+      "hint": "It lists the system's user accounts."
+    },
+    {
+      "id": "xxe-wikiloc",
+      "prompt": "Wikiloc's trail uploads used which file format?",
+      "answer": [
+        "gpx",
+        ".gpx",
+        "gpx file",
+        "gpx files",
+        "a gpx file"
+      ],
+      "hint": "Three letters, used for map tracks."
+    }
+  ]
+}

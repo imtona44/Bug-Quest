@@ -19,18 +19,30 @@ const rooms = defineCollection({
     minutes: z.number().int().positive(),
     summary: z.string().max(160),
     sources: z.array(z.object({ title: z.string(), url: z.url() })).min(1),
-    questions: z.number().int().min(0),
   }),
 });
+
+const answer = z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]);
 
 const quizzes = defineCollection({
   loader: glob({
     base: './src/content/quizzes',
-    pattern: '*.mdx',
-    // Same ids as rooms: "07-xss.mdx" -> "xss"
-    generateId: ({ entry }) => entry.replace(/\.mdx$/, '').replace(/^\d+-/, ''),
+    pattern: '*.json',
+    // Same ids as rooms: "07-xss.json" -> "xss"
+    generateId: ({ entry }) => entry.replace(/\.json$/, '').replace(/^\d+-/, ''),
   }),
-  schema: z.object({}),
+  schema: z.object({
+    questions: z
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+          prompt: z.string().min(1),
+          answer,
+          hint: z.string().min(1),
+        }),
+      )
+      .min(4),
+  }),
 });
 
 export const collections = { rooms, quizzes };

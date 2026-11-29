@@ -5,6 +5,7 @@ import Stars from '../components/Stars.tsx';
 import { BOOK, url } from '../lib/site';
 import { TRACKS } from '../lib/tracks';
 import { getLevels } from '../lib/rooms';
+import { HEARTS, RUN_SIZE } from '../lib/run';
 
 interface Props {
   room: CollectionEntry<'rooms'>;
@@ -41,10 +42,10 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
   <slot />
 
   {
-    d.questions > 0 && (
+    level.total > 0 && (
       <section class="boss-call on-console" aria-label="Boss">
         <a class="btn boss-cta" href={`${level.href}quiz/`}>▶ FIGHT THE BOSS</a>
-        <p class="boss-note">{d.questions} questions · +100 XP each</p>
+        <p class="boss-note">{Math.min(RUN_SIZE, level.total)} questions · {HEARTS} hearts · +100 XP each</p>
       </section>
     )
   }

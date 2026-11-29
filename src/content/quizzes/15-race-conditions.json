@@ -1,0 +1,73 @@
+{
+  "questions": [
+    {
+      "id": "race-name",
+      "prompt": "A bug where the result depends on which of several near-simultaneous requests finishes first is called a ___.",
+      "answer": [
+        "race condition",
+        "a race condition",
+        "race",
+        "race conditions"
+      ],
+      "hint": "The requests race each other."
+    },
+    {
+      "id": "race-parallel",
+      "prompt": "To test for a race condition, you send several requests at the same moment. What is the word for that?",
+      "answer": [
+        "in parallel",
+        "parallel",
+        "simultaneously",
+        "simultaneous",
+        "at the same time",
+        "at the same moment",
+        "concurrently",
+        "concurrent",
+        "parallel requests",
+        "concurrent requests",
+        "simultaneous requests",
+        "at once",
+        "all at once"
+      ],
+      "hint": "The opposite of one after another."
+    },
+    {
+      "id": "race-fix",
+      "prompt": "What can a site use to make a second request wait until the first has finished with the same record?",
+      "answer": [
+        "lock",
+        "a lock",
+        "locks",
+        "locking",
+        "a database lock",
+        "database locks",
+        "a lock on the record",
+        "locking the record",
+        "transaction",
+        "a transaction",
+        "database transaction",
+        "a database transaction"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "race-shopify",
+      "prompt": "In the Shopify case, which address did Tanner Emek get marked as confirmed?",
+      "answer": [
+        "the employee's email",
+        "the employee’s email",
+        "the employee's address",
+        "an employee's email",
+        "employee's email",
+        "employee email",
+        "the employee",
+        "employees email",
+        "the employees email address",
+        "the store employee's email",
+        "a store employee's email",
+        "the employee's email address"
+      ],
+      "hint": "Someone else's address, at a store."
+    }
+  ]
+}

@@ -7,7 +7,6 @@ import {
   levelStars,
   solvedIn,
   starTotals,
-  starsFor,
   xpFor,
   type Level,
 } from '../../src/lib/score';
@@ -22,78 +21,58 @@ const lv = (id: string, n: number, total: number, track = 'injection'): Level =>
   difficulty: 'easy',
   minutes: 10,
 });
-const levels = [lv('basics', 1, 4, 'basics'), lv('xss', 2, 4), lv('sqli', 3, 3)];
+const levels = [lv('basics', 1, 10, 'basics'), lv('xss', 2, 10), lv('sqli', 3, 10)];
 
-describe('starsFor', () => {
-  it('gives 0 stars with nothing solved or no questions', () => {
-    expect(starsFor(0, 4)).toBe(0);
-    expect(starsFor(2, 0)).toBe(0);
+describe('stars and clearing come from the best run', () => {
+  it('reads stars from best, 0 when unplayed', () => {
+    expect(levelStars({ xss: 2 }, levels[1])).toBe(2);
+    expect(levelStars({}, levels[1])).toBe(0);
   });
-  it('gives 1 star below half, 2 at half or more, 3 when all are solved', () => {
-    expect(starsFor(1, 4)).toBe(1);
-    expect(starsFor(2, 4)).toBe(2);
-    expect(starsFor(3, 4)).toBe(2);
-    expect(starsFor(4, 4)).toBe(3);
+  it('counts a level as cleared at any star count', () => {
+    expect(isCleared({ xss: 1 }, levels[1])).toBe(true);
+    expect(isCleared({ xss: 0 }, levels[1])).toBe(false);
+    expect(clearedCount({ basics: 3, xss: 1 }, levels)).toBe(2);
   });
-  it('handles odd totals', () => {
-    expect(starsFor(1, 3)).toBe(1);
-    expect(starsFor(2, 3)).toBe(2);
-    expect(starsFor(3, 3)).toBe(3);
-    expect(starsFor(2, 5)).toBe(1);
-    expect(starsFor(3, 5)).toBe(2);
-    expect(starsFor(1, 1)).toBe(3);
-  });
-  it('caps solved at the total', () => {
-    expect(starsFor(9, 4)).toBe(3);
+  it('totals stars over levels with questions', () => {
+    expect(starTotals({ basics: 3, xss: 1 }, [...levels, lv('empty', 4, 0)])).toEqual({ got: 4, max: 9 });
   });
 });
 
-describe('progress helpers', () => {
-  const p = { basics: ['a', 'b', 'c', 'd'], xss: ['a', 'b'], old: ['x'], sqli: ['a', 'b', 'c', 'd', 'e'] };
-  it('counts solved answers, capped at the level total', () => {
-    expect(solvedIn(p, levels[0])).toBe(4);
-    expect(solvedIn(p, levels[2])).toBe(3);
-    expect(solvedIn({}, levels[1])).toBe(0);
+describe('XP comes from questions ever answered right', () => {
+  it('counts solved ids, capped at the bank size', () => {
+    expect(solvedIn({ xss: ['a', 'b'] }, levels[1])).toBe(2);
+    expect(solvedIn({ xss: Array.from({ length: 12 }, (_, i) => `q${i}`) }, levels[1])).toBe(10);
   });
   it('scores 100 XP per counted answer', () => {
-    expect(xpFor(p, levels)).toBe(900);
-    expect(xpFor({}, levels)).toBe(0);
-  });
-  it('counts cleared levels and stars', () => {
-    expect(clearedCount(p, levels)).toBe(2);
-    expect(levelStars(p, levels[1])).toBe(2);
-    expect(isCleared(p, levels[1])).toBe(false);
-    expect(isCleared(p, levels[0])).toBe(true);
-    expect(starTotals(p, levels)).toEqual({ got: 8, max: 9 });
-    expect(starTotals({}, levels)).toEqual({ got: 0, max: 9 });
+    expect(xpFor({ basics: ['a'], xss: ['a', 'b'] }, levels)).toBe(300);
   });
 });
 
 describe('continueLevel', () => {
-  it('starts at level 1 with no progress', () => {
+  it('starts at level 1 with nothing cleared', () => {
     expect(continueLevel(levels, {})?.id).toBe('basics');
   });
-  it('points at the first level that is not fully cleared', () => {
-    expect(continueLevel(levels, { basics: ['a', 'b', 'c', 'd'] })?.id).toBe('xss');
+  it('points at the first level not cleared yet', () => {
+    expect(continueLevel(levels, { basics: 1 })?.id).toBe('xss');
   });
   it('returns null when every level is cleared', () => {
-    const all = { basics: ['a', 'b', 'c', 'd'], xss: ['a', 'b', 'c', 'd'], sqli: ['a', 'b', 'c'] };
-    expect(continueLevel(levels, all)).toBeNull();
+    expect(continueLevel(levels, { basics: 3, xss: 2, sqli: 1 })).toBeNull();
   });
   it('skips levels without questions', () => {
-    expect(continueLevel([lv('intro', 1, 0), ...levels.slice(1)], {})?.id).toBe('xss');
+    expect(continueLevel([lv('empty', 1, 0), ...levels], {})?.id).toBe('basics');
   });
 });
 
 describe('buildLevels', () => {
-  it('numbers levels by order and builds links through toHref', () => {
+  it('numbers levels by order, sizes them from the banks, and links through toHref', () => {
     const rooms = [
-      { id: 'xss', data: { title: 'XSS', order: 7, track: 'injection', questions: 4, difficulty: 'medium', minutes: 25 } },
-      { id: 'basics', data: { title: 'Basics', order: 0, track: 'basics', questions: 4, difficulty: 'easy', minutes: 20 } },
+      { id: 'xss', data: { title: 'XSS', order: 7, track: 'client-side', difficulty: 'medium', minutes: 20 } },
+      { id: 'basics', data: { title: 'Basics', order: 0, track: 'basics', difficulty: 'easy', minutes: 10 } },
     ];
-    expect(buildLevels(rooms, (p) => `/base${p}`)).toEqual([
-      { id: 'basics', n: 1, title: 'Basics', total: 4, href: '/base/rooms/basics/', track: 'basics', difficulty: 'easy', minutes: 20 },
-      { id: 'xss', n: 2, title: 'XSS', total: 4, href: '/base/rooms/xss/', track: 'injection', difficulty: 'medium', minutes: 25 },
+    const built = buildLevels(rooms, (id) => (id === 'xss' ? 10 : 4), (p) => `/base${p}`);
+    expect(built.map((l) => [l.id, l.n, l.total, l.href])).toEqual([
+      ['basics', 1, 4, '/base/rooms/basics/'],
+      ['xss', 2, 10, '/base/rooms/xss/'],
     ]);
   });
 });

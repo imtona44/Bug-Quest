@@ -1,0 +1,59 @@
+{
+  "questions": [
+    {
+      "id": "tpl-49",
+      "prompt": "You enter {{7*7}} and the page shows a number instead. Which number?",
+      "answer": [
+        "49",
+        "forty-nine",
+        "forty nine"
+      ],
+      "hint": "Seven times seven."
+    },
+    {
+      "id": "tpl-ssti",
+      "prompt": "What is the short name for template injection that runs on the website's server?",
+      "answer": [
+        "SSTI",
+        "ssti.",
+        "server-side template injection",
+        "server side template injection",
+        "serverside template injection",
+        "server-side template injection (ssti)"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "tpl-email",
+      "prompt": "In the Uber case, where did Orange Tsai's injected name actually get run?",
+      "answer": [
+        "email",
+        "an email",
+        "the email",
+        "in an email",
+        "in the email",
+        "emails",
+        "email template",
+        "the email template",
+        "uber's email template",
+        "the profile email",
+        "profile changed email",
+        "profile change email",
+        "in the profile change email",
+        "notification email"
+      ],
+      "hint": "The profile page only showed plain text."
+    },
+    {
+      "id": "tpl-smarty",
+      "prompt": "Which template engine did the Unikrn error message reveal?",
+      "answer": [
+        "Smarty",
+        "smarty engine",
+        "the smarty engine",
+        "smarty template engine"
+      ],
+      "hint": "It's a PHP engine that uses single braces."
+    }
+  ]
+}

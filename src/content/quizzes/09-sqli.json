@@ -1,0 +1,59 @@
+{
+  "questions": [
+    {
+      "id": "sqli-quote",
+      "prompt": "Which single character do hunters usually type first to end the text early in a SQL query?",
+      "answer": [
+        "'",
+        "single quote",
+        "single quotes",
+        "apostrophe",
+        "quote",
+        "a quote",
+        "a single quote",
+        "quotation mark",
+        "single quotation mark"
+      ],
+      "hint": "It's the character that marks where text starts and ends."
+    },
+    {
+      "id": "sqli-comment",
+      "prompt": "In MySQL, which two characters (followed by a space) start a comment that hides the rest of the query?",
+      "answer": [
+        "--",
+        "double dash",
+        "two dashes",
+        "2 dashes",
+        "dash dash",
+        "two hyphens",
+        "double hyphen"
+      ],
+      "hint": "Two of the same symbol."
+    },
+    {
+      "id": "sqli-blind",
+      "prompt": "SQL injection where the page never shows the query's results is called ___ SQL injection.",
+      "answer": [
+        "blind",
+        "blind sql injection",
+        "blind sqli"
+      ],
+      "hint": "You can't see the results."
+    },
+    {
+      "id": "sqli-fix",
+      "prompt": "What is the standard fix, where the command and the data are sent to the database separately?",
+      "answer": [
+        "prepared statements",
+        "prepared statement",
+        "parameterized queries",
+        "parameterized query",
+        "parameterised queries",
+        "parameterised query",
+        "parameterised statements",
+        "parameterized statements"
+      ],
+      "hint": "Prepared …"
+    }
+  ]
+}

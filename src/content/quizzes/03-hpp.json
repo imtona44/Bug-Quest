@@ -1,0 +1,53 @@
+{
+  "questions": [
+    {
+      "id": "hpp-duplicate",
+      "prompt": "HTTP parameter pollution is about sending the same ___ more than once in a request.",
+      "answer": [
+        "parameter",
+        "parameters",
+        "a parameter",
+        "the same parameter",
+        "param",
+        "params"
+      ],
+      "hint": "It's a name=value pair."
+    },
+    {
+      "id": "hpp-php",
+      "prompt": "When PHP receives the same parameter twice, which value does it keep: the first or the last?",
+      "answer": [
+        "last",
+        "the last",
+        "the last one",
+        "the last value",
+        "last value",
+        "last one",
+        "last parameter",
+        "the last parameter"
+      ],
+      "hint": "Look at the list of server rules in Task 1."
+    },
+    {
+      "id": "hpp-amp",
+      "prompt": "Which URL-encoded value stands for the & character?",
+      "answer": [
+        "%26"
+      ],
+      "hint": "It's in the Where hunters look list."
+    },
+    {
+      "id": "hpp-twitter",
+      "prompt": "In the Twitter case, which parameter did Mert Tasci send twice?",
+      "answer": [
+        "uid",
+        "the uid",
+        "uid parameter",
+        "the uid parameter",
+        "user id",
+        "userid"
+      ],
+      "hint": "It held the user's ID."
+    }
+  ]
+}

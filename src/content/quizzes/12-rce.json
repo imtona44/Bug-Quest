@@ -1,0 +1,71 @@
+{
+  "questions": [
+    {
+      "id": "rce-name",
+      "prompt": "What does RCE stand for?",
+      "answer": [
+        "remote code execution",
+        "remote command execution"
+      ],
+      "hint": "R for remote, E for execution."
+    },
+    {
+      "id": "rce-separator",
+      "prompt": "Which character did the ping example use to add a second command after the website name?",
+      "answer": [
+        ";",
+        "semicolon",
+        "a semicolon",
+        "semi-colon",
+        "the semicolon",
+        "semi colon"
+      ],
+      "hint": "To the shell it means 'and then run this too'."
+    },
+    {
+      "id": "rce-id",
+      "prompt": "Which short command do hunters run as harmless proof, because it only prints the server's user account?",
+      "answer": [
+        "id",
+        "whoami",
+        "the id command",
+        "id command",
+        "whoami command",
+        "the whoami command"
+      ],
+      "hint": "Two letters."
+    },
+    {
+      "id": "rce-library",
+      "prompt": "Which image library did the Polyvore case abuse?",
+      "answer": [
+        "ImageMagick",
+        "image magick",
+        "imagemagic",
+        "image magic"
+      ],
+      "hint": "Image… Magick."
+    },
+    {
+      "id": "rce-secret",
+      "prompt": "In the Algolia case, where did Michiel Prins find the leaked secret key?",
+      "answer": [
+        "github",
+        "on github",
+        "a public github repository",
+        "public github repository",
+        "public github repo",
+        "github repository",
+        "github repo",
+        "a github repo",
+        "public repository",
+        "public code",
+        "in a public github repo",
+        "public repo",
+        "public repositories",
+        "algolia's github"
+      ],
+      "hint": "A popular site for sharing code."
+    }
+  ]
+}

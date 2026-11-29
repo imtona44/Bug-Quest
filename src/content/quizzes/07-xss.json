@@ -1,0 +1,45 @@
+{
+  "questions": [
+    {
+      "id": "entity-lt",
+      "prompt": "A safe site turns the < character into a harmless HTML entity. What is that entity?",
+      "answer": [
+        "&lt;",
+        "&#60;",
+        "&#x3c;",
+        "&#060;"
+      ],
+      "hint": "It starts with & and ends with ;"
+    },
+    {
+      "id": "stored-name",
+      "prompt": "XSS that a site saves and then shows to everyone who views the page is called ___ XSS.",
+      "answer": [
+        "stored",
+        "persistent"
+      ],
+      "hint": "The site keeps it."
+    },
+    {
+      "id": "js-breakout",
+      "prompt": "In the Shopify Wholesale bug, which character closed the JavaScript text so new code could run?",
+      "answer": [
+        "'",
+        "single quote",
+        "apostrophe"
+      ],
+      "hint": "Look at what comes right after test in the payload."
+    },
+    {
+      "id": "httponly",
+      "prompt": "Which cookie flag stops JavaScript from reading a cookie through document.cookie?",
+      "answer": [
+        "httponly",
+        "http only",
+        "http-only",
+        "httponly flag"
+      ],
+      "hint": "It means the cookie is for HTTP only."
+    }
+  ]
+}
