@@ -91,7 +91,8 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - BaseLayout takes a prop `bug?: boolean`, default `false`. `index.astro` and the chapter room pass `bug`; the quiz room doesn't.
 - **Element:**
   - `<button class="wander-bug" type="button" aria-hidden="true" tabindex="-1">`, made of an inline 8×7 pixel bug (SVG `shape-rendering="crispEdges"`, body `var(--action)`) at 4× (32×28 px).
-  - `position: fixed; bottom: 12px; left: 0; z-index: 5`.
+  - The bug lives in a fixed, clipped, 48 px-tall `.bug-host` strip along the bottom (`aria-hidden="true"`, `pointer-events: none`, `overflow: hidden`, so it can never cause page scroll). The `button` (`tabindex="-1"`, `pointer-events: auto`) is positioned inside it.
+  - The squash bits fly ±28 px horizontally and ±16 px vertically so all eight stay inside the strip. `pointerdown` is prevented so clicking doesn't move focus.
 - **Schedule:**
   - The first bug appears 10–20 s after load, then a new one every 25–45 s after the previous one leaves. Never more than one at a time.
   - Timing uses `setTimeout`, so tests can drive it with Playwright's `page.clock`.
@@ -123,7 +124,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - When the HUD's XP changes after mount, the shown number counts from the old value to the new one over 600 ms, ease-out, via `requestAnimationFrame`. It keeps the `XP 00000` padding.
   - The first render after hydration jumps straight to the value with no roll.
   - With reduced motion, it jumps.
-  - Screen readers get only the final value: the rolling digits are `aria-hidden`, and a `sr-only` span holds `XP <final>`.
+  - Screen readers get only the final value: the rolling digits are `aria-hidden`, and a `sr-only` span holds `<final> XP` (for example "100 XP").
 - **Progress blocks:** a block that changes to filled plays `pop` once, scale 0.6 → 1.15 → 1 over 260 ms.
 - **Stars:** a star that becomes filled while you watch plays `pop`, scale 0 → 1.3 → 1 over 320 ms, spring curve. The level-clear star pop already exists and stays.
 - **Buttons:** `.btn` gets `transition: transform 90ms ease-out, box-shadow 90ms ease-out`, so the existing `:active` press glides instead of snapping.
