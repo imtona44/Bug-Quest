@@ -13,6 +13,8 @@ export interface Level {
 }
 
 export type Stars = 0 | 1 | 2 | 3;
+/** Best stars ever earned per level id (stored in bq-best-v1). */
+export type Best = Record<string, Stars>;
 export const XP_PER_ANSWER = 100;
 
 /** 1 star for any correct answer, 2 for at least half, 3 for all. */

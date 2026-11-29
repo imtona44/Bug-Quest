@@ -1,4 +1,4 @@
-export type SoundName = 'click' | 'correct' | 'wrong' | 'squash' | 'clear';
+export type SoundName = 'click' | 'correct' | 'wrong' | 'squash' | 'clear' | 'gameover';
 export const SOUND_KEY = 'bq-sound';
 
 const MASTER_VOLUME = 0.3;
@@ -133,6 +133,11 @@ export function play(name: SoundName): void {
         // Starts 0.2 s late so it follows the "correct" blip of the final answer instead of covering it.
         [523, 659, 784].forEach((f, i) => tone(a, 'square', f, f, 0.2 + i * 0.09, 0.09));
         tone(a, 'square', 1047, 1047, 0.2 + 3 * 0.09, 0.26);
+        break;
+      case 'gameover':
+        // A falling four-note phrase, slightly delayed so it follows the last "wrong" buzz.
+        [392, 330, 262].forEach((f, i) => tone(a, 'square', f, f, 0.1 + i * 0.12, 0.12));
+        tone(a, 'square', 196, 196, 0.1 + 3 * 0.12, 0.3);
         break;
     }
   } catch {

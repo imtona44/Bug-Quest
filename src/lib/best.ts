@@ -1,0 +1,65 @@
+import { EVENT, type Progress } from './progress';
+import { LEGACY_QUESTIONS } from './legacy';
+import type { Best, Stars } from './score';
+
+export const BEST_KEY = 'bq-best-v1';
+
+// Used when localStorage is blocked.
+let memory: Best | null = null;
+// True after a failed setItem: the in-memory copy is newer than storage.
+let writeFailed = false;
+
+function isBest(v: unknown): v is Best {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return false;
+  return Object.values(v).every((s) => s === 0 || s === 1 || s === 2 || s === 3);
+}
+
+function read(): Best | null {
+  if (writeFailed) return memory;
+  try {
+    const raw = window.localStorage.getItem(BEST_KEY);
+    if (raw !== null) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isBest(parsed)) return parsed;
+    }
+  } catch {
+    // Blocked or corrupt storage: fall back to the in-memory copy.
+  }
+  return memory;
+}
+
+function write(next: Best): void {
+  memory = next;
+  try {
+    window.localStorage.setItem(BEST_KEY, JSON.stringify(next));
+    writeFailed = false;
+  } catch {
+    writeFailed = true;
+  }
+}
+
+/** Saves from before question banks: a level whose original questions were all solved counts as 3 stars. */
+export function migrate(progress: Progress, legacy: Readonly<Record<string, number>> = LEGACY_QUESTIONS): Best {
+  const best: Best = {};
+  for (const [id, count] of Object.entries(legacy)) {
+    if (count > 0 && (progress[id]?.length ?? 0) >= count) best[id] = 3;
+  }
+  return best;
+}
+
+/** Best stars per level. The first call on a device migrates old saves once and stores the result. */
+export function getBest(progress: Progress): Best {
+  const saved = read();
+  if (saved) return saved;
+  const migrated = migrate(progress);
+  write(migrated);
+  return migrated;
+}
+
+/** Keep the better of the stored best and this run's stars; tell the islands when it improves. */
+export function recordRun(room: string, stars: Stars, progress: Progress): void {
+  const best = getBest(progress);
+  if (stars <= (best[room] ?? 0)) return;
+  write({ ...best, [room]: stars });
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { room } }));
+}
