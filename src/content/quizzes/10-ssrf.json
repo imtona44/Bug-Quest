@@ -64,7 +64,7 @@
         "web hook",
         "webhooks"
       ],
-      "hint": "It 'hooks' onto the web."
+      "hint": "It's in the Words to know list."
     },
     {
       "id": "ssrf-url-param",
@@ -103,10 +103,9 @@
       "id": "ssrf-corp-google",
       "prompt": "In the Google case, internal sites lived under which domain?",
       "answer": [
-        "corp.google.com",
-        "ad.corp.google.com"
+        "corp.google.com"
       ],
-      "hint": "It has 'corp' in it, short for 'corporate'."
+      "hint": "Ahrens tried names under it to find an internal one."
     }
   ]
 }

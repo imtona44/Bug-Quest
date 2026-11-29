@@ -40,13 +40,14 @@
     },
     {
       "id": "redirect-read-direction",
-      "prompt": "Domain names are read from the ___. The end decides who owns the address.",
+      "prompt": "Domain names are read from one side, and that side decides who owns the address. Which side?",
       "answer": [
         "right",
         "the right",
-        "right to left",
-        "the right side",
         "right side",
+        "the right side",
+        "right-hand side",
+        "right to left",
         "end",
         "the end"
       ],
@@ -59,7 +60,7 @@
         "Zendesk",
         "zendesk help desk"
       ],
-      "hint": "The link started with hackerone.com/zendesk_session."
+      "hint": "Anyone can sign up and build their own help desk on it."
     },
     {
       "id": "redirect-zendesk-script",
@@ -81,7 +82,10 @@
         "at sign",
         "the at sign",
         "at symbol",
-        "an at sign"
+        "an at sign",
+        "at",
+        "the at symbol",
+        "an at symbol"
       ],
       "hint": "It sits in an email address between the name and the domain."
     },
@@ -96,7 +100,7 @@
         "white list",
         "white-list"
       ],
-      "hint": "It lists what is allowed, and everything else is refused."
+      "hint": "It names the permitted places and refuses the rest."
     },
     {
       "id": "redirect-oauth",
@@ -105,7 +109,8 @@
         "OAuth",
         "oauth vulnerabilities",
         "oauth room",
-        "the oauth room"
+        "the oauth room",
+        "oauth vulnerability"
       ],
       "hint": "It's a login system that lets you 'sign in with' another site."
     }

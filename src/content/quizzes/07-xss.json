@@ -57,7 +57,9 @@
         "DOM",
         "dom-based",
         "dom based",
-        "dom xss"
+        "dom xss",
+        "dom-based xss",
+        "dom based xss"
       ],
       "hint": "It's the browser's live model of the page."
     },
@@ -77,7 +79,7 @@
         "document.domain",
         "alert(document.domain)"
       ],
-      "hint": "It's a document property with the word 'domain' in it."
+      "hint": "Look at the payload in the Shopify currency case."
     },
     {
       "id": "xss-view-source",
@@ -91,13 +93,15 @@
     },
     {
       "id": "xss-csp",
-      "prompt": "What can a site add so the browser refuses unexpected scripts? Three words, shortened to CSP.",
+      "prompt": "Besides encoding output and HttpOnly cookies, what can a site add so the browser refuses unexpected scripts? Three words.",
       "answer": [
         "Content Security Policy",
         "csp",
-        "a content security policy"
+        "a content security policy",
+        "content-security-policy",
+        "a csp"
       ],
-      "hint": "The first word is 'Content'."
+      "hint": "It's the last fix in the list, and its three words shorten to three letters."
     }
   ]
 }

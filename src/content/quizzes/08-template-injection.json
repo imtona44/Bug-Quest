@@ -64,7 +64,7 @@
         "client side template injection",
         "clientside template injection"
       ],
-      "hint": "Swap the S for a C."
+      "hint": "The browser is the client side."
     },
     {
       "id": "tpl-jinja2",
@@ -75,7 +75,7 @@
         "jinja 2",
         "jinja-2"
       ],
-      "hint": "It's named like a shrine in Japan."
+      "hint": "It's in the engine table, in the row with Twig."
     },
     {
       "id": "tpl-7777777",
@@ -100,7 +100,9 @@
       "prompt": "To fix template injection, never glue a visitor's text into a template. Pass it to the template as ___ instead.",
       "answer": [
         "data",
-        "as data"
+        "as data",
+        "plain data",
+        "as plain data"
       ],
       "hint": "The engine should treat it as words, not instructions."
     },
@@ -113,7 +115,7 @@
         "angular js",
         "angular.js"
       ],
-      "hint": "It starts with the word 'Angular'."
+      "hint": "It's the engine in the Task 1 table that runs in the browser."
     }
   ]
 }

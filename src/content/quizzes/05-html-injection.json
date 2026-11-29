@@ -93,9 +93,11 @@
       "answer": [
         "b",
         "<b>",
-        "<b>test</b>"
+        "<b>test</b>",
+        "b tag",
+        "the b tag"
       ],
-      "hint": "It's the first letter of 'bold'."
+      "hint": "It's the harmless tag in Where hunters look."
     },
     {
       "id": "html-wordpress",
@@ -105,7 +107,7 @@
         "word press",
         "wp"
       ],
-      "hint": "The login page was wp-login.php."
+      "hint": "Its name ends in 'Press'."
     }
   ]
 }

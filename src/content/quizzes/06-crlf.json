@@ -60,14 +60,14 @@
     },
     {
       "id": "crlf-header-injection",
-      "prompt": "Adding your own header to a reply by sneaking in a line break is called ___ injection.",
+      "prompt": "Sneaking a line break into a value so the reply gets an extra labelled line of your own is called ___ injection.",
       "answer": [
         "header",
         "header injection",
         "crlf",
         "crlf injection"
       ],
-      "hint": "It's about adding a new line at the top of the message."
+      "hint": "That extra line sits at the top of the reply, before the page."
     },
     {
       "id": "crlf-splitting",
@@ -81,7 +81,7 @@
     },
     {
       "id": "crlf-blocklist",
-      "prompt": "A filter that blocks a list of known bad characters can often be slipped past with encoding tricks. What is it called?",
+      "prompt": "A filter that refuses known bad characters, which encoding tricks can often slip past, is called a ___.",
       "answer": [
         "blocklist",
         "block list",
@@ -102,7 +102,7 @@
         "560a",
         "u560a"
       ],
-      "hint": "The last two characters are 0A."
+      "hint": "Its first two hex digits are the part Twitter dropped."
     },
     {
       "id": "crlf-x-test",

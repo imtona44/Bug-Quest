@@ -76,15 +76,16 @@
     },
     {
       "id": "hpp-sig",
-      "prompt": "In the Twitter unsubscribe link, which parameter held the signature made from the user's ID?",
+      "prompt": "Twitter's unsubscribe links carried the user's ID plus one more parameter, built from that ID to spot changes. What was it called?",
       "answer": [
         "sig",
         "the sig",
         "sig parameter",
         "the sig parameter",
-        "signature"
+        "signature",
+        "the signature"
       ],
-      "hint": "It's a three-letter short form of 'signature'."
+      "hint": "It's in the Words to know list, as a short form of its own name."
     },
     {
       "id": "hpp-share-param",
