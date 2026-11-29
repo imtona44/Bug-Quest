@@ -90,7 +90,7 @@ All motion follows the existing reduced-motion kill switch. Each JS effect check
   - `src/components/Bug.astro` with a script that imports `startBug` from `src/lib/bug.ts`.
   - BaseLayout takes a prop `bug?: boolean`, default `false`. `index.astro` and the chapter room pass `bug`; the quiz room doesn't.
 - **Element:**
-  - `<button class="wander-bug" type="button" aria-hidden="true" tabindex="-1">`, made of an inline 8×7 pixel bug (SVG `shape-rendering="crispEdges"`, body `var(--action)`) at 4× (32×28 px).
+  - `<button class="wander-bug" type="button" tabindex="-1">` (the `aria-hidden` sits on its host strip), made of an inline 8×7 pixel bug (SVG `shape-rendering="crispEdges"`, body `var(--action)`) at 4× (32×28 px).
   - The bug lives in a fixed, clipped, 48 px-tall `.bug-host` strip along the bottom (`aria-hidden="true"`, `pointer-events: none`, `overflow: hidden`, so it can never cause page scroll). The `button` (`tabindex="-1"`, `pointer-events: auto`) is positioned inside it.
   - The squash bits fly ±28 px horizontally and ±16 px vertically so all eight stay inside the strip. `pointerdown` is prevented so clicking doesn't move focus.
 - **Schedule:**
