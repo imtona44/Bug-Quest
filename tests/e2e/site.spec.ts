@@ -233,6 +233,9 @@ test('the result pops up as a dialog that takes focus, and Esc leaves the result
   expect(await dialog.evaluate((d) => d.matches(':modal'))).toBe(true);
   await expect(page.getByRole('dialog', { name: 'LEVEL CLEAR!' })).toBeVisible();
   await expect(dialog.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toBeFocused();
+  // The gold sparkle plays once (1.4 s) and then removes itself.
+  await expect(dialog.locator('.run-sparkle')).toHaveCount(1);
+  await expect(dialog.locator('.run-sparkle')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   const strip = page.getByTestId('run-results');

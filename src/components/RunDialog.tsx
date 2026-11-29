@@ -14,6 +14,8 @@ export default function RunDialog({ sparkleSrc, ...summary }: Props) {
   const headingId = useId();
   const [open, setOpen] = useState(true);
   const [reduce] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // The sparkle plays once; remove it afterwards so it never sits over the text below it.
+  const [sparkle, setSparkle] = useState(!reduce);
 
   useEffect(() => {
     const d = ref.current;
@@ -46,8 +48,13 @@ export default function RunDialog({ sparkleSrc, ...summary }: Props) {
   return (
     <dialog ref={ref} className="run-dialog" aria-labelledby={headingId} data-testid="run-dialog">
       <div className={`run-box is-${summary.kind}`}>
-        {summary.kind === 'clear' && !reduce && (
-          <span className="run-sparkle" aria-hidden="true" style={{ backgroundImage: `url(${sparkleSrc})` }} />
+        {summary.kind === 'clear' && sparkle && (
+          <span
+            className="run-sparkle"
+            aria-hidden="true"
+            style={{ backgroundImage: `url(${sparkleSrc})` }}
+            onAnimationEnd={(e) => e.animationName === 'run-sparkle-y' && setSparkle(false)}
+          />
         )}
         <RunSummary {...summary} headingId={headingId} onRetake={retake} />
       </div>
