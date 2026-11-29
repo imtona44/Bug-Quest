@@ -5,8 +5,11 @@ const MASTER_VOLUME = 0.3;
 const listeners = new Set<(muted: boolean) => void>();
 // Used when localStorage is blocked.
 let memoryMuted: boolean | null = null;
+// True once a write failed: reads may still work but return a stale value, so the newest choice wins.
+let writeFailed = false;
 
 export function isMuted(): boolean {
+  if (writeFailed && memoryMuted !== null) return memoryMuted;
   try {
     const v = localStorage.getItem(SOUND_KEY);
     if (v === 'off') return true;
@@ -21,7 +24,9 @@ export function setMuted(muted: boolean): void {
   memoryMuted = muted;
   try {
     localStorage.setItem(SOUND_KEY, muted ? 'off' : 'on');
+    writeFailed = false;
   } catch {
+    writeFailed = true;
     // Blocked storage: the in-memory choice keeps this session right.
   }
   listeners.forEach((fn) => fn(muted));
@@ -62,7 +67,7 @@ function getAudio(): Audio | null {
       return null;
     }
   }
-  if (audio.ctx.state === 'suspended') void audio.ctx.resume().catch(() => {});
+  if (audio.ctx.state !== 'running') void audio.ctx.resume().catch(() => {});
   return audio;
 }
 

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // A minimal stand-in for the Web Audio API: every node connects and returns what it was connected to.
 class FakeCtx {
   static made = 0;
+  static starts = 0;
   state = 'running';
   currentTime = 0;
   sampleRate = 8000;
@@ -17,13 +18,13 @@ class FakeCtx {
     return { gain: this.param(), connect: (n: unknown) => n };
   }
   createOscillator() {
-    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start() {}, stop() {} };
+    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start: () => { FakeCtx.starts++; }, stop() {} };
   }
   createBuffer(_channels: number, length: number) {
     return { getChannelData: () => new Float32Array(length) };
   }
   createBufferSource() {
-    return { buffer: null, connect: (n: unknown) => n, start() {}, stop() {} };
+    return { buffer: null, connect: (n: unknown) => n, start: () => { FakeCtx.starts++; }, stop() {} };
   }
   createBiquadFilter() {
     return { type: '', frequency: this.param(), connect: (n: unknown) => n };
@@ -44,6 +45,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   FakeCtx.made = 0;
+  FakeCtx.starts = 0;
 });
 
 describe('sound', () => {
@@ -74,8 +76,11 @@ describe('sound', () => {
   it('builds one AudioContext and plays all five sounds', async () => {
     vi.stubGlobal('AudioContext', FakeCtx);
     const { play } = await load();
-    for (const name of ['click', 'correct', 'wrong', 'squash', 'clear'] as const) {
-      expect(() => play(name)).not.toThrow();
+    const expected = { click: 1, correct: 2, wrong: 1, squash: 2, clear: 4 } as const;
+    for (const [name, n] of Object.entries(expected) as [keyof typeof expected, number][]) {
+      const before = FakeCtx.starts;
+      play(name);
+      expect(FakeCtx.starts - before).toBe(n);
     }
     expect(FakeCtx.made).toBe(1);
   });
@@ -97,6 +102,17 @@ describe('sound', () => {
     expect(isMuted()).toBe(false);
     setMuted(true);
     expect(isMuted()).toBe(true);
+  });
+
+  it('keeps the newest choice when storage reads work but writes fail', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockReturnValue('off');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { isMuted, setMuted } = await load();
+    expect(isMuted()).toBe(true);
+    setMuted(false);
+    expect(isMuted()).toBe(false);
   });
 
   it('tells subscribers, until they unsubscribe', async () => {

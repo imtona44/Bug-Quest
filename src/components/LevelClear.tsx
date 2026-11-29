@@ -25,7 +25,7 @@ export default function LevelClear({ room, total, nextHref, nextLabel, sparkleSr
       // Animate only when the level becomes clear while this page is open.
       if (was.current === false && now) {
         setFresh(true);
-        play('clear');
+        if (document.visibilityState === 'visible') play('clear'); // not when another tab cleared it
       }
       was.current = now;
       setCleared(now);
