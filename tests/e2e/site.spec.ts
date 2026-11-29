@@ -503,13 +503,16 @@ test('pressing RETAKE spins its arrow before the new run', async ({ page }) => {
   await expect(arrow).toHaveCount(1);
   expect(await arrow.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
   // A second press during the spin must not start a second run.
+  await page.clock.runFor(100);
   await retake.click({ force: true });
-  await page.clock.runFor(300);
-  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  await page.clock.runFor(160); // the first press's retake fires at 250 ms
   await expect(dialog).toHaveCount(0);
-  const id = await currentQuestion(page);
-  await page.clock.runFor(300);
-  expect(await currentQuestion(page)).toBe(id);
+  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  await submitAnswer(page, 'definitely-not-it');
+  await expect(page.getByTestId('boss')).toContainText('2 hearts left');
+  await page.clock.runFor(300); // an unguarded second press would fire its retake here, at 350 ms
+  await expect(page.getByTestId('boss')).toContainText('2 hearts left');
+  await expect(page.locator('[data-testid="boss"] form[data-question]').getByText('Answer:')).toBeVisible();
 });
 
 test.describe('reduced motion', () => {
