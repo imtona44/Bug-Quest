@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="mem-overflow"
+  room="memory"
+  client:visible
+  prompt="Writing more data than a buffer can hold is called a buffer ___."
+  answer={['overflow', 'buffer overflow', 'overflows']}
+  hint="It spills over."
+/>
+
+<Question
+  id="mem-language"
+  room="memory"
+  client:visible
+  prompt="Name one language where programmers manage memory themselves."
+  answer={['C', 'C++', 'cpp', 'c or c++', 'c and c++', 'c/c++']}
+  hint="Just one or three characters."
+/>
+
+<Question
+  id="mem-read"
+  room="memory"
+  client:visible
+  prompt="Reading past the end of a buffer is called an ___ read."
+  answer={['out-of-bounds', 'out of bounds', 'out-of-bounds read', 'out of bounds read', 'oob', 'oob read', 'out of bound', 'over-read', 'overread']}
+  hint="Outside the bounds."
+/>
+
+<Question
+  id="mem-fuzz"
+  room="memory"
+  client:visible
+  prompt="Feeding a program huge amounts of random or odd input to make it crash is called ___."
+  answer={['fuzzing', 'fuzz testing', 'fuzz', 'fuzzer', 'fuzzers']}
+  hint="It's in the Words to know list."
+/>

@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="xxe-name"
+  room="xxe"
+  client:visible
+  prompt="What does XXE stand for?"
+  answer={['XML external entity', 'xml external entities', 'xml external entity injection', 'xml external entity attack']}
+  hint="X-X-E: the first X is the data format."
+/>
+
+<Question
+  id="xxe-dtd"
+  room="xxe"
+  client:visible
+  prompt="The section at the top of an XML file where entities are defined is called the ___."
+  answer={['DTD', 'the dtd', 'document type definition', 'doctype', '!doctype']}
+  hint="Three letters, in the Words to know list."
+/>
+
+<Question
+  id="xxe-file"
+  room="xxe"
+  client:visible
+  prompt="Which server file did the Google case first display as proof?"
+  answer={['/etc/passwd', 'etc/passwd', 'passwd', 'the passwd file']}
+  hint="It lists the system's user accounts."
+/>
+
+<Question
+  id="xxe-wikiloc"
+  room="xxe"
+  client:visible
+  prompt="Wikiloc's trail uploads used which file format?"
+  answer={['gpx', '.gpx', 'gpx file', 'gpx files', 'a gpx file']}
+  hint="Three letters, used for map tracks."
+/>

@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -125,45 +124,5 @@ A hacker replaced `access_denied` with a message of their own, along the lines o
 - Encode visitors' text before putting it in a page, so tags show as text (the same fix as for XSS).
 - If the site must decode text (for example HTML entities), decode it *before* encoding or checking it, never after. Coinbase cleaned the text first and decoded it afterwards, which brought the tags back to life.
 - Don't print messages taken from the address. Send a short code like `error=1` and show a fixed message the site wrote itself.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="html-vs-xss"
-  room="html-injection"
-  client:visible
-  prompt="A site lets you add your own HTML tags to its page, but no JavaScript runs. Is that HTML injection or XSS?"
-  answer={['HTML injection', 'html-injection', 'html', 'htmli', 'html injection.']}
-  hint="XSS needs code that runs."
-/>
-
-<Question
-  id="html-phishing"
-  room="html-injection"
-  client:visible
-  prompt="Tricking people into handing over passwords with a fake message or form is called ___."
-  answer={['phishing', 'phishing attack', 'a phishing attack']}
-  hint="It sounds like a sport with a rod and a line."
-/>
-
-<Question
-  id="html-entity"
-  room="html-injection"
-  client:visible
-  prompt={"Which HTML entity stands for the < character, as used in the Coinbase case?"}
-  answer={['&#60;', '&#060;', '&#60', '&#x3c;', '&lt;']}
-  hint="It's in the Words to know list."
-/>
-
-<Question
-  id="html-error-param"
-  room="html-injection"
-  client:visible
-  prompt="In the Within Security case, which address parameter's text appeared on the login page?"
-  answer={['error', 'the error parameter', 'error parameter', 'error param', 'the error', '?error', 'error=', '?error=']}
-  hint="Its normal value was access_denied."
-/>
 
 </Task>

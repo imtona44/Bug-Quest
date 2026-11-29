@@ -23,4 +23,14 @@ const rooms = defineCollection({
   }),
 });
 
-export const collections = { rooms };
+const quizzes = defineCollection({
+  loader: glob({
+    base: './src/content/quizzes',
+    pattern: '*.mdx',
+    // Same ids as rooms: "07-xss.mdx" -> "xss"
+    generateId: ({ entry }) => entry.replace(/\.mdx$/, '').replace(/^\d+-/, ''),
+  }),
+  schema: z.object({}),
+});
+
+export const collections = { rooms, quizzes };

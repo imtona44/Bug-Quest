@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -133,45 +132,5 @@ Next Yaworski tried `{$smarty.version}` as the name, and the next email showed `
 - Never build templates by gluing in a visitor's text. Pass it to the template as data, so the engine treats it as words, not instructions.
 - Keep template engines up to date, use their safe or sandboxed modes as an extra layer (sandboxes can be escaped, so they don't replace the first fix), and turn off dangerous features such as Smarty's `{php}` tags.
 - In the browser, don't mix visitors' text into AngularJS templates.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="tpl-49"
-  room="template-injection"
-  client:visible
-  prompt={"You enter {{7*7}} and the page shows a number instead. Which number?"}
-  answer={['49', 'forty-nine', 'forty nine']}
-  hint="Seven times seven."
-/>
-
-<Question
-  id="tpl-ssti"
-  room="template-injection"
-  client:visible
-  prompt="What is the short name for template injection that runs on the website's server?"
-  answer={['SSTI', 'ssti.', 'server-side template injection', 'server side template injection', 'serverside template injection', 'server-side template injection (ssti)']}
-  hint="It's in the Words to know list."
-/>
-
-<Question
-  id="tpl-email"
-  room="template-injection"
-  client:visible
-  prompt="In the Uber case, where did Orange Tsai's injected name actually get run?"
-  answer={['email', 'an email', 'the email', 'in an email', 'in the email', 'emails', 'email template', 'the email template', "uber's email template", 'the profile email', 'profile changed email', 'profile change email', 'in the profile change email', 'notification email']}
-  hint="The profile page only showed plain text."
-/>
-
-<Question
-  id="tpl-smarty"
-  room="template-injection"
-  client:visible
-  prompt="Which template engine did the Unikrn error message reveal?"
-  answer={['Smarty', 'smarty engine', 'the smarty engine', 'smarty template engine']}
-  hint="It's a PHP engine that uses single braces."
-/>
 
 </Task>

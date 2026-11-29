@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -157,45 +156,5 @@ But the same value also appeared, *not encoded*, on the store's social-media sal
 - Mark session cookies `HttpOnly` so JavaScript can't read them.
 - Remember: `HttpOnly` protects the cookie, not the user. A script can still click buttons and read the page as the victim, so encoding output is the real fix.
 - Add a Content Security Policy so the browser refuses unexpected scripts.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="entity-lt"
-  room="xss"
-  client:visible
-  prompt={"A safe site turns the < character into a harmless HTML entity. What is that entity?"}
-  answer={['&lt;', '&#60;', '&#x3c;', '&#060;']}
-  hint="It starts with & and ends with ;"
-/>
-
-<Question
-  id="stored-name"
-  room="xss"
-  client:visible
-  prompt="XSS that a site saves and then shows to everyone who views the page is called ___ XSS."
-  answer={['stored', 'persistent']}
-  hint="The site keeps it."
-/>
-
-<Question
-  id="js-breakout"
-  room="xss"
-  client:visible
-  prompt="In the Shopify Wholesale bug, which character closed the JavaScript text so new code could run?"
-  answer={["'", 'single quote', 'apostrophe']}
-  hint="Look at what comes right after test in the payload."
-/>
-
-<Question
-  id="httponly"
-  room="xss"
-  client:visible
-  prompt="Which cookie flag stops JavaScript from reading a cookie through document.cookie?"
-  answer={['httponly', 'http only', 'http-only', 'httponly flag']}
-  hint="It means the cookie is for HTTP only."
-/>
 
 </Task>

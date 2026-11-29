@@ -185,6 +185,13 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 16px; top: 8px; background: var(--card); color: var(--card-ink); padding: 0.4rem 0.8rem; z-index: 10; }
 
+/* Level strip and page head: shared by the chapter room and the quiz room. */
+.level-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.7rem; line-height: 1.8; color: var(--muted); }
+.room-head { margin: 1rem 0 1.5rem; }
+.room-head h1 { margin: 0.6rem 0; }
+.room-summary { color: var(--muted); margin: 0; }
+.room-meta { font-size: 0.7rem; line-height: 1.8; color: var(--world); margin: 0.9rem 0 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   button:active, .btn:active { transform: none !important; }

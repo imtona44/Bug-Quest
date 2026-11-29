@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 
 <Task n={1} title="The idea">
 
@@ -140,45 +139,5 @@ Stefan Horst sent a list whose key contained SQL, along the lines of `test);-- `
 - Use your framework's query tools as intended. Never build SQL by gluing strings together.
 - Give the site's database account only the permissions it needs.
 - Don't show raw database errors to visitors.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="sqli-quote"
-  room="sqli"
-  client:visible
-  prompt="Which single character do hunters usually type first to end the text early in a SQL query?"
-  answer={["'", 'single quote', 'single quotes', 'apostrophe', 'quote', 'a quote', 'a single quote', 'quotation mark', 'single quotation mark']}
-  hint="It's the character that marks where text starts and ends."
-/>
-
-<Question
-  id="sqli-comment"
-  room="sqli"
-  client:visible
-  prompt="In MySQL, which two characters (followed by a space) start a comment that hides the rest of the query?"
-  answer={['--', 'double dash', 'two dashes', '2 dashes', 'dash dash', 'two hyphens', 'double hyphen']}
-  hint="Two of the same symbol."
-/>
-
-<Question
-  id="sqli-blind"
-  room="sqli"
-  client:visible
-  prompt="SQL injection where the page never shows the query's results is called ___ SQL injection."
-  answer={['blind', 'blind sql injection', 'blind sqli']}
-  hint="You can't see the results."
-/>
-
-<Question
-  id="sqli-fix"
-  room="sqli"
-  client:visible
-  prompt="What is the standard fix, where the command and the data are sent to the database separately?"
-  answer={['prepared statements', 'prepared statement', 'parameterized queries', 'parameterized query', 'parameterised queries', 'parameterised query', 'parameterised statements', 'parameterized statements']}
-  hint="Prepared …"
-/>
 
 </Task>

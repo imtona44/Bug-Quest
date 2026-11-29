@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -145,45 +144,5 @@ A hacker added `&u=https://vk.com/durov` to the end of a blog post's address. Th
 - Read each parameter once and pass that single value to every part of the code, so the checker and the doer always agree.
 - Sign the whole request (all the parameters), not one value at a time.
 - Build links with a proper URL builder that encodes every value, instead of gluing strings together.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="hpp-duplicate"
-  room="hpp"
-  client:visible
-  prompt="HTTP parameter pollution is about sending the same ___ more than once in a request."
-  answer={['parameter', 'parameters', 'a parameter', 'the same parameter', 'param', 'params']}
-  hint="It's a name=value pair."
-/>
-
-<Question
-  id="hpp-php"
-  room="hpp"
-  client:visible
-  prompt="When PHP receives the same parameter twice, which value does it keep: the first or the last?"
-  answer={['last', 'the last', 'the last one', 'the last value', 'last value', 'last one', 'last parameter', 'the last parameter']}
-  hint="Look at the list of server rules in Task 1."
-/>
-
-<Question
-  id="hpp-amp"
-  room="hpp"
-  client:visible
-  prompt="Which URL-encoded value stands for the & character?"
-  answer={['%26']}
-  hint="It's in the Where hunters look list."
-/>
-
-<Question
-  id="hpp-twitter"
-  room="hpp"
-  client:visible
-  prompt="In the Twitter case, which parameter did Mert Tasci send twice?"
-  answer={['uid', 'the uid', 'uid parameter', 'the uid parameter', 'user id', 'userid']}
-  hint="It held the user's ID."
-/>
 
 </Task>

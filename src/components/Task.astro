@@ -5,13 +5,11 @@ interface Props {
   open?: boolean;
 }
 const { n, title, open = true } = Astro.props;
-const boss = n === 5;
 ---
 <details class="task" open={open}>
   <summary>
     <h2 class="task-heading">
       <span class="task-n"><span class="sr-only">Part </span>{n}</span>
-      {boss && <span class="task-boss">BOSS</span>}
       <span>{title}</span>
     </h2>
   </summary>
@@ -27,7 +25,6 @@ const boss = n === 5;
   .task[open] summary::after { content: '▼'; }
   .task-heading { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0; font-size: clamp(0.7rem, 2.6vw, 0.85rem); line-height: 1.6; }
   .task-n { font-size: 0.75rem; padding: 0.35rem 0.5rem; background: var(--action); color: var(--action-ink); border: 3px solid var(--shadow); }
-  .task-boss { font-size: 0.65rem; padding: 0.35rem 0.5rem; background: var(--console); color: var(--console-gold); }
   .task-body { padding: 0.2rem 1.1rem 1.1rem; border-top: 3px solid var(--shadow); }
   .task-body :global(h3) { font-family: var(--font-sans); font-weight: 600; font-size: 1.1rem; margin: 1.4rem 0 0.4rem; }
 </style>

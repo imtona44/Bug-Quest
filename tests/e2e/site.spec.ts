@@ -4,15 +4,18 @@ import { expect, test, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/lib/progress';
 
 const roomsDir = fileURLToPath(new URL('../../src/content/rooms/', import.meta.url));
+const quizDir = fileURLToPath(new URL('../../src/content/quizzes/', import.meta.url));
 const roomFiles = readdirSync(roomsDir).filter((f) => f.endsWith('.mdx'));
-const roomPaths = roomFiles.map((f) => `/rooms/${f.replace(/\.mdx$/, '').replace(/^\d+-/, '')}/`);
+const slugOf = (f: string) => f.replace(/\.mdx$/, '').replace(/^\d+-/, '');
+const roomPaths = roomFiles.map((f) => `/rooms/${slugOf(f)}/`);
+const quizPaths = roomFiles.map((f) => `/rooms/${slugOf(f)}/quiz/`);
 const roomTitles = roomFiles.map((f) =>
   /^title:\s*(.+)$/m.exec(readFileSync(roomsDir + f, 'utf8'))![1].trim().replace(/^(['"])(.*)\1$/, '$2'),
 );
 
 const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
 const questionIds = (file: string) =>
-  [...readFileSync(roomsDir + file, 'utf8').matchAll(/<Question\b[^>]*?\bid="([^"]+)"/gs)].map((m) => m[1]);
+  [...readFileSync(quizDir + file, 'utf8').matchAll(/<Question\b[^>]*?\bid="([^"]+)"/gs)].map((m) => m[1]);
 
 async function hydrated(page: Page, inner: string) {
   const island = page.locator(`astro-island:has(${inner})`).first();
@@ -65,7 +68,7 @@ test('the continue button starts at level 1 and moves on once it is cleared', as
 
 test('the continue button says PLAY AGAIN when every level is cleared', async ({ page }) => {
   const all = Object.fromEntries(
-    roomFiles.map((f) => [f.replace(/\.mdx$/, '').replace(/^\d+-/, ''), questionIds(f)]),
+    roomFiles.map((f) => [slugOf(f), questionIds(f)]),
   );
   await page.goto('/');
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(all)] as const);
@@ -76,18 +79,28 @@ test('the continue button says PLAY AGAIN when every level is cleared', async ({
   await expect(page.getByTestId('hud')).toContainText('19/19 cleared');
 });
 
-test('XSS room: step through the attack, answer, and keep progress after reload', async ({ page }) => {
+test('XSS chapter room: step through the attack, then head to the boss', async ({ page }) => {
   await page.goto('/rooms/xss/');
-
   await hydrated(page, '.flow');
   const flow = page.locator('.flow').first();
-  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
   await expect(flow.getByText('0 / 6')).toBeVisible();
   const next = flow.getByRole('button', { name: 'Next →' });
   for (let i = 0; i < 6; i++) await next.click();
   await expect(flow.getByText('6 / 6')).toBeVisible();
   await expect(next).toBeDisabled();
   await expect(flow.getByText('Step 6:')).toBeVisible();
+
+  await expect(page.locator('form.question')).toHaveCount(0);
+  const boss = page.locator('a.boss-cta');
+  await expect(boss).toHaveText('▶ FIGHT THE BOSS');
+  await expect(boss).toHaveAttribute('href', '/rooms/xss/quiz/');
+  await expect(page.locator('.boss-note')).toHaveText('4 questions · +100 XP each');
+});
+
+test('XSS quiz room: answer, and keep progress after reload', async ({ page }) => {
+  await page.goto('/rooms/xss/quiz/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boss: Cross-Site Scripting (XSS)');
+  await expect(page.getByTestId('room-progress')).toHaveText('0 of 4 questions solved');
 
   const form = 'form[data-question="stored-name"]';
   await hydrated(page, form);
@@ -105,7 +118,7 @@ test('XSS room: step through the attack, answer, and keep progress after reload'
 });
 
 test('a wrong answer is rejected and not saved', async ({ page }) => {
-  await page.goto('/rooms/open-redirect/');
+  await page.goto('/rooms/open-redirect/quiz/');
   const form = 'form[data-question="location-header"]';
   await hydrated(page, form);
   await page.locator(form).getByRole('textbox').fill('Referer');
@@ -121,7 +134,7 @@ test('a wrong answer is rejected and not saved', async ({ page }) => {
 });
 
 test('Reveal answer leaves the question unsolved', async ({ page }) => {
-  await page.goto('/rooms/open-redirect/');
+  await page.goto('/rooms/open-redirect/quiz/');
   const form = 'form[data-question="location-header"]';
   await hydrated(page, form);
   await page.locator(form).getByRole('button', { name: 'Reveal answer' }).click();
@@ -132,7 +145,7 @@ test('Reveal answer leaves the question unsolved', async ({ page }) => {
 });
 
 test('the top bar counts XP and cleared levels', async ({ page }) => {
-  await page.goto('/rooms/open-redirect/');
+  await page.goto('/rooms/open-redirect/quiz/');
   const hud = page.getByTestId('hud');
   await expect(hud).toContainText('XP 00000');
   await expect(hud).toContainText('0/19 cleared');
@@ -149,14 +162,57 @@ test('a level page shows its level, world, book chapters and boss', async ({ pag
   await expect(strip).toContainText('LEVEL 19');
   await expect(strip).toContainText("WORLD 6: THE HUNTER'S METHOD");
   await expect(page.locator('.room-meta')).toContainText('BOOK CHAPTERS 19–20');
-  await expect(page.locator('.task-boss')).toHaveText('BOSS');
+  await expect(page.locator('a.boss-cta')).toHaveAttribute('href', '/rooms/reports/quiz/');
   await expect(page.getByRole('link', { name: /LEVEL 18/ })).toHaveAttribute('href', '/rooms/app-logic/');
+
+  await page.goto('/rooms/reports/quiz/');
+  const quizStrip = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(quizStrip).toContainText('LEVEL 19');
+  await expect(quizStrip).toContainText('BOSS');
+  await expect(quizStrip.getByRole('link', { name: '◀ BACK TO CHAPTER' })).toHaveAttribute('href', '/rooms/reports/');
   await page.evaluate(
     ([key, ids]) => localStorage.setItem(key, JSON.stringify({ reports: ids })),
     [STORAGE_KEY, questionIds(roomFiles.find((f) => f.endsWith('-reports.mdx'))!)] as const,
   );
   await page.reload();
   await expect(page.getByTestId('level-clear').getByRole('link', { name: '▶ BACK TO MAP' })).toHaveAttribute('href', '/');
+});
+
+test('every chapter room sends you to its boss and holds no questions', async ({ page }) => {
+  for (let i = 0; i < roomFiles.length; i++) {
+    await page.goto(roomPaths[i]);
+    await expect(page.locator('form.question')).toHaveCount(0);
+    await expect(page.getByRole('progressbar')).toHaveCount(0);
+    await expect(page.getByTestId('level-clear')).toHaveCount(0);
+    await expect(page.locator('a.boss-cta')).toHaveAttribute('href', quizPaths[i]);
+  }
+});
+
+test('every quiz room holds its questions, its progress and a way back', async ({ page }) => {
+  for (let i = 0; i < roomFiles.length; i++) {
+    await page.goto(quizPaths[i]);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Boss: ${roomTitles[i]}`);
+    await expect(page.locator('form.question')).toHaveCount(questionIds(roomFiles[i]).length);
+    await expect(page.getByRole('progressbar')).toHaveCount(1);
+    await expect(page.locator('a.quiz-back')).toHaveAttribute('href', roomPaths[i]);
+  }
+});
+
+test('progress saved before the split still clears the boss and the map tile', async ({ page }) => {
+  // The open-redirect ids as they were before the quiz moved to its own file.
+  const before = ['location-header', 'redirect-status', 'dot-trick', 'interstitial'];
+  await page.goto('/');
+  await page.evaluate(
+    ([key, ids]) => localStorage.setItem(key, JSON.stringify({ 'open-redirect': ids })),
+    [STORAGE_KEY, before] as const,
+  );
+  await page.goto('/rooms/open-redirect/quiz/');
+  await expect(page.getByTestId('room-progress')).toHaveText('4 of 4 questions solved');
+  await expect(page.getByTestId('level-clear')).toBeVisible();
+  await page.goto('/');
+  const tile = page.locator('a.level-tile[href="/rooms/open-redirect/"]');
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
 });
 
 const XSS_ANSWERS: Record<string, string> = {
@@ -177,7 +233,7 @@ async function clearXss(page: Page) {
 }
 
 test('clearing a level shows LEVEL CLEAR, three stars and the next level', async ({ page }) => {
-  await page.goto('/rooms/xss/');
+  await page.goto('/rooms/xss/quiz/');
   await expect(page.getByTestId('level-clear')).toHaveCount(0);
   await clearXss(page);
   const panel = page.getByTestId('level-clear');
@@ -198,7 +254,7 @@ test('clearing a level shows LEVEL CLEAR, three stars and the next level', async
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('level clear appears without any animation', async ({ page }) => {
-    await page.goto('/rooms/xss/');
+    await page.goto('/rooms/xss/quiz/');
     await clearXss(page);
     const panel = page.getByTestId('level-clear');
     await expect(panel).toBeVisible();
@@ -265,7 +321,7 @@ test('a day device starts in day and the first switch goes to night', async ({ p
 
 test.describe('phone width', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  for (const path of ['/', ...roomPaths]) {
+  for (const path of ['/', ...roomPaths, ...quizPaths]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('h1').first()).toBeVisible();

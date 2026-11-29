@@ -1,7 +1,7 @@
 ---
 import { render } from 'astro:content';
-import RoomLayout from '../../layouts/RoomLayout.astro';
-import { getRooms } from '../../lib/rooms';
+import RoomLayout from '../../../layouts/RoomLayout.astro';
+import { getRooms } from '../../../lib/rooms';
 
 export async function getStaticPaths() {
   const rooms = await getRooms();

@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="tpl-49"
+  room="template-injection"
+  client:visible
+  prompt={"You enter {{7*7}} and the page shows a number instead. Which number?"}
+  answer={['49', 'forty-nine', 'forty nine']}
+  hint="Seven times seven."
+/>
+
+<Question
+  id="tpl-ssti"
+  room="template-injection"
+  client:visible
+  prompt="What is the short name for template injection that runs on the website's server?"
+  answer={['SSTI', 'ssti.', 'server-side template injection', 'server side template injection', 'serverside template injection', 'server-side template injection (ssti)']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="tpl-email"
+  room="template-injection"
+  client:visible
+  prompt="In the Uber case, where did Orange Tsai's injected name actually get run?"
+  answer={['email', 'an email', 'the email', 'in an email', 'in the email', 'emails', 'email template', 'the email template', "uber's email template", 'the profile email', 'profile changed email', 'profile change email', 'in the profile change email', 'notification email']}
+  hint="The profile page only showed plain text."
+/>
+
+<Question
+  id="tpl-smarty"
+  room="template-injection"
+  client:visible
+  prompt="Which template engine did the Unikrn error message reveal?"
+  answer={['Smarty', 'smarty engine', 'the smarty engine', 'smarty template engine']}
+  hint="It's a PHP engine that uses single braces."
+/>

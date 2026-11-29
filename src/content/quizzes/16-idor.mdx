@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="idor-check"
+  room="idor"
+  client:visible
+  prompt="IDOR happens when a site checks who you are, but not whether you're allowed to see this object. What is that missing check called?"
+  answer={['authorization', 'authorisation', 'access control', 'authorization check', 'an authorization check']}
+  hint="Not authentication, the other one."
+/>
+
+<Question
+  id="idor-accounts"
+  room="idor"
+  client:visible
+  prompt="How many accounts of your own should you create to test for IDOR safely?"
+  answer={['2', 'two', '2 accounts', 'two accounts']}
+  hint="Account A and account B."
+/>
+
+<Question
+  id="idor-random"
+  room="idor"
+  client:visible
+  prompt="Does switching to long, random IDs fix an IDOR on its own? Answer yes or no."
+  answer={['no', 'no.', 'no it does not', "no, it doesn't", "no it doesn't", 'no it doesnt', 'nope']}
+  hint="Look at the Moneybird case and the fixes in Task 4."
+/>
+
+<Question
+  id="idor-pin"
+  room="idor"
+  client:visible
+  prompt="In the Binary.com case, what was the name of the value that identified the account?"
+  answer={['pin', 'the pin', 'pin parameter']}
+  hint="It sounds like the code for a bank card."
+/>

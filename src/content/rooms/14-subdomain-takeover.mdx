@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -129,45 +128,5 @@ The domain `sc-cdn.net` doesn't mention Snapchat, so before reporting, Ebrietas 
 - Keep a list of every subdomain and where it points, and check it regularly for dangling records.
 - Don't share important cookies across all subdomains unless you must.
 - Prefer services that make you prove you own a domain before they'll serve it.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="sub-cname"
-  room="subdomain-takeover"
-  client:visible
-  prompt="Which kind of DNS record says 'this name is really that other name'?"
-  answer={['CNAME', 'cname record', 'a cname record', 'a cname', 'canonical name', 'canonical name record']}
-  hint="Five letters, starting with C."
-/>
-
-<Question
-  id="sub-dangling"
-  room="subdomain-takeover"
-  client:visible
-  prompt="What do we call a DNS record that still points at a service the company no longer uses?"
-  answer={['dangling record', 'a dangling record', 'dangling', 'dangling dns record', 'dangling cname', 'a dangling dns record']}
-  hint="It's left hanging."
-/>
-
-<Question
-  id="sub-s3"
-  room="subdomain-takeover"
-  client:visible
-  prompt="In the Ubiquiti case, which kind of cloud storage did the subdomain point at?"
-  answer={['S3', 'amazon s3', 'aws s3', 's3 bucket', 'an s3 bucket', 'amazon s3 bucket', 'aws s3 bucket', 'simple storage service']}
-  hint="Amazon's storage service, two characters."
-/>
-
-<Question
-  id="sub-censys"
-  room="subdomain-takeover"
-  client:visible
-  prompt="Which search engine did Ebrietas use to confirm Snapchat owned sc-cdn.net?"
-  answer={['Censys', 'censys.io', 'censys search', 'censys.com']}
-  hint="It searches internet scan data."
-/>
 
 </Task>

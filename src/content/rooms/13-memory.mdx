@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -130,45 +129,5 @@ libcurl is the library behind the `curl` tool (a command-line program for sendin
 - Write new code in memory-safe languages such as Rust or Go where possible.
 - Turn on the protections that compilers (the tools that turn C code into programs) and operating systems offer, and fuzz code regularly.
 - Keep libraries up to date.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="mem-overflow"
-  room="memory"
-  client:visible
-  prompt="Writing more data than a buffer can hold is called a buffer ___."
-  answer={['overflow', 'buffer overflow', 'overflows']}
-  hint="It spills over."
-/>
-
-<Question
-  id="mem-language"
-  room="memory"
-  client:visible
-  prompt="Name one language where programmers manage memory themselves."
-  answer={['C', 'C++', 'cpp', 'c or c++', 'c and c++', 'c/c++']}
-  hint="Just one or three characters."
-/>
-
-<Question
-  id="mem-read"
-  room="memory"
-  client:visible
-  prompt="Reading past the end of a buffer is called an ___ read."
-  answer={['out-of-bounds', 'out of bounds', 'out-of-bounds read', 'out of bounds read', 'oob', 'oob read', 'out of bound', 'over-read', 'overread']}
-  hint="Outside the bounds."
-/>
-
-<Question
-  id="mem-fuzz"
-  room="memory"
-  client:visible
-  prompt="Feeding a program huge amounts of random or odd input to make it crash is called ___."
-  answer={['fuzzing', 'fuzz testing', 'fuzz', 'fuzzer', 'fuzzers']}
-  hint="It's in the Words to know list."
-/>
 
 </Task>

@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -125,45 +124,5 @@ Emek's report put the cause down to the site not properly using a database trans
 - Use locks or database transactions so a second request waits for the first to finish.
 - Add unique rules in the database, so a coupon or invite simply can't be recorded as used twice.
 - Re-check conditions at the moment of use, not only when a request first arrives.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="race-name"
-  room="race-conditions"
-  client:visible
-  prompt="A bug where the result depends on which of several near-simultaneous requests finishes first is called a ___."
-  answer={['race condition', 'a race condition', 'race', 'race conditions']}
-  hint="The requests race each other."
-/>
-
-<Question
-  id="race-parallel"
-  room="race-conditions"
-  client:visible
-  prompt="To test for a race condition, you send several requests at the same moment. What is the word for that?"
-  answer={['in parallel', 'parallel', 'simultaneously', 'simultaneous', 'at the same time', 'at the same moment', 'concurrently', 'concurrent', 'parallel requests', 'concurrent requests', 'simultaneous requests', 'at once', 'all at once']}
-  hint="The opposite of one after another."
-/>
-
-<Question
-  id="race-fix"
-  room="race-conditions"
-  client:visible
-  prompt="What can a site use to make a second request wait until the first has finished with the same record?"
-  answer={['lock', 'a lock', 'locks', 'locking', 'a database lock', 'database locks', 'a lock on the record', 'locking the record', 'transaction', 'a transaction', 'database transaction', 'a database transaction']}
-  hint="It's in the Words to know list."
-/>
-
-<Question
-  id="race-shopify"
-  room="race-conditions"
-  client:visible
-  prompt="In the Shopify case, which address did Tanner Emek get marked as confirmed?"
-  answer={["the employee's email", "the employee’s email", "the employee's address", "an employee's email", "employee's email", 'employee email', 'the employee', 'employees email', 'the employees email address', "the store employee's email", "a store employee's email", "the employee's email address"]}
-  hint="Someone else's address, at a store."
-/>
 
 </Task>

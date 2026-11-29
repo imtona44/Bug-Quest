@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -134,45 +133,5 @@ Some browsers, such as Chrome, now treat cookies that don't choose a SameSite se
 - For the most important actions, like changing an email or password, ask for the password again.
 
 A CSRF token only helps while the attacker can't read the page. If the site also has <RoomLink slug="xss">Cross-Site Scripting</RoomLink>, the attacker's script runs on the site itself and can read the token.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="csrf-cookie"
-  room="csrf"
-  client:visible
-  prompt="What does the browser attach automatically to requests to a site, which CSRF takes advantage of?"
-  answer={['cookie', 'cookies', 'the cookie', 'session cookie', 'the session cookie']}
-  hint="It's the note that proves you're logged in."
-/>
-
-<Question
-  id="csrf-get"
-  room="csrf"
-  client:visible
-  prompt={"Which HTTP method should never change data, because even an <img> tag on another site can trigger it?"}
-  answer={['GET', 'get request', 'a get request']}
-  hint="Look at the Shopify case."
-/>
-
-<Question
-  id="csrf-token"
-  room="csrf"
-  client:visible
-  prompt="What is the secret, random value a site puts in its own forms to stop CSRF called?"
-  answer={['csrf token', 'a csrf token', 'anti-csrf token', 'xsrf token', 'csrf-token', 'token']}
-  hint="It's in the Words to know list."
-/>
-
-<Question
-  id="samesite"
-  room="csrf"
-  client:visible
-  prompt="Which cookie setting, when set to Lax or Strict, stops the browser sending the cookie on most requests caused by other sites?"
-  answer={['SameSite', 'same site', 'same-site', 'samesite cookie', 'samesite attribute']}
-  hint="Same…"
-/>
 
 </Task>

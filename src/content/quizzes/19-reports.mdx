@@ -1,0 +1,46 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="rep-policy"
+  room="reports"
+  client:visible
+  prompt="What should you read before testing any bug bounty program?"
+  answer={['policy', 'the policy', 'program policy', 'the program policy', "the program's policy", 'rules', 'the rules', 'program rules', 'the program rules', "the program's rules", 'scope', 'the scope']}
+  hint="It's step 1 in Task 1."
+/>
+
+<Question
+  id="rep-steps"
+  room="reports"
+  client:visible
+  prompt="Which part of a report lets the triager repeat the bug exactly?"
+  answer={['steps to reproduce', 'the steps to reproduce', 'reproduction steps', 'repro steps', 'steps', 'the steps', 'steps to repro']}
+  hint="Look at the sample report."
+/>
+
+<Question
+  id="rep-karlsson"
+  room="reports"
+  client:visible
+  prompt="What had Mathias Karlsson forgotten to update?"
+  answer={['operating system', 'the operating system', 'os', 'the os', 'macos', 'mac os', 'os x', 'mac os x', "the mac's operating system", 'their operating system']}
+  hint="Not Firefox."
+/>
+
+<Question
+  id="rep-days"
+  room="reports"
+  client:visible
+  prompt="About how many business days should you expect to wait for a first reply?"
+  answer={['5', 'five', '5 days', 'five days', '5 business days', 'five business days', '5 working days', 'five working days', 'within 5 days', 'within five days', 'about 5', 'about five']}
+  hint="About a working week."
+/>
+
+<Question
+  id="rep-poc"
+  room="reports"
+  client:visible
+  prompt="What does PoC stand for?"
+  answer={['proof of concept', 'proof-of-concept', 'a proof of concept']}
+  hint="It's in the Words to know list."
+/>

@@ -1,0 +1,58 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from './BaseLayout.astro';
+import ProgressBar from '../components/ProgressBar.tsx';
+import Stars from '../components/Stars.tsx';
+import LevelClear from '../components/LevelClear.tsx';
+import { url } from '../lib/site';
+import { getLevels } from '../lib/rooms';
+
+interface Props {
+  room: CollectionEntry<'rooms'>;
+  next?: CollectionEntry<'rooms'>;
+}
+const { room, next } = Astro.props;
+const d = room.data;
+const levels = await getLevels();
+const refs = levels.map(({ id, total }) => ({ id, total }));
+const level = levels.find((l) => l.id === room.id)!;
+const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
+---
+<BaseLayout title={`Boss: ${d.title}`} description={`Boss questions for ${d.title}. ${d.summary}`}>
+  <nav class="level-strip pixel" aria-label="Breadcrumb">
+    <a href={level.href}>◀ BACK TO CHAPTER</a>
+    <span aria-hidden="true">·</span>
+    <span>LEVEL {level.n}</span>
+    <span aria-hidden="true">·</span>
+    <span class="boss-tag">BOSS</span>
+    <span aria-hidden="true">·</span>
+    <Stars client:load levels={refs} id={level.id} />
+  </nav>
+
+  <header class="room-head">
+    <h1>Boss: {d.title}</h1>
+    <p class="room-meta pixel">{d.questions} QUESTIONS · +100 XP EACH</p>
+    <ProgressBar client:load room={room.id} total={d.questions} />
+  </header>
+
+  <section class="quiz-arena" aria-label="Boss questions">
+    <slot />
+  </section>
+
+  <LevelClear
+    client:load
+    room={room.id}
+    total={d.questions}
+    nextHref={nextLevel ? nextLevel.href : url('/')}
+    nextLabel={nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP'}
+    sparkleSrc={url('/fx/level-clear-sparkle.png')}
+  />
+
+  <p class="quiz-foot"><a class="quiz-back pixel" href={level.href}>◀ BACK TO CHAPTER</a></p>
+</BaseLayout>
+
+<style>
+  .boss-tag { color: var(--star); }
+  .quiz-foot { margin-top: 2rem; padding-top: 1.25rem; border-top: 4px solid var(--shadow); }
+  .quiz-back { font-size: 0.7rem; }
+</style>

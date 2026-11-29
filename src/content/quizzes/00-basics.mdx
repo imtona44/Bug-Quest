@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="dns"
+  room="basics"
+  client:visible
+  prompt="Which system turns a domain name like shop.example into an IP address?"
+  answer={['DNS', 'domain name system', 'dns server', 'a dns server']}
+  hint="It works like the internet's phone book."
+/>
+
+<Question
+  id="status-200"
+  room="basics"
+  client:visible
+  prompt="Which status code means the request worked?"
+  answer={['200', '200 ok']}
+  hint="It's the first code in the 2xx family."
+/>
+
+<Question
+  id="get-method"
+  room="basics"
+  client:visible
+  prompt="Which HTTP method should only fetch data and never change anything?"
+  answer={['GET']}
+  hint="It's the method your browser uses when you simply open a page."
+/>
+
+<Question
+  id="stateless"
+  room="basics"
+  client:visible
+  prompt="HTTP remembers nothing between requests. What one-word term describes that?"
+  answer={['stateless']}
+  hint="State-…"
+/>

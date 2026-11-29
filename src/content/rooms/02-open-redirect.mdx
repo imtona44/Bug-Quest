@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -136,45 +135,5 @@ Zendesk first said this wasn't a bug. Jamal kept digging until they could show t
 - Show a "you are leaving this site" page before going anywhere external.
 
 **How much is it worth?** Many programs pay little or nothing for an open redirect on its own. It becomes serious when combined with other bugs — for example stealing login tokens, as in <RoomLink slug="oauth">OAuth Vulnerabilities</RoomLink>.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="location-header"
-  room="open-redirect"
-  client:visible
-  prompt="Which header in the server's reply tells the browser where to go next?"
-  answer="Location"
-  hint="It's named after a place."
-/>
-
-<Question
-  id="redirect-status"
-  room="open-redirect"
-  client:visible
-  prompt="Give one HTTP status code that makes the browser redirect."
-  answer={['302', '301', '303', '307', '308']}
-  hint="They are all in the 300s."
-/>
-
-<Question
-  id="dot-trick"
-  room="open-redirect"
-  client:visible
-  prompt="In the Shopify case, which single character at the start of checkout_url sent people to the attacker's domain?"
-  answer={['.', 'dot', 'period', 'full stop']}
-  hint="The end of a domain name decides who owns it."
-/>
-
-<Question
-  id="interstitial"
-  room="open-redirect"
-  client:visible
-  prompt="What is the 'you are about to leave this site' warning page called?"
-  answer={['interstitial', 'interstitial page']}
-  hint="It starts with 'inter'."
-/>
 
 </Task>

@@ -1,4 +1,4 @@
-import { getCollection, type CollectionEntry } from 'astro:content';
+import { getCollection, getEntry, type CollectionEntry } from 'astro:content';
 import { buildLevels, type Level } from './score';
 import { url } from './site';
 
@@ -9,4 +9,8 @@ export async function getRooms(): Promise<CollectionEntry<'rooms'>[]> {
 
 export async function getLevels(): Promise<Level[]> {
   return buildLevels(await getRooms(), url);
+}
+
+export async function getQuiz(id: string): Promise<CollectionEntry<'quizzes'> | undefined> {
+  return getEntry('quizzes', id);
 }

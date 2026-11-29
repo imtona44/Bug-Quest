@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -165,45 +164,5 @@ Some characters can't appear in an address as they are, so they are written **UR
 - Test safely: send only the few requests you need, and stop as soon as you've proved the point.
 
 Ready for your first real bug? Start with <RoomLink slug="open-redirect">Open Redirect</RoomLink>.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="dns"
-  room="basics"
-  client:visible
-  prompt="Which system turns a domain name like shop.example into an IP address?"
-  answer={['DNS', 'domain name system', 'dns server', 'a dns server']}
-  hint="It works like the internet's phone book."
-/>
-
-<Question
-  id="status-200"
-  room="basics"
-  client:visible
-  prompt="Which status code means the request worked?"
-  answer={['200', '200 ok']}
-  hint="It's the first code in the 2xx family."
-/>
-
-<Question
-  id="get-method"
-  room="basics"
-  client:visible
-  prompt="Which HTTP method should only fetch data and never change anything?"
-  answer={['GET']}
-  hint="It's the method your browser uses when you simply open a page."
-/>
-
-<Question
-  id="stateless"
-  room="basics"
-  client:visible
-  prompt="HTTP remembers nothing between requests. What one-word term describes that?"
-  answer={['stateless']}
-  hint="State-…"
-/>
 
 </Task>

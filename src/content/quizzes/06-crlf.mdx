@@ -1,0 +1,37 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="crlf-cr"
+  room="crlf"
+  client:visible
+  prompt="Which URL-encoded value is the carriage return (CR)?"
+  answer={['%0d', '0d']}
+  hint="It comes first in %0d%0a."
+/>
+
+<Question
+  id="crlf-lf"
+  room="crlf"
+  client:visible
+  prompt="Which URL-encoded value is the line feed (LF)?"
+  answer={['%0a', '0a']}
+  hint="It comes second in %0d%0a."
+/>
+
+<Question
+  id="crlf-cookie"
+  room="crlf"
+  client:visible
+  prompt="In the Shopify case, the store name was copied into which kind of header?"
+  answer={['cookie', 'cookies', 'a cookie', 'the cookie header', 'set-cookie', 'set cookie', 'cookie header', 'set-cookie header', 'set cookie header', 'a cookie header', 'a set-cookie header']}
+  hint="It's the header that stores a small note in your browser."
+/>
+
+<Question
+  id="crlf-bypass"
+  room="crlf"
+  client:visible
+  prompt="Twitter blocked CR and LF. What kind of characters did FileDescriptor use to sneak them through?"
+  answer={['multi-byte characters', 'multi-byte character', 'multibyte characters', 'multibyte character', 'multi byte characters', 'multi-byte', 'multibyte', 'unicode characters', 'unicode character', 'unicode', 'chinese characters', 'chinese character', 'utf-8 characters', 'utf-8', 'non-ascii characters']}
+  hint="Characters that take several bytes to store."
+/>

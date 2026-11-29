@@ -15,7 +15,6 @@ questions: 4
 ---
 import Task from '../../components/Task.astro';
 import AttackFlow from '../../components/AttackFlow.tsx';
-import Question from '../../components/Question.tsx';
 import RoomLink from '../../components/RoomLink.astro';
 
 <Task n={1} title="The idea">
@@ -126,45 +125,5 @@ Yaworski couldn't confirm that HackerOne owned the bucket, since anyone can regi
 - Only save the fields you expect (an allow-list), never everything a request contains.
 - Test each feature with every role, including "no permission".
 - Use safe defaults, review cloud storage permissions, change default passwords and turn off debug pages before going live.
-
-</Task>
-
-<Task n={5} title="Check yourself">
-
-<Question
-  id="logic-where"
-  room="app-logic"
-  client:visible
-  prompt="Hiding a button in the page isn't a real permission check. Where must the check happen?"
-  answer={['server', 'on the server', 'the server', 'server side', 'server-side', 'back end', 'the back end', 'back-end', 'the back-end', 'backend', 'the backend', 'on the back end']}
-  hint="Not in the front end."
-/>
-
-<Question
-  id="logic-permission"
-  room="app-logic"
-  client:visible
-  prompt="In the Shopify case, which permission had been taken away from the staff account?"
-  answer={['settings', 'the settings permission', 'settings permission', 'settings permissions', 'the settings', 'all permissions', 'all of them']}
-  hint="It controls the store's setup."
-/>
-
-<Question
-  id="config-s3"
-  room="app-logic"
-  client:visible
-  prompt="In the HackerOne case, what could any logged-in Amazon user do to the misconfigured bucket?"
-  answer={['write files', 'write', 'write to it', 'upload files', 'add files', 'write files to it', 'write a file', 'writing files', 'write to the bucket', 'upload a file', 'upload']}
-  hint="The opposite of reading."
-/>
-
-<Question
-  id="logic-mass"
-  room="app-logic"
-  client:visible
-  prompt="Saving every field a request contains, even ones like 'role', is called mass ___."
-  answer={['assignment', 'mass assignment']}
-  hint="It's in the Words to know list."
-/>
 
 </Task>

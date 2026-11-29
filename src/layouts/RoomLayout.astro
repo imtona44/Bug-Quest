@@ -1,9 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
-import ProgressBar from '../components/ProgressBar.tsx';
 import Stars from '../components/Stars.tsx';
-import LevelClear from '../components/LevelClear.tsx';
 import { BOOK, url } from '../lib/site';
 import { TRACKS } from '../lib/tracks';
 import { getLevels } from '../lib/rooms';
@@ -38,21 +36,16 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
     <h1>{d.title}</h1>
     <p class="room-summary">{d.summary}</p>
     <p class="room-meta pixel">{d.difficulty.toUpperCase()} · {d.minutes} MIN · {chapterLabel}</p>
-    {d.questions > 0 && <ProgressBar client:load room={room.id} total={d.questions} />}
   </header>
 
   <slot />
 
   {
     d.questions > 0 && (
-      <LevelClear
-        client:load
-        room={room.id}
-        total={d.questions}
-        nextHref={nextLevel ? nextLevel.href : url('/')}
-        nextLabel={nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP'}
-        sparkleSrc={url('/fx/level-clear-sparkle.png')}
-      />
+      <section class="boss-call on-console" aria-label="Boss">
+        <a class="btn boss-cta" href={`${level.href}quiz/`}>▶ FIGHT THE BOSS</a>
+        <p class="boss-note">{d.questions} questions · +100 XP each</p>
+      </section>
     )
   }
 
@@ -94,11 +87,9 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
 </BaseLayout>
 
 <style>
-  .level-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.7rem; line-height: 1.8; color: var(--muted); }
-  .room-head { margin: 1rem 0 1.5rem; }
-  .room-head h1 { margin: 0.6rem 0; }
-  .room-summary { color: var(--muted); margin: 0; }
-  .room-meta { font-size: 0.7rem; line-height: 1.8; color: var(--world); margin: 0.9rem 0 0; }
+  .boss-call { margin: 2rem 0 0; padding: 1.25rem; text-align: center; background: var(--console); border: 3px solid var(--console-deep); box-shadow: 6px 6px 0 var(--shadow); }
+  .boss-cta { font-size: 0.8rem; }
+  .boss-note { margin: 0.75rem 0 0; color: var(--console-muted); font-size: 0.95rem; }
   .room-ethics { margin-top: 2rem; padding: 0.8rem 1rem; background: var(--surface); border: 3px solid var(--shadow); border-left: 8px solid var(--star); }
   .room-sources { margin-top: 2.5rem; color: var(--muted); font-size: 0.95rem; }
   .room-sources h2 { color: var(--ink); font-size: 0.85rem; }

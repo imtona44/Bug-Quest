@@ -1,0 +1,46 @@
+import Question from '../../components/Question.tsx';
+
+<Question
+  id="ssrf-who"
+  room="ssrf"
+  client:visible
+  prompt="CSRF tricks a visitor's browser into sending requests. In SSRF, what is tricked into sending them?"
+  answer={['server', 'the server', 'web server', 'the web server', "the site's server", "the website's server", 'the website', 'website']}
+  hint="It's in the name: server-side."
+/>
+
+<Question
+  id="ssrf-localhost"
+  room="ssrf"
+  client:visible
+  prompt="Which IP address always means 'this same machine'?"
+  answer={['127.0.0.1', '127.1', 'localhost']}
+  hint="It's in the Words to know list."
+/>
+
+<Question
+  id="ssrf-metadata"
+  room="ssrf"
+  client:visible
+  prompt="Which IP address answers questions about the server itself on cloud hosts like AWS?"
+  answer={['169.254.169.254', 'http://169.254.169.254', 'http://169.254.169.254/']}
+  hint="It starts with 169.254."
+/>
+
+<Question
+  id="ssrf-blind"
+  room="ssrf"
+  client:visible
+  prompt="SSRF where you can't see the reply is called ___ SSRF."
+  answer={['blind', 'blind ssrf']}
+  hint="You can't see."
+/>
+
+<Question
+  id="ssrf-esea-trick"
+  room="ssrf"
+  client:visible
+  prompt="In the ESEA case, which character did Brett Buerhaus use to turn the .png part of the address into a harmless parameter?"
+  answer={['?', 'question mark', 'a question mark', '?.png', '?1.png']}
+  hint="It starts a query string."
+/>
