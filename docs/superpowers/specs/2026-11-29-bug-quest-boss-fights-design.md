@@ -48,8 +48,9 @@ Choices made in brainstorming:
 
 ### Scoring changes (`src/lib/score.ts`)
 - `Level.total` becomes the bank size (used for XP).
-- New `Level.legacy`: the level's question count before banks, taken from room frontmatter `legacyQuestions` (renamed from `questions`; same values).
-- `LevelRef = Pick<Level, 'id' | 'total' | 'legacy'>`.
+- Room frontmatter `questions` is removed. The old per-level counts live in a frozen table, `src/lib/legacy.ts` (`LEGACY_QUESTIONS`), used only for migration.
+  - **Why a table:** the migration must see every level at once. The map's world-total stars only receive their own world's levels, so the counts can't travel as island props.
+- `LevelRef` stays `Pick<Level, 'id' | 'total'>`.
 - **Stars and clearing:**
   - `levelStars(best, level)` = `best[level.id] ?? 0`;
   - `isCleared` = stars ≥ 1;
@@ -142,7 +143,7 @@ Choices made in brainstorming:
   - `score.test.ts`: updated for `best`.
   - `wipe.test.ts`: `covered` is empty at 0, full at 1, and monotonic for each pattern.
   - `sound.test.ts`: gameover starts 4 notes.
-  - Content tests: every room has a JSON bank of exactly 10 with valid fields; ids unique site-wide; every legacy id still present; `legacyQuestions` equals the old counts.
+  - Content tests: every room has a JSON bank of exactly 10 with valid fields; ids unique site-wide; every legacy id still present (from a fixture snapshot of the converted banks); `LEGACY_QUESTIONS` matches those counts.
 - **Browser tests** (answers are looked up from the bank JSON by `data-question`):
   - a clean run gives ★★★, the LEVEL CLEAR dialog, NEXT focused, and the map tile at 3★;
   - two wrong answers then clearing gives ★☆☆;
