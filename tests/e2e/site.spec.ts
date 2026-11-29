@@ -413,6 +413,13 @@ test('saves from before question banks still show three stars', async ({ page })
   await expect(page.getByTestId('hud')).toContainText('XP 00400');
 });
 
+test('the footer stays at the bottom of a short page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto('/rooms/basics/quiz/');
+  const box = (await page.locator('.site-footer').boundingBox())!;
+  expect(Math.round(box.y + box.height)).toBe(1400);
+});
+
 /** Records whether the page arrived covered by a pixel wipe (read before the uncover finishes). */
 async function watchWipe(page: Page) {
   await page.addInitScript(() => {
@@ -446,6 +453,14 @@ test.describe('pixel transition', () => {
     });
     expect(second).toBe(true);
     await page.waitForURL('**/rooms/xss/');
+    expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
+  });
+
+  test('the BUG QUEST wordmark wipes back to the map', async ({ page }) => {
+    await watchWipe(page);
+    await page.goto('/rooms/xss/');
+    await page.locator('.brand').click();
+    await page.waitForURL((u) => u.pathname === '/');
     expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
   });
 

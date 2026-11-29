@@ -55,6 +55,11 @@ export function isChapterPath(pathname: string): boolean {
   return /^\/rooms\/[^/]+\/$/.test(pathname);
 }
 
+/** Paths that open with a pixel wipe: chapter rooms and the map. */
+export function isWipePath(pathname: string): boolean {
+  return isChapterPath(pathname) || pathname === '/';
+}
+
 type WinLike = Window & typeof globalThis;
 interface SwapEvent extends Event {
   viewTransition?: { skipTransition(): void } | null;
@@ -146,7 +151,7 @@ export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): voi
     const dest = new URL(a.href, win.location.href);
     const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     const path = base && dest.pathname.startsWith(base) ? dest.pathname.slice(base.length) || '/' : dest.pathname;
-    if (dest.origin !== win.location.origin || !isChapterPath(path)) return;
+    if (dest.origin !== win.location.origin || !isWipePath(path)) return;
     // Same page (for example a #hash link): no new page would arrive to uncover.
     if (dest.pathname === win.location.pathname) return;
     e.preventDefault();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PATTERNS, covered, isChapterPath, isPattern, makeRanks } from '../../src/lib/wipe';
+import { PATTERNS, covered, isChapterPath, isPattern, isWipePath, makeRanks } from '../../src/lib/wipe';
 
 const COLS = 20;
 const ROWS = 12;
@@ -42,6 +42,11 @@ describe('isChapterPath / isPattern', () => {
     expect(isChapterPath('/rooms/xss/quiz/')).toBe(false);
     expect(isChapterPath('/')).toBe(false);
     expect(isChapterPath('/rooms/xss')).toBe(false);
+  });
+  it('also wipes to the map', () => {
+    expect(isWipePath('/')).toBe(true);
+    expect(isWipePath('/rooms/xss/')).toBe(true);
+    expect(isWipePath('/rooms/xss/quiz/')).toBe(false);
   });
   it('knows the three patterns', () => {
     expect(PATTERNS).toEqual(['dissolve', 'stairs', 'diamond']);
