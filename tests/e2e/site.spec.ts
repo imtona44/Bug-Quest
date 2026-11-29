@@ -126,6 +126,7 @@ test('XSS quiz room: answer, and keep progress after reload', async ({ page }) =
   await page.locator(form).getByRole('button', { name: 'Enter' }).click();
   await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
   await expect(page.locator(form).getByText('Correct ✓')).toBeFocused();
+  await expect(page.locator('.progress-block.is-new')).toHaveCount(1);
   await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
 
   await page.reload();
@@ -133,6 +134,7 @@ test('XSS quiz room: answer, and keep progress after reload', async ({ page }) =
   await expect(page.locator(form).getByText('Correct ✓')).toBeVisible();
   await expect(page.locator(form).getByText('Correct ✓')).not.toBeFocused();
   await expect(page.getByTestId('room-progress')).toHaveText('1 of 4 questions solved');
+  await expect(page.locator('.progress-block.is-new')).toHaveCount(0);
 });
 
 test('a wrong answer is rejected and not saved', async ({ page }) => {
@@ -172,6 +174,9 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   await page.locator(form).getByRole('textbox').fill('Location');
   await page.locator(form).getByRole('button', { name: 'Enter' }).click();
   await expect(hud).toContainText('XP 00100');
+  const xpItem = hud.locator('.hud-item').first();
+  await expect(xpItem.locator('.sr-only')).toHaveText('100 XP');
+  await expect(xpItem.locator('[aria-hidden="true"]')).toHaveText('XP 00100');
 });
 
 test('map tiles rise in and lift on hover', async ({ page }) => {
@@ -323,7 +328,7 @@ test.describe('reduced motion', () => {
 
 test.describe('top bar on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  test('keeps the wordmark, XP and theme switch on one row', async ({ page }) => {
+  test('keeps the wordmark, XP and both switches on one row, with no overlap',async ({ page }) => {
     await page.goto('/');
     const brand = await page.locator('.brand').boundingBox();
     const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
@@ -391,6 +396,7 @@ test('the sky drifts behind every page', async ({ page }) => {
   await expect(sky).not.toHaveAttribute('data-still');
   await expect(sky).toHaveCSS('position', 'fixed');
   await expect(sky).toHaveCSS('pointer-events', 'none');
+  await expect.poll(() => sky.evaluate((c) => (c as HTMLCanvasElement).width === Math.ceil(innerWidth / 3))).toBe(true);
 });
 
 test.describe('phone width', () => {
@@ -461,10 +467,16 @@ test.describe('wandering bug', () => {
     await expect(page.locator('.bug-host')).toHaveAttribute('aria-hidden', 'true');
     // Click and inspect in one synchronous round-trip, so the 450 ms squash timer can't remove it first.
     const state = await bug.evaluate((b) => {
+      // Pause the crawl mid-screen and check the bug is really what a click at its position would hit.
+      const crawl = b.getAnimations().find((a) => (a as CSSAnimation).animationName.startsWith('bug-crawl'))!;
+      crawl.pause();
+      crawl.currentTime = 8000;
+      const r = b.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.wander-bug') === b;
       b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      return { squashed: b.classList.contains('is-squashed'), bits: b.querySelectorAll('.bug-bit').length };
+      return { hit, squashed: b.classList.contains('is-squashed'), bits: b.querySelectorAll('.bug-bit').length };
     });
-    expect(state).toEqual({ squashed: true, bits: 8 });
+    expect(state).toEqual({ hit: true, squashed: true, bits: 8 });
     await page.clock.runFor(500);
     await expect(bug).toHaveCount(0);
   });

@@ -62,12 +62,25 @@ describe('startSky', () => {
   it('draws one still frame and never animates with reduced motion', () => {
     const { win, requestAnimationFrame } = fakeWin(true);
     const { canvas, ctx } = fakeCanvas();
-    startSky(canvas, win);
+    const stop = startSky(canvas, win);
     expect(ctx.fillRect).toHaveBeenCalled();
     expect(requestAnimationFrame).not.toHaveBeenCalled();
     expect('still' in canvas.dataset).toBe(true);
     expect(canvas.width).toBe(100);
     expect(canvas.height).toBe(50);
+    stop();
+  });
+  it('draws pixel clouds in the day theme', () => {
+    document.documentElement.dataset.theme = 'light';
+    try {
+      const { win } = fakeWin(true);
+      const { canvas, ctx } = fakeCanvas();
+      const stop = startSky(canvas, win);
+      expect(ctx.fillRect.mock.calls.some(([, , w, h]) => w === 16 && h === 2)).toBe(true);
+      stop();
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
   });
   it('starts the animation loop otherwise, and stop() ends it', () => {
     const { win, requestAnimationFrame } = fakeWin(false);
