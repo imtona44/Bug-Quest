@@ -66,12 +66,12 @@ Choices made in brainstorming:
   - ids are unique per bank and across the site;
   - `prompt` and `hint` are non-empty;
   - `answer` is a non-empty string or a non-empty array of them.
-- **Conversion:** The existing MDX quiz files become JSON with identical ids and accepted answers. Their prompts and hints were reworded only where they gave the answer away.
+- **Conversion:** the existing MDX quiz files become JSON with identical ids and accepted answers. Their prompts and hints were reworded only where they gave the answer away.
 - **New questions:** 5 or 6 per level, so every bank has exactly 10. They're written only from that level's own lesson text in `src/content/rooms/*.mdx`.
   - Answers are short typed answers (a word, header, code or flag) with an accepted-spellings list and a hint.
   - Ids are new kebab-case strings, unique site-wide, and never reused.
-- **Wording rules (all questions):** a hint nudges without giving the answer away. No prompt or hint gives away its own answer or another question's answer in the same bank. Deliberately allowed (37 flags in the leak check): generic topic words ('parameter', 'cookie', 'header'), either/or questions (hpp-php, hpp-tomcat, html-vs-xss), and 'name the bug' questions whose answer is the level title (xxe, rce, race-conditions).
   - Opus reviews each one: answerable from the lesson, one right idea, and reasonable spellings accepted.
+- **Wording rules (all questions):** a hint nudges without giving the answer away. No prompt or hint gives away its own answer or another question's answer in the same bank. Deliberately allowed (37 flags in the leak check): generic topic words ('parameter', 'cookie', 'header'), either/or questions (hpp-php, hpp-tomcat, html-vs-xss), and 'name the bug' questions whose answer is the level title (xxe, rce, race-conditions).
 
 ### UI (`src/components/BossFight.tsx` + `.css`, replacing `Question`, `ProgressBar` and `LevelClear` on the quiz page)
 - **Top line (pixel font):** `♥♥♥` (lost hearts shown as `♡` in `--console-muted`) · `Q 2/5` · `+200 XP this run`.
