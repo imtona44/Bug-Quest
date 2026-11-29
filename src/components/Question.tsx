@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
 import { isCorrect } from '../lib/answers';
 import { getSolved, markSolved } from '../lib/progress';
+import { play } from '../lib/sound';
 import './Question.css';
 
 type Status = 'idle' | 'wrong' | 'solved' | 'revealed';
@@ -42,10 +43,12 @@ export default function Question({ id, room, prompt, answer, hint }: Props) {
     e.preventDefault();
     if (isCorrect(value, answer)) {
       markSolved(room, id);
+      play('correct');
       userAction.current = true;
       setStatus('solved');
     } else {
       setStatus('wrong');
+      play('wrong');
       setAttempt((n) => n + 1);
     }
   }

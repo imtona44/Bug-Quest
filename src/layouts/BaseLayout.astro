@@ -43,6 +43,19 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       <div class="wrap header-row">
         <a class="brand" href={url('/')}>BUG <span>QUEST</span></a>
         <Hud client:load levels={levels} />
+        <button class="sound-toggle" type="button" aria-pressed="true" aria-label="Sound">
+          <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+            <path d="M2 6h3v4H2zM5 5h1v6H5zM6 4h1v8H6zM7 3h1v10H7z" />
+            <path class="snd-on" d="M10 6h1v4h-1zM12 4h1v8h-1z" />
+            <path class="snd-off" d="M10 6h1v1h-1zM11 7h1v1h-1zM12 8h1v1h-1zM13 9h1v1h-1zM14 10h1v1h-1zM14 6h1v1h-1zM13 7h1v1h-1zM11 9h1v1h-1zM10 10h1v1h-1z" />
+          </svg>
+        </button>
+        <script is:inline>
+          try {
+            if (localStorage.getItem('bq-sound') === 'off')
+              document.querySelector('.sound-toggle').setAttribute('aria-pressed', 'false');
+          } catch {}
+        </script>
         <button class="theme-toggle" type="button" aria-label="Switch between day and night theme">◐</button>
       </div>
     </header>
@@ -59,6 +72,8 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       </div>
     </footer>
     <script>
+      import { isMuted, play, setMuted } from '../lib/sound';
+
       const root = document.documentElement;
       const toggle = document.querySelector('.theme-toggle');
       const prefersLight = window.matchMedia('(prefers-color-scheme: light)');
@@ -75,15 +90,49 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
         } catch {}
         label();
       });
+
+      const sound = document.querySelector('.sound-toggle');
+      const syncSound = () => sound?.setAttribute('aria-pressed', String(!isMuted()));
+      syncSound();
+      sound?.addEventListener('click', () => {
+        setMuted(!isMuted());
+        syncSound();
+      });
+      // One listener for every click blip. It runs after the button's own listener, so turning sound on gives a blip.
+      const CLICKY = '.btn, .theme-toggle, .sound-toggle, .task > summary, .flow-controls button, .link-button';
+      document.addEventListener('click', (e) => {
+        const target = e.target instanceof Element ? e.target : null;
+        if (!target) return;
+        if (target.closest('.question button[type="submit"]')) return; // answers get correct or wrong instead
+        if (target.closest(CLICKY)) play('click');
+      });
     </script>
   </body>
 </html>
 
 <style>
   .site-header { background: var(--bar); color: var(--bar-ink); border-bottom: 4px solid var(--shadow); --focus: var(--bar-gold); --link: var(--bar-gold); view-transition-name: site-header; }
-  .header-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+  .header-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
   .brand { font-family: var(--font-pixel); font-size: 0.85rem; color: var(--bar-ink); text-decoration: none; margin-right: auto; white-space: nowrap; }
   .brand span { color: var(--bar-gold); }
-  .theme-toggle { padding: 0.2rem 0.55rem; font-size: 1rem; box-shadow: 0 4px 0 var(--console-line); }
+  /* Both header switches: the same 2rem square so the row still fits a 320px phone. */
+  .theme-toggle,
+  .sound-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 1rem;
+    line-height: 1;
+    box-shadow: 0 4px 0 var(--console-line);
+  }
+  .sound-toggle svg { display: block; width: 16px; height: 16px; }
+  .sound-toggle[aria-pressed='false'] .snd-on,
+  .sound-toggle[aria-pressed='true'] .snd-off { display: none; }
+  @media (max-width: 359px) {
+    .brand { font-size: 0.75rem; }
+  }
   .site-footer { border-top: 4px solid var(--shadow); color: var(--muted); font-size: 0.9rem; padding: 1.5rem 0; }
 </style>

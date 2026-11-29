@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getSolved, subscribe } from '../lib/progress';
+import { play } from '../lib/sound';
 import { XP_PER_ANSWER } from '../lib/score';
 import './LevelClear.css';
 
@@ -22,7 +23,10 @@ export default function LevelClear({ room, total, nextHref, nextLabel, sparkleSr
     const update = () => {
       const now = total > 0 && Math.min(getSolved(room).length, total) === total;
       // Animate only when the level becomes clear while this page is open.
-      if (was.current === false && now) setFresh(true);
+      if (was.current === false && now) {
+        setFresh(true);
+        play('clear');
+      }
       was.current = now;
       setCleared(now);
     };

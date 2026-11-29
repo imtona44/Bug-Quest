@@ -1,0 +1,112 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// A minimal stand-in for the Web Audio API: every node connects and returns what it was connected to.
+class FakeCtx {
+  static made = 0;
+  state = 'running';
+  currentTime = 0;
+  sampleRate = 8000;
+  destination = {};
+  constructor() {
+    FakeCtx.made++;
+  }
+  private param() {
+    return { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+  }
+  createGain() {
+    return { gain: this.param(), connect: (n: unknown) => n };
+  }
+  createOscillator() {
+    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start() {}, stop() {} };
+  }
+  createBuffer(_channels: number, length: number) {
+    return { getChannelData: () => new Float32Array(length) };
+  }
+  createBufferSource() {
+    return { buffer: null, connect: (n: unknown) => n, start() {}, stop() {} };
+  }
+  createBiquadFilter() {
+    return { type: '', frequency: this.param(), connect: (n: unknown) => n };
+  }
+  resume() {
+    return Promise.resolve();
+  }
+}
+
+// Fresh module state (lazy AudioContext, memory fallback) for every test.
+async function load() {
+  vi.resetModules();
+  return import('../../src/lib/sound');
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  localStorage.clear();
+  FakeCtx.made = 0;
+});
+
+describe('sound', () => {
+  it('starts unmuted', async () => {
+    const { isMuted } = await load();
+    expect(isMuted()).toBe(false);
+  });
+
+  it('remembers mute in localStorage', async () => {
+    const { isMuted, setMuted, SOUND_KEY } = await load();
+    setMuted(true);
+    expect(localStorage.getItem(SOUND_KEY)).toBe('off');
+    expect(isMuted()).toBe(true);
+    setMuted(false);
+    expect(localStorage.getItem(SOUND_KEY)).toBe('on');
+    expect(isMuted()).toBe(false);
+  });
+
+  it('never builds an AudioContext while muted', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { play, setMuted } = await load();
+    setMuted(true);
+    play('click');
+    play('clear');
+    expect(FakeCtx.made).toBe(0);
+  });
+
+  it('builds one AudioContext and plays all five sounds', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { play } = await load();
+    for (const name of ['click', 'correct', 'wrong', 'squash', 'clear'] as const) {
+      expect(() => play(name)).not.toThrow();
+    }
+    expect(FakeCtx.made).toBe(1);
+  });
+
+  it('stays silent and never throws without Web Audio', async () => {
+    vi.stubGlobal('AudioContext', undefined);
+    const { play } = await load();
+    expect(() => play('clear')).not.toThrow();
+  });
+
+  it('keeps working when storage is blocked', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    const { isMuted, setMuted } = await load();
+    expect(isMuted()).toBe(false);
+    setMuted(true);
+    expect(isMuted()).toBe(true);
+  });
+
+  it('tells subscribers, until they unsubscribe', async () => {
+    const { setMuted, subscribeMuted } = await load();
+    const fn = vi.fn();
+    const off = subscribeMuted(fn);
+    setMuted(true);
+    expect(fn).toHaveBeenCalledWith(true);
+    off();
+    setMuted(false);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});

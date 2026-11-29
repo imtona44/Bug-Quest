@@ -23,6 +23,24 @@ async function hydrated(page: Page, inner: string) {
   await expect(island).not.toHaveAttribute('ssr');
 }
 
+/** No two of: wordmark, each HUD item, sound switch, theme switch may overlap. */
+async function expectNoOverlap(page: Page) {
+  const boxes = [
+    await page.locator('.brand').boundingBox(),
+    ...(await Promise.all((await page.locator('.hud-item').all()).map((l) => l.boundingBox()))),
+    await page.locator('.sound-toggle').boundingBox(),
+    await page.locator('.theme-toggle').boundingBox(),
+  ];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!;
+      const b = boxes[j]!;
+      const overlaps = a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+      expect(overlaps, `header boxes ${i} and ${j} overlap`).toBe(false);
+    }
+  }
+}
+
 test('home shows every level inside its world', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('a.level-tile')).toHaveCount(roomFiles.length);
@@ -303,30 +321,24 @@ test.describe('top bar on a phone', () => {
     await page.goto('/');
     const brand = await page.locator('.brand').boundingBox();
     const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
+    const sound = await page.locator('.sound-toggle').boundingBox();
     const toggle = await page.locator('.theme-toggle').boundingBox();
-    expect(brand && xp && toggle).toBeTruthy();
+    expect(brand && xp && sound && toggle).toBeTruthy();
     // Same row: each box overlaps the wordmark's vertical span.
     const sameRow = (a: { y: number; height: number }, b: { y: number; height: number }) =>
       a.y < b.y + b.height && b.y < a.y + a.height;
     expect(sameRow(brand!, xp!)).toBe(true);
+    expect(sameRow(brand!, sound!)).toBe(true);
     expect(sameRow(brand!, toggle!)).toBe(true);
+    await expectNoOverlap(page);
   });
 });
 
 test.describe('top bar on a 320px phone', () => {
   test.use({ viewport: { width: 320, height: 640 } });
-  test('the HUD and switch never overlap the wordmark', async ({ page }) => {
+  test('the wordmark, HUD and both switches never overlap', async ({ page }) => {
     await page.goto('/');
-    const brand = (await page.locator('.brand').boundingBox())!;
-    const boxes = [
-      ...(await Promise.all((await page.locator('.hud-item').all()).map((l) => l.boundingBox()))),
-      await page.locator('.theme-toggle').boundingBox(),
-    ];
-    for (const b of boxes) {
-      const overlaps =
-        b!.x < brand.x + brand.width && b!.x + b!.width > brand.x && b!.y < brand.y + brand.height && b!.y + b!.height > brand.y;
-      expect(overlaps).toBe(false);
-    }
+    await expectNoOverlap(page);
   });
 });
 
@@ -341,6 +353,20 @@ test('theme switch flips a night device to day and survives a reload', async ({ 
   await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(244, 239, 225)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+});
+
+test('the sound switch mutes, and remembers it after a reload', async ({ page }) => {
+  await page.goto('/');
+  const sound = page.locator('.sound-toggle');
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect(sound).toHaveAccessibleName('Sound');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('bq-sound'))).toBe('off');
+  await page.reload();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('a day device starts in day and the first switch goes to night', async ({ page }) => {
