@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Stars } from '../lib/score';
 
 export interface RunSummaryProps {
@@ -33,6 +34,12 @@ function StarRow({ count }: { count: number }) {
 
 export default function RunSummary(p: RunSummaryProps) {
   const clear = p.kind === 'clear';
+  const [spinning, setSpinning] = useState(false);
+  const retake = () => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return p.onRetake();
+    setSpinning(true);
+    window.setTimeout(p.onRetake, 250);
+  };
   // The last level's "next" is the map already, so don't show a second MAP button.
   const showMap = clear && p.next.href !== p.mapHref;
   return (
@@ -65,10 +72,11 @@ export default function RunSummary(p: RunSummaryProps) {
         )}
         <button
           type="button"
-          className={`btn run-retake${clear ? ' btn-quiet' : ' run-primary'}`}
-          onClick={p.onRetake}
+          className={`btn run-retake${clear ? ' btn-quiet' : ' run-primary'}${spinning ? ' is-spinning' : ''}`}
+          aria-label="↻ RETAKE"
+          onClick={retake}
         >
-          ↻ RETAKE
+          <span className="retake-arrow" aria-hidden="true">↻</span> RETAKE
         </button>
         {showMap && (
           <a className="btn btn-quiet" href={p.mapHref}>

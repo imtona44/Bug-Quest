@@ -470,6 +470,17 @@ test.describe('pixel transition', () => {
   });
 });
 
+test('pressing RETAKE spins its arrow before the new run', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/sqli/quiz/');
+  await currentQuestion(page);
+  for (let i = 0; i < 3; i++) await missQuestion(page);
+  const retake = page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' });
+  await retake.click();
+  await expect(page.locator('.run-retake.is-spinning .retake-arrow')).toHaveCount(1);
+  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+});
+
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('no pixel transition', async ({ page }) => {
@@ -516,6 +527,9 @@ test.describe('reduced motion', () => {
     const box = page.locator('.run-box');
     expect(await box.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
     await expect(page.locator('.run-sparkle')).toHaveCount(0);
+    await page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' }).click();
+    await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+    expect(await page.locator('.is-spinning').count()).toBe(0);
   });
   test('no bug ever crawls', async ({ page }) => {
     await page.clock.install();

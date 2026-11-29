@@ -1,6 +1,6 @@
 .run-dialog { padding: 18px 22px 0; border: 0; background: transparent; overflow: visible; width: min(92vw, 26rem); color: var(--console-ink); }
 .run-dialog::backdrop { background: rgba(14, 12, 26, 0.7); animation: run-fade 200ms ease-out both; }
-.run-box { position: relative; animation: run-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.run-box { position: relative; animation: run-bounce 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .run-dialog .run-summary { padding-top: 2.4rem; border-width: 4px; }
 
 /* The red ribbon across the top, with notched tails (border triangles, no radius). */
@@ -32,7 +32,7 @@
 .run-dialog .run-stars { position: relative; z-index: 3; }
 
 /* Stars pop in one by one after the box lands. */
-.run-dialog .run-stars .star-on { animation: run-star 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.run-dialog .run-stars .star-on { animation: run-star-spin 700ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
 .run-dialog .run-stars .star-on:nth-child(1) { animation-delay: 360ms; }
 .run-dialog .run-stars .star-on:nth-child(2) { animation-delay: 480ms; }
 .run-dialog .run-stars .star-on:nth-child(3) { animation-delay: 600ms; }
@@ -58,16 +58,17 @@
 }
 
 @keyframes run-fade { from { opacity: 0; } }
-@keyframes run-pop {
-  0% { opacity: 0; transform: scale(0.6); }
-  70% { opacity: 1; transform: scale(1.05); }
-  100% { opacity: 1; transform: scale(1); }
+@keyframes run-bounce {
+  0% { opacity: 0; transform: translateY(40px) scale(0.5) rotate(-6deg); }
+  60% { opacity: 1; transform: translateY(-6px) scale(1.06) rotate(2deg); }
+  80% { transform: translateY(2px) scale(0.98); }
+  100% { opacity: 1; transform: none; }
 }
 @keyframes run-ribbon { from { opacity: 0; transform: translateY(-12px); } }
-@keyframes run-star {
-  0% { transform: scale(0); }
-  60% { transform: scale(1.3); }
-  100% { transform: scale(1); }
+@keyframes run-star-spin {
+  0% { transform: scale(0) rotate(-180deg); }
+  70% { transform: scale(1.3) rotate(15deg); }
+  100% { transform: scale(1) rotate(0); }
 }
 @keyframes run-sparkle-x { from { background-position-x: 0; } to { background-position-x: -1568px; } }
 @keyframes run-sparkle-y { from { background-position-y: 0; } to { background-position-y: -1296px; } }

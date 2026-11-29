@@ -102,4 +102,9 @@
 .run-line .star-on, .run-line .star-off { font-size: 1.1rem; }
 .run-summary .star-off { color: var(--console-muted); }
 .run-xp { font-size: 0.75rem; color: var(--console-teal); margin: 0.5rem 0 1rem; }
+.retake-arrow { display: inline-block; }
+.run-retake:hover .retake-arrow,
+.run-retake:focus-visible .retake-arrow,
+.run-retake.is-spinning .retake-arrow { animation: spin-once 500ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes spin-once { to { transform: rotate(-360deg); } }
 .run-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 0.75rem; }
