@@ -71,10 +71,10 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     // Only when the question itself changes.
   }, [run?.questions, run?.index]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A heart was just lost: jolt it once (not under reduced motion).
+  // A heart was just lost: jolt it once (not under reduced motion, read now in case the setting changed mid-run).
   useEffect(() => {
     if (!run) return;
-    if (run.hearts < shownHearts.current && !reduce.current) setLosing(true);
+    if (run.hearts < shownHearts.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setLosing(true);
     shownHearts.current = run.hearts;
   }, [run?.hearts]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -148,10 +148,8 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     if (state === run) return;
     setRun(state);
     setMissed(false);
-    const revealed = Array.isArray(run.questions[run.index].answer)
-      ? run.questions[run.index].answer[0]
-      : (run.questions[run.index].answer as string);
-    setSay(state.phase === 'over' ? `Game over. The answer was ${revealed}.` : `Answer revealed. ${hearts(state.hearts)} left.`);
+    // While asking, the question on screen is run.questions[run.index], so shownAnswer is its answer.
+    setSay(state.phase === 'over' ? `Game over. The answer was ${shownAnswer}.` : `Answer revealed. ${hearts(state.hearts)} left.`);
   }
 
   function retake() {
@@ -184,12 +182,6 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
                 key={i}
                 className={`heart is-lost${i === run.hearts && losing ? ' is-losing' : ''}`}
                 onAnimationEnd={i === run.hearts ? () => setLosing(false) : undefined}
-                // React has no onAnimationCancel prop, so listen natively (a cancelled jolt must not stick).
-                ref={
-                  i === run.hearts
-                    ? (el) => el?.addEventListener('animationcancel', () => setLosing(false), { once: true })
-                    : undefined
-                }
               >
                 ♡
               </span>
