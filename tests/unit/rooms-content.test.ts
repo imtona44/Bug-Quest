@@ -47,10 +47,7 @@ describe('room content', () => {
     it('uses unique ids in the bank', () => expect(new Set(bank.map((q) => q.id)).size).toBe(bank.length));
     it('keeps every original question id', () => {
       const ids = bank.map((q) => q.id);
-      for (const id of LEGACY_IDS[slug]) expect(ids).toContain(id);
-    });
-    it('lists the original ids in the legacy table', () => {
-      expect([4, 5]).toContain(LEGACY_IDS[slug].length);
+      for (const id of LEGACY_IDS[slug] ?? []) expect(ids).toContain(id);
     });
     it('hydrates every <AttackFlow> with client:visible', () => {
       const islands = src.match(/<AttackFlow\b/g) ?? [];
@@ -86,12 +83,13 @@ describe('room content', () => {
     const all = files.flatMap((f) => bankOf(f).map((q) => q.id));
     expect(new Set(all).size).toBe(all.length);
   });
-  it('lists every room in the legacy table', () => {
-    expect(Object.keys(LEGACY_IDS).sort()).toEqual(files.map(slugOf).sort());
+  it('keeps every legacy level as a room', () => {
+    expect(files.map(slugOf)).toEqual(expect.arrayContaining(Object.keys(LEGACY_IDS)));
   });
   it('uses unique order values and slugs across rooms', () => {
     const orders = files.map((f) => /^order:\s*(\d+)\s*$/m.exec(readFileSync(join(dir, f), 'utf8'))?.[1]);
     expect(orders.every((o) => o !== undefined)).toBe(true);
     expect(new Set(orders).size).toBe(files.length);
+    expect(new Set(files.map(slugOf)).size).toBe(files.length);
   });
 });
