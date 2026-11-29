@@ -173,6 +173,7 @@ test('a clean boss fight clears the level with three stars', async ({ page }) =>
   const n = runSizeOf('xss');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boss: Cross-Site Scripting (XSS)');
   await expect(page.getByTestId('boss')).toContainText(`Q 1/${n}`);
+  await expect(page.getByTestId('boss').getByRole('textbox')).not.toBeFocused(); // no focus steal on load
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
   await playRun(page, 'xss');
   const end = endScreen(page);
@@ -236,6 +237,9 @@ test('Reveal costs a heart and cannot be undone from DevTools', async ({ page })
   await expect(boss).toContainText('+0 XP this run');
   await expect(page.getByTestId('hud')).toContainText('XP 00000');
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
+  await boss.getByRole('button', { name: '▶ NEXT' }).click();
+  await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', id);
+  await expect(boss.getByRole('textbox')).toBeFocused();
 });
 
 test('the top bar counts XP and cleared levels', async ({ page }) => {
@@ -246,6 +250,7 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   await expect(hud).toContainText('0/19 cleared');
   const id = await currentQuestion(page);
   await submitAnswer(page, rightAnswer('open-redirect', id));
+  await expect(page.locator('.boss-ribbon')).toHaveText('CORRECT! +100 XP');
   await expect(hud).toContainText('XP 00100');
   const xpItem = hud.locator('.hud-item').first();
   await expect(xpItem.locator('.sr-only')).toHaveText('100 XP');
@@ -346,6 +351,11 @@ test.describe('reduced motion', () => {
   test('a run goes straight from answer to answer, with no ribbon', async ({ page }) => {
     await seed(page, {});
     await page.goto('/rooms/xss/quiz/');
+    const first = await currentQuestion(page);
+    await submitAnswer(page, rightAnswer('xss', first));
+    // Reduced motion skips the 900 ms ribbon: the next question is there at once and no ribbon ever shows.
+    await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first, { timeout: 300 });
+    await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await playRun(page, 'xss');
     await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await expect(endScreen(page)).toContainText('LEVEL CLEAR!');

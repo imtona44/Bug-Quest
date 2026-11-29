@@ -29,7 +29,6 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
   const [wrongTries, setWrongTries] = useState(0);
   const [say, setSay] = useState('');
   const [ribbon, setRibbon] = useState<string | null>(null);
-  const [best, setBest] = useState<Stars>(0);
   const lastIds = useRef<string[]>([]);
   const timer = useRef<number | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -62,7 +61,6 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
       play('clear');
     }
     if (run.phase === 'over') play('gameover');
-    if (run.phase === 'clear' || run.phase === 'over') setBest(getBest(getProgress())[room] ?? 0);
     if (run.phase === 'revealed') nextRef.current?.focus();
   }, [run?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,7 +95,8 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     }
     markSolved(room, current.id);
     play('correct');
-    setSay('Correct.');
+    const after = state.index + 1;
+    setSay(after >= state.questions.length ? 'Correct. Level clear!' : `Correct. Question ${after + 1} of ${state.questions.length}.`);
     if (reduce.current) {
       setRun(next(state));
       return;
@@ -131,6 +130,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
   }
 
   const formClass = run.phase === 'asking' && wrongTries > 0 ? 'is-wrong' : `is-${run.phase}`;
+  const best: Stars = ended ? (getBest(getProgress())[room] ?? 0) : 0;
 
   return (
     <div className="boss on-console" data-testid="boss">
@@ -150,7 +150,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
       </p>
 
       {!ended && (
-        <form className={`question ${formClass}`} onSubmit={submit} data-question={q.id}>
+        <form key={q.id} className={`question ${formClass}`} onSubmit={submit} data-question={q.id}>
           <label htmlFor={inputId} className="question-prompt">
             {q.prompt}
           </label>
@@ -194,7 +194,8 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
                 Hint
               </button>
               <button type="button" className="link-button" onClick={giveUp}>
-                Reveal answer (costs ♥)
+                Reveal answer (costs <span aria-hidden="true">♥</span>
+                <span className="sr-only">a heart</span>)
               </button>
             </div>
           )}

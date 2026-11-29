@@ -6,7 +6,7 @@
   padding: 1rem;
   margin: 1.1rem 0;
 }
-.question.is-solved { border-left-color: var(--console-gold); }
+.question.is-correct { border-left-color: var(--console-gold); }
 .question.is-wrong { border-left-color: var(--console-bad); }
 .question.is-revealed { border-left-color: var(--console-muted); }
 .question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
@@ -26,7 +26,6 @@
 .question-row input:disabled { background: var(--card-code); color: var(--card-ink); }
 .question-row button[type='submit'] { font-family: var(--font-pixel); font-size: 0.7rem; }
 .question-feedback { margin: 0.6rem 0 0; font-weight: 600; }
-.question-feedback.ok { color: var(--console-gold); }
 .question-feedback.bad { color: var(--console-bad); }
 .question-tools { display: flex; gap: 1rem; margin-top: 0.5rem; }
 .question-hint { margin: 0.5rem 0 0; color: var(--console-muted); }
@@ -89,5 +88,6 @@
 .run-stars > span > span, .run-line > span > span { display: inline-block; }
 .run-line { margin: 0.5rem 0; }
 .run-line .star-on, .run-line .star-off { font-size: 1.1rem; }
+.run-summary .star-off { color: var(--console-muted); }
 .run-xp { font-size: 0.75rem; color: var(--console-teal); margin: 0.5rem 0 1rem; }
 .run-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; margin-top: 0.75rem; }
