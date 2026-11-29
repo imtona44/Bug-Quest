@@ -53,7 +53,7 @@ Choices made in brainstorming:
 - `LevelRef` stays `Pick<Level, 'id' | 'total'>`.
 - **Stars and clearing:**
   - `levelStars(best, level)` = `best[level.id] ?? 0`;
-  - `isCleared` = stars ≥ 1;
+  - `isCleared` = stars ≥ 1. The map tile's gold "cleared" background (`:has([data-stars='3'])`) stays reserved for a perfect ★★★ level, while the HUD's cleared count and CONTINUE count any level with ≥ 1★;
   - `clearedCount`, `starTotals` and `continueLevel` use `best`.
 - **XP:** `xpFor(progress, levels)` stays the same: `min(solved ids, total) × 100`.
 - **Migration.** `getBest(levels)` in the new `src/lib/best.ts` runs once, when the `bq-best-v1` key has never been written:
