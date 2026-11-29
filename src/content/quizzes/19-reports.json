@@ -78,6 +78,60 @@
         "a proof of concept"
       ],
       "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "rep-recon",
+      "prompt": "What is the step called where you learn what a target is made of before testing it? Short form.",
+      "answer": [
+        "recon",
+        "reconnaissance"
+      ],
+      "hint": "Four letters."
+    },
+    {
+      "id": "rep-triager",
+      "prompt": "What do we call the person who reads and checks incoming reports for the company?",
+      "answer": [
+        "triager",
+        "the triager",
+        "a triager",
+        "triage",
+        "triage team"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "rep-duplicate",
+      "prompt": "A report of a bug someone already reported is called a ___, and it usually isn't paid.",
+      "answer": [
+        "duplicate",
+        "dupe",
+        "a duplicate",
+        "dup",
+        "duplicates"
+      ],
+      "hint": "A copy."
+    },
+    {
+      "id": "rep-video",
+      "prompt": "A proof video should be under how many minutes?",
+      "answer": [
+        "2",
+        "two",
+        "2 minutes",
+        "two minutes"
+      ],
+      "hint": "Very short."
+    },
+    {
+      "id": "rep-surface",
+      "prompt": "All the features and addresses where a bug could hide are the attack ___.",
+      "answer": [
+        "surface",
+        "attack surface",
+        "the attack surface"
+      ],
+      "hint": "Think of the outside of something."
     }
   ]
 }

@@ -51,6 +51,74 @@
         "censys.com"
       ],
       "hint": "It searches internet scan data."
+    },
+    {
+      "id": "sub-arecord",
+      "prompt": "Which kind of DNS record points a name at an IP address?",
+      "answer": [
+        "A record",
+        "a",
+        "an a record",
+        "a records",
+        "the a record"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "sub-cdn-name",
+      "prompt": "What does CDN stand for?",
+      "answer": [
+        "content delivery network",
+        "content distribution network",
+        "content delivery networks"
+      ],
+      "hint": "It keeps copies of files around the world."
+    },
+    {
+      "id": "sub-proof-page",
+      "prompt": "What harmless proof page did Ebrietas put on the claimed Fastly name?",
+      "answer": [
+        "takeover.html",
+        "takeover",
+        "takeover page"
+      ],
+      "hint": "Look at the Snapchat case."
+    },
+    {
+      "id": "sub-nosuchbucket",
+      "prompt": "Which S3 error message hints that a bucket name may be free to claim?",
+      "answer": [
+        "NoSuchBucket",
+        "no such bucket",
+        "nosuchbucket error",
+        "no such bucket error"
+      ],
+      "hint": "Look in Task 4, where hunters look."
+    },
+    {
+      "id": "sub-fix-order",
+      "prompt": "When you shut down an outside service, which should you delete first, before cancelling it?",
+      "answer": [
+        "DNS record",
+        "the dns record",
+        "the record",
+        "record",
+        "dns",
+        "cname",
+        "the cname record",
+        "cname record"
+      ],
+      "hint": "The thing that points at the service."
+    },
+    {
+      "id": "sub-crtsh",
+      "prompt": "Which site did the lesson name for browsing public certificate logs?",
+      "answer": [
+        "crt.sh",
+        "crtsh",
+        "crt sh"
+      ],
+      "hint": "Look at the first bullet in Task 4."
     }
   ]
 }

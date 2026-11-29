@@ -59,6 +59,74 @@
         "mass assignment"
       ],
       "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "logic-github",
+      "prompt": "Egor Homakov showed mass assignment on which site that used Rails?",
+      "answer": [
+        "GitHub",
+        "git hub"
+      ],
+      "hint": "A famous site for sharing code."
+    },
+    {
+      "id": "logic-allowlist",
+      "prompt": "Developers fix mass assignment by saving only the fields on an ___ of expected fields.",
+      "answer": [
+        "allow-list",
+        "allow list",
+        "allowlist",
+        "an allow-list",
+        "whitelist"
+      ],
+      "hint": "The opposite of a block list."
+    },
+    {
+      "id": "logic-endpoint",
+      "prompt": "An address on a site that a request is sent to, like /admin/settings, is called an ___.",
+      "answer": [
+        "endpoint",
+        "an endpoint",
+        "end point",
+        "api endpoint"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "logic-phone",
+      "prompt": "In the Shopify case, what did the staff member add to receive order notifications?",
+      "answer": [
+        "phone",
+        "a phone",
+        "phone number",
+        "a phone number",
+        "mobile device",
+        "a mobile device"
+      ],
+      "hint": "A device you carry around."
+    },
+    {
+      "id": "logic-replay",
+      "prompt": "Sending a captured request again, usually with a tool like Burp, is called ___ it.",
+      "answer": [
+        "replaying",
+        "replay",
+        "replayed",
+        "replaying it",
+        "replay it"
+      ],
+      "hint": "Look at the first bullet in Task 4."
+    },
+    {
+      "id": "logic-aws",
+      "prompt": "The bucket in the HackerOne case let anyone with a free account from which company write files?",
+      "answer": [
+        "Amazon",
+        "AWS",
+        "Amazon Web Services",
+        "amazon web service"
+      ],
+      "hint": "The same company that runs S3."
     }
   ]
 }

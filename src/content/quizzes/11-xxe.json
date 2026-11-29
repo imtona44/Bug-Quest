@@ -45,6 +45,75 @@
         "a gpx file"
       ],
       "hint": "Three letters, used for map tracks."
+    },
+    {
+      "id": "xxe-entity",
+      "prompt": "In the walkthrough, a named shortcut like &xxe; that the parser swaps for text is called an ___.",
+      "answer": [
+        "entity",
+        "an entity",
+        "xml entity",
+        "external entity",
+        "entities"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "xxe-oob",
+      "prompt": "When the page shows nothing back, you can make the server send data to your own machine instead. This is called ___ (hyphenated).",
+      "answer": [
+        "out-of-band",
+        "out of band",
+        "oob",
+        "out-of-band attack",
+        "out of band attack"
+      ],
+      "hint": "It uses a separate channel."
+    },
+    {
+      "id": "xxe-office",
+      "prompt": "Office files like .docx and .xlsx are zipped files full of which format?",
+      "answer": [
+        "xml",
+        "zipped xml",
+        "xml files"
+      ],
+      "hint": "Look at the first Task 1 paragraph about where this data format hides."
+    },
+    {
+      "id": "xxe-content-type",
+      "prompt": "To try XML on a JSON API, you change which request header to application/xml?",
+      "answer": [
+        "Content-Type",
+        "content type",
+        "the content-type header",
+        "content-type header",
+        "content type header"
+      ],
+      "hint": "It tells the server what format the body is in."
+    },
+    {
+      "id": "xxe-fix-dtd",
+      "prompt": "Developers fix XXE by turning off external entities and ___ in the XML parser.",
+      "answer": [
+        "DTD",
+        "dtds",
+        "the dtd",
+        "document type definitions",
+        "dtd support"
+      ],
+      "hint": "The section at the top of an XML file."
+    },
+    {
+      "id": "xxe-issue",
+      "prompt": "Which file naming the operating system did Wikiloc's server send back out-of-band?",
+      "answer": [
+        "/etc/issue",
+        "etc/issue",
+        "issue",
+        "the issue file"
+      ],
+      "hint": "It lives next to /etc/passwd in the same folder."
     }
   ]
 }

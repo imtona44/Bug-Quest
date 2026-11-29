@@ -41,7 +41,7 @@ const quizzes = defineCollection({
           hint: z.string().min(1),
         }),
       )
-      .min(4),
+      .length(10),
   }),
 });
 

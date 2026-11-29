@@ -83,6 +83,59 @@
         "the scope"
       ],
       "hint": "Careful: it has a different meaning in bug bounty programs."
+    },
+    {
+      "id": "oauth-token",
+      "prompt": "A temporary pass that lets an app act on your behalf is called an access ___.",
+      "answer": [
+        "token",
+        "access token",
+        "an access token"
+      ],
+      "hint": "It's what the redirect delivers."
+    },
+    {
+      "id": "oauth-pkce",
+      "prompt": "What is the safeguard called where the app makes up a one-time secret for each sign-in, so a stolen code is useless?",
+      "answer": [
+        "PKCE",
+        "pkce flow"
+      ],
+      "hint": "Four letters."
+    },
+    {
+      "id": "oauth-wreply",
+      "prompt": "In the Microsoft case, which parameter named where to send the login token afterwards?",
+      "answer": [
+        "wreply",
+        "the wreply parameter",
+        "wreply parameter"
+      ],
+      "hint": "Look at the Microsoft case."
+    },
+    {
+      "id": "oauth-exact",
+      "prompt": "Developers should register redirect URIs and compare them ___, never just the start.",
+      "answer": [
+        "exactly",
+        "exact",
+        "exact match",
+        "an exact match",
+        "in full"
+      ],
+      "hint": "The opposite of loosely."
+    },
+    {
+      "id": "oauth-client-id",
+      "prompt": "Which OAuth value is the app's public name with the provider?",
+      "answer": [
+        "client id",
+        "client_id",
+        "the client id",
+        "the client_id",
+        "clientid"
+      ],
+      "hint": "It's in the Words to know list."
     }
   ]
 }

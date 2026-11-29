@@ -19,8 +19,8 @@ const bankOf = (f: string): BankQ[] => {
   const p = join(quizDir, f.replace(/\.mdx$/, '.json'));
   return existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')).questions as BankQ[]) : [];
 };
-/** Bank size every level must have (Task 6 raises this to exactly 10). */
-const MIN_BANK = 4;
+/** Every level's bank has exactly this many questions. */
+const BANK_SIZE = 10;
 
 describe('room content', () => {
   it('has at least one room', () => expect(files.length).toBeGreaterThan(0));
@@ -30,7 +30,7 @@ describe('room content', () => {
     const slug = slugOf(file);
     const bank = bankOf(file);
 
-    it('has a question bank', () => expect(bank.length).toBeGreaterThanOrEqual(MIN_BANK));
+    it('has a bank of exactly 10 questions', () => expect(bank).toHaveLength(BANK_SIZE));
     it('keeps every question out of the chapter room', () => expect(src).not.toMatch(/<Question\b/));
     it('has no questions count left in frontmatter', () => expect(src).not.toMatch(/^questions:/m));
     it('gives every question an id, prompt, hint and accepted answers', () => {

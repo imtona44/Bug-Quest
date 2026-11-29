@@ -50,6 +50,71 @@
         "fuzzers"
       ],
       "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "mem-integer",
+      "prompt": "A number that grows past its maximum and wraps around to a small one is called an ___ overflow.",
+      "answer": [
+        "integer",
+        "integer overflow",
+        "an integer overflow"
+      ],
+      "hint": "Think of a car's mileage counter rolling over."
+    },
+    {
+      "id": "mem-heartbleed",
+      "prompt": "Which famous 2014 bug leaked pieces of servers' memory by reading past a buffer?",
+      "answer": [
+        "Heartbleed",
+        "heart bleed"
+      ],
+      "hint": "Look at the out-of-bounds read bullet."
+    },
+    {
+      "id": "mem-null",
+      "prompt": "C uses a zero byte to mark the end of text. What is it called?",
+      "answer": [
+        "null byte",
+        "null",
+        "a null byte",
+        "nul",
+        "nul byte",
+        "null character"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "mem-asan",
+      "prompt": "Which memory-checking tool shows exactly where a program read or wrote out of bounds?",
+      "answer": [
+        "AddressSanitizer",
+        "address sanitizer",
+        "asan",
+        "addresssanitizer"
+      ],
+      "hint": "Look in Task 4, where hunters look."
+    },
+    {
+      "id": "mem-safe-language",
+      "prompt": "Name one memory-safe language the lesson suggests for new code.",
+      "answer": [
+        "Rust",
+        "Go",
+        "golang"
+      ],
+      "hint": "Two are named in the fixes."
+    },
+    {
+      "id": "mem-dos",
+      "prompt": "Crashing someone else's live server while fuzzing it counts as what kind of attack?",
+      "answer": [
+        "denial of service",
+        "denial-of-service",
+        "dos",
+        "a denial of service attack",
+        "denial of service attack"
+      ],
+      "hint": "It stops real users from getting in."
     }
   ]
 }

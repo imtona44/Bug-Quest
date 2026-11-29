@@ -68,6 +68,72 @@
         "the employee's email address"
       ],
       "hint": "Someone else's address, at a store."
+    },
+    {
+      "id": "race-atomic",
+      "prompt": "Doing a check and an update all at once, with nothing able to slip in between, is called doing it ___.",
+      "answer": [
+        "atomically",
+        "atomic",
+        "atomic update",
+        "atomic operation",
+        "an atomic update"
+      ],
+      "hint": "It's about not splitting something up."
+    },
+    {
+      "id": "race-transaction",
+      "prompt": "Tanner Emek said Shopify wasn't properly using a database ___ to make several updates happen as one.",
+      "answer": [
+        "transaction",
+        "a transaction",
+        "database transaction",
+        "transactions"
+      ],
+      "hint": "It's in the Shopify case."
+    },
+    {
+      "id": "race-invite",
+      "prompt": "In the HackerOne case, two accounts were added using one single-use ___ link.",
+      "answer": [
+        "invite",
+        "invitation",
+        "an invite",
+        "invite link"
+      ],
+      "hint": "What you send someone to join a program."
+    },
+    {
+      "id": "race-repeater",
+      "prompt": "Which Burp tool can send a group of requests at the same moment?",
+      "answer": [
+        "Repeater",
+        "burp repeater",
+        "the repeater"
+      ],
+      "hint": "It resends requests."
+    },
+    {
+      "id": "race-unique",
+      "prompt": "A ___ rule in the database means a coupon simply can't be recorded as used twice.",
+      "answer": [
+        "unique",
+        "unique rule",
+        "unique constraint",
+        "a unique rule"
+      ],
+      "hint": "Look at the fixes in Task 4."
+    },
+    {
+      "id": "race-coupon",
+      "prompt": "In the demo, a $50 coupon meant for one use took how many dollars off?",
+      "answer": [
+        "100",
+        "$100",
+        "100 dollars",
+        "$100 off"
+      ],
+      "hint": "Count how many times it was applied."
     }
   ]
 }

@@ -66,6 +66,59 @@
         "algolia's github"
       ],
       "hint": "A popular site for sharing code."
+    },
+    {
+      "id": "rce-shell",
+      "prompt": "What is the program that runs typed commands on a server, like a command prompt?",
+      "answer": [
+        "shell",
+        "the shell",
+        "a shell",
+        "command shell"
+      ],
+      "hint": "The ping example hands the whole line to it."
+    },
+    {
+      "id": "rce-reverse-shell",
+      "prompt": "A connection from the hacked server back to the attacker, giving them a command prompt on it, is called a ___ shell.",
+      "answer": [
+        "reverse",
+        "reverse shell",
+        "a reverse shell"
+      ],
+      "hint": "The connection goes the opposite way."
+    },
+    {
+      "id": "rce-deserialization",
+      "prompt": "Turning saved data, like a cookie, back into live objects inside a program is called ___.",
+      "answer": [
+        "deserialization",
+        "deserializing",
+        "deserialisation",
+        "deserialise",
+        "deserialize",
+        "deserialization attack"
+      ],
+      "hint": "It's in the Words to know list."
+    },
+    {
+      "id": "rce-gitrob",
+      "prompt": "Which tool did Michiel Prins use to scan Algolia's public code on GitHub?",
+      "answer": [
+        "Gitrob",
+        "git rob"
+      ],
+      "hint": "Look at the Algolia case."
+    },
+    {
+      "id": "rce-imagetragick",
+      "prompt": "What nickname was given to the ImageMagick flaws made public in May 2016?",
+      "answer": [
+        "ImageTragick",
+        "image tragick",
+        "imagetragic"
+      ],
+      "hint": "A pun on the library's name."
     }
   ]
 }

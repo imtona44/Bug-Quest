@@ -46,6 +46,70 @@
         "pin parameter"
       ],
       "hint": "It sounds like the code for a bank card."
+    },
+    {
+      "id": "idor-name",
+      "prompt": "What does IDOR stand for?",
+      "answer": [
+        "insecure direct object reference",
+        "insecure direct object references",
+        "insecure direct object reference attack"
+      ],
+      "hint": "Four words, in the level's title."
+    },
+    {
+      "id": "idor-uuid",
+      "prompt": "A long, usually random ID like 3f2b8c1e-… is called a ___.",
+      "answer": [
+        "UUID",
+        "a uuid",
+        "uuids"
+      ],
+      "hint": "Four letters."
+    },
+    {
+      "id": "idor-authn",
+      "prompt": "Checking who you are, like logging in, is called ___.",
+      "answer": [
+        "authentication",
+        "authn",
+        "authentication check"
+      ],
+      "hint": "Not authorization, the other one."
+    },
+    {
+      "id": "idor-burp",
+      "prompt": "Which proxy tool did Peter Yaworski use to catch the app-creation request in the Moneybird case?",
+      "answer": [
+        "Burp",
+        "burp suite",
+        "burpsuite"
+      ],
+      "hint": "It's the proxy named in this lesson's tips."
+    },
+    {
+      "id": "idor-200",
+      "prompt": "A 403 of the same size usually means access denied. Which status code with different content may mean you got in?",
+      "answer": [
+        "200",
+        "a 200",
+        "status 200",
+        "200 ok"
+      ],
+      "hint": "The 'all fine' code."
+    },
+    {
+      "id": "idor-lookup",
+      "prompt": "Developers should look objects up through the ___, not by ID alone.",
+      "answer": [
+        "user",
+        "the user",
+        "logged-in user",
+        "the logged-in user",
+        "the logged in user",
+        "logged in user"
+      ],
+      "hint": "'This ___'s invoice 1042'."
     }
   ]
 }
