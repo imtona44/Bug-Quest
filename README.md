@@ -28,10 +28,13 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
    (`NN` = book chapter; the URL becomes `/rooms/your-slug/`). For a room that spans
    several chapters, use a single number prefix (e.g. `19-reports.mdx`) and put `"19–20"` in `chapter`.
 2. Update every frontmatter field: `title`, `order` (unique), `chapter`, `track`, `difficulty`,
-   `minutes`, `summary`, `sources`, `questions` (must equal the number of `<Question>` boxes).
-3. Keep the five tasks: The idea · Watch the attack · Real cases · Spot it / stop it · Check yourself.
-4. On every `<Question>`, put `id` and `room` first, then `client:visible`; `room` must equal your slug.
-5. Run `npm test` — the content test checks ids, counts, slugs, task order and hydration.
+   `minutes`, `summary`, `sources`.
+3. Keep the four tasks: The idea · Watch the attack · Real cases · Spot it / stop it.
+4. Add the boss's question bank as `src/content/quizzes/NN-your-slug.json` (same name as the room):
+   `{ "questions": [ { "id", "prompt", "answer", "hint" } ] }` with exactly 10 questions. `answer` is a
+   string or a list of every accepted spelling; ids are kebab-case and unique across the whole site.
+   Each boss fight draws 5 of them.
+5. Run `npm test` — the content test checks the bank size, ids, accepted answers, task order and hydration.
 
 ### Writing rules
 
@@ -41,7 +44,8 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 - In MDX prose, put `<`, `>` and `{` inside inline code.
 - Task 1 must include a **Words to know** block.
 - Inside a Task, use `###` for sub-headings.
-- Never rename a published question `id`: saved progress is keyed by it.
+- Every question must be answerable from its own level's lesson. A hint nudges without giving the answer away, and no prompt or hint gives away its own or another question's answer.
+- Never rename or reuse a question `id`, and never edit `src/lib/legacy.ts`: saved progress and the old-save migration are keyed by them.
 - Keep AttackFlow labels at 24 characters or fewer.
 - Put `client:visible` as the first prop on `<AttackFlow>`.
 - Link to another room only with `<RoomLink slug="xss">Cross-Site Scripting</RoomLink>` (import it from `../../components/RoomLink.astro`). It fails the build if the room doesn't exist, so mention rooms that aren't published yet as plain text ("a later room").

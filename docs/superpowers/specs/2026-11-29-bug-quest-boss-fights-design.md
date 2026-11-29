@@ -42,13 +42,13 @@ Choices made in brainstorming:
 
 ### The Reveal / tamper fix
 - A pure state machine in `src/lib/run.ts` owns the run.
-- `answer(state, input)` and `reveal(state)` return the state unchanged unless `state.phase === 'asking'`, the current question is unanswered, and hearts > 0.
+- `answer(state, input, alreadySolved)` and `reveal(state)` return the state unchanged (`answer` reports `outcome: 'ignored'`) unless `state.phase === 'asking'`, the current question is unanswered, and hearts > 0.
 - The component's submit handler calls `answer()` with the current state. It never trusts the DOM, so a re-enabled input does nothing once a question is revealed, answered, or the run is over.
 - Each question element carries `data-question="<id>"`.
 
 ### Scoring changes (`src/lib/score.ts`)
 - `Level.total` becomes the bank size (used for XP).
-- Room frontmatter `questions` is removed. The old per-level counts live in a frozen table, `src/lib/legacy.ts` (`LEGACY_QUESTIONS`), used only for migration.
+- Room frontmatter `questions` is removed. The original question ids of each level live in a frozen table, `src/lib/legacy.ts` (`LEGACY_IDS`, 4–5 ids per level), used only for migration.
   - **Why a table:** the migration must see every level at once. The map's world-total stars only receive their own world's levels, so the counts can't travel as island props.
 - `LevelRef` stays `Pick<Level, 'id' | 'total'>`.
 - **Stars and clearing:**
@@ -56,10 +56,7 @@ Choices made in brainstorming:
   - `isCleared` = stars ≥ 1. The map tile's gold "cleared" background (`:has([data-stars='3'])`) stays reserved for a perfect ★★★ level, while the HUD's cleared count and CONTINUE count any level with ≥ 1★;
   - `clearedCount`, `starTotals` and `continueLevel` use `best`.
 - **XP:** `xpFor(progress, levels)` stays the same: `min(solved ids, total) × 100`.
-- **Migration.** `getBest(levels)` in the new `src/lib/best.ts` runs once, when the `bq-best-v1` key has never been written:
-  - for every level with `legacy > 0` and `progress[id].length >= legacy`, best = 3;
-  - it then writes the key.
-  - Before this change, only legacy ids could exist, so the count check is exact.
+- **Migration.** `getBest(progress)` in `src/lib/best.ts` migrates once, when `bq-best-v1` has never been written (or is invalid): every level whose `LEGACY_IDS` are all in `progress[id]` gets best = 3, then the key is written. Matching exact ids, not counts, means answers to new bank questions can never fake an old clear. Levels that were only partly solved start at 0★ but keep their XP.
 - **Events:** `recordRun` dispatches the same `progress-change` event, so the HUD, Stars and CONTINUE all update.
 
 ### Question banks (content)
@@ -69,10 +66,11 @@ Choices made in brainstorming:
   - ids are unique per bank and across the site;
   - `prompt` and `hint` are non-empty;
   - `answer` is a non-empty string or a non-empty array of them.
-- **Conversion:** the existing MDX quiz files become JSON with identical ids, prompts, answers and hints.
+- **Conversion:** The existing MDX quiz files become JSON with identical ids and accepted answers. Their prompts and hints were reworded only where they gave the answer away.
 - **New questions:** 5 or 6 per level, so every bank has exactly 10. They're written only from that level's own lesson text in `src/content/rooms/*.mdx`.
   - Answers are short typed answers (a word, header, code or flag) with an accepted-spellings list and a hint.
   - Ids are new kebab-case strings, unique site-wide, and never reused.
+- **Wording rules (all questions):** a hint nudges without giving the answer away. No prompt or hint gives away its own answer or another question's answer in the same bank. Deliberately allowed (37 flags in the leak check): generic topic words ('parameter', 'cookie', 'header'), either/or questions (hpp-php, hpp-tomcat, html-vs-xss), and 'name the bug' questions whose answer is the level title (xxe, rce, race-conditions).
   - Opus reviews each one: answerable from the lesson, one right idea, and reasonable spellings accepted.
 
 ### UI (`src/components/BossFight.tsx` + `.css`, replacing `Question`, `ProgressBar` and `LevelClear` on the quiz page)
@@ -143,11 +141,11 @@ Choices made in brainstorming:
   - `score.test.ts`: updated for `best`.
   - `wipe.test.ts`: `covered` is empty at 0, full at 1, and monotonic for each pattern.
   - `sound.test.ts`: gameover starts 4 notes.
-  - Content tests: every room has a JSON bank of exactly 10 with valid fields; ids unique site-wide; every legacy id still present (from a fixture snapshot of the converted banks); `LEGACY_QUESTIONS` matches those counts.
+  - Content tests: every room has a JSON bank of exactly 10 with valid fields; ids unique site-wide; every legacy id still present (checked against `LEGACY_IDS`); `LEGACY_IDS` holds 19 levels of 4 or 5 ids.
 - **Browser tests** (answers are looked up from the bank JSON by `data-question`):
   - a clean run gives ★★★, the LEVEL CLEAR dialog, NEXT focused, and the map tile at 3★;
   - two wrong answers then clearing gives ★☆☆;
-  - three misses give GAME OVER, and RETAKE draws at least 3 new questions;
+  - three misses give GAME OVER, and RETAKE starts a fresh run with full hearts (the ≥3-new rule is covered in `run.test.ts`);
   - Reveal, then removing `disabled` in the DOM and pressing Enter, changes nothing (no XP, no extra progress);
   - Esc leaves the results strip;
   - old fully solved saves show ★★★;
