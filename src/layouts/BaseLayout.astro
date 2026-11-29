@@ -8,13 +8,15 @@ import '@fontsource/ibm-plex-mono/400.css';
 import { BOOK, SITE_NAME, url } from '../lib/site';
 import Hud from '../components/Hud.tsx';
 import Sky from '../components/Sky.astro';
+import Bug from '../components/Bug.astro';
 import { getLevels } from '../lib/rooms';
 
 interface Props {
   title: string;
   description: string;
+  bug?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, bug = false } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
 const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 ---
@@ -71,6 +73,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
         </p>
       </div>
     </footer>
+    {bug && <Bug />}
     <script>
       import { isMuted, play, setMuted } from '../lib/sound';
 

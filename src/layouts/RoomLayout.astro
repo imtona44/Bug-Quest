@@ -21,7 +21,7 @@ const prevLevel = prev ? levels.find((l) => l.id === prev.id) : undefined;
 const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
 const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : `BOOK CHAPTER ${d.chapter}`;
 ---
-<BaseLayout title={d.title} description={d.summary}>
+<BaseLayout title={d.title} description={d.summary} bug>
   <nav class="level-strip pixel" aria-label="Breadcrumb">
     <a href={url('/')}>◀ MAP</a>
     <span aria-hidden="true">·</span>

@@ -313,6 +313,12 @@ test.describe('reduced motion', () => {
     const name = await panel.locator('.level-clear-star').first().evaluate((el) => getComputedStyle(el).animationName);
     expect(name).toBe('none');
   });
+  test('no bug ever crawls', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await page.clock.fastForward(60_000);
+    await expect(page.locator('.wander-bug')).toHaveCount(0);
+  });
 });
 
 test.describe('top bar on a phone', () => {
@@ -441,5 +447,31 @@ test.describe('attack diagram on a phone', () => {
         return mid >= b.x && mid <= b.x + b.width;
       })
       .toBe(true);
+  });
+});
+
+test.describe('wandering bug', () => {
+  test('crawls along the map and squashes on click', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/');
+    await expect(page.locator('.wander-bug')).toHaveCount(0);
+    await page.clock.fastForward(20_000);
+    const bug = page.locator('.wander-bug');
+    await expect(bug).toHaveCount(1);
+    await expect(page.locator('.bug-host')).toHaveAttribute('aria-hidden', 'true');
+    // The bug is moving, so dispatch the click instead of waiting for it to hold still.
+    await bug.dispatchEvent('click');
+    await expect(bug).toHaveClass(/is-squashed/);
+    await expect(bug.locator('.bug-bit')).toHaveCount(8);
+    await page.clock.runFor(500);
+    await expect(bug).toHaveCount(0);
+  });
+
+  test('never visits a quiz room', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/rooms/xss/quiz/');
+    await page.clock.fastForward(60_000);
+    await expect(page.locator('.bug-host')).toHaveCount(0);
+    await expect(page.locator('.wander-bug')).toHaveCount(0);
   });
 });

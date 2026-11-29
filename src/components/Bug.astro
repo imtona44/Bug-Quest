@@ -1,0 +1,40 @@
+<div class="bug-host" aria-hidden="true"></div>
+
+<script>
+  import { startBug } from '../lib/bug';
+  const host = document.querySelector<HTMLElement>('.bug-host');
+  if (host) startBug(host);
+</script>
+
+<style is:global>
+  /* A clipped strip along the bottom of the screen, so the crawling bug can never cause page scroll. */
+  .bug-host { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; overflow: hidden; pointer-events: none; z-index: 5; }
+  .wander-bug {
+    position: absolute;
+    left: 0;
+    bottom: 12px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: var(--action);
+    cursor: pointer;
+    pointer-events: auto;
+    animation: bug-crawl 16s linear 1 forwards;
+  }
+  .wander-bug.is-left { animation-name: bug-crawl-left; }
+  .wander-bug.is-squashed { animation-play-state: paused; cursor: default; }
+  .wander-bug svg { display: block; transform: rotate(90deg); }
+  .bug-squish { display: block; transform-origin: 50% 100%; transition: transform 120ms ease-out; }
+  .is-squashed .bug-squish { transform: scaleY(0.3); }
+  /* Two leg frames, 150 ms each, for the 16 s crawl: 16 / 0.3 = 53 cycles. */
+  .bug-legs-a { animation: bug-legs-a 0.3s steps(1) 53; }
+  .bug-legs-b { opacity: 0; animation: bug-legs-b 0.3s steps(1) 53; }
+  .bug-bit { position: absolute; left: 14px; top: 12px; width: 4px; height: 4px; background: var(--star-fill); animation: bug-bit 400ms ease-out forwards; }
+  @keyframes bug-crawl { from { transform: translateX(-40px); } to { transform: translateX(calc(100vw + 40px)); } }
+  @keyframes bug-crawl-left { from { transform: translateX(calc(100vw + 40px)) scaleX(-1); } to { transform: translateX(-40px) scaleX(-1); } }
+  @keyframes bug-legs-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes bug-legs-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+  @keyframes bug-bit { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+</style>
