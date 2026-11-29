@@ -62,7 +62,7 @@
     },
     {
       "id": "logic-github",
-      "prompt": "Egor Homakov showed mass assignment on which site that used Rails?",
+      "prompt": "In 2012, Egor Homakov showed Rails' risky 'save every field' default on which site?",
       "answer": [
         "GitHub",
         "git hub"
@@ -71,7 +71,7 @@
     },
     {
       "id": "logic-allowlist",
-      "prompt": "Developers fix mass assignment by saving only the fields on an ___ of expected fields.",
+      "prompt": "To stop requests setting fields like 'role', developers save only the fields on an ___ of expected ones.",
       "answer": [
         "allow-list",
         "allow list",
@@ -83,7 +83,7 @@
     },
     {
       "id": "logic-endpoint",
-      "prompt": "An address on a site that a request is sent to, like /admin/settings, is called an ___.",
+      "prompt": "An address on a site that a request is sent to is called an ___.",
       "answer": [
         "endpoint",
         "an endpoint",
@@ -118,15 +118,19 @@
       "hint": "Look at the first bullet in Task 4."
     },
     {
-      "id": "logic-aws",
-      "prompt": "The bucket in the HackerOne case let anyone with a free account from which company write files?",
+      "id": "logic-debug-page",
+      "prompt": "Open cloud storage, a default password left in place, and which kind of page left switched on are all configuration bugs?",
       "answer": [
-        "Amazon",
-        "AWS",
-        "Amazon Web Services",
-        "amazon web service"
+        "debug",
+        "debug page",
+        "a debug page",
+        "debug pages",
+        "the debug page",
+        "status page",
+        "status pages",
+        "a status page"
       ],
-      "hint": "The same company that runs S3."
+      "hint": "Developers use it to find their own mistakes, and should turn it off before going live."
     }
   ]
 }

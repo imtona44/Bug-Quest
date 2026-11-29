@@ -71,7 +71,7 @@
     },
     {
       "id": "race-atomic",
-      "prompt": "Doing a check and an update all at once, with nothing able to slip in between, is called doing it ___.",
+      "prompt": "Making the check and the update one database step, with nothing able to slip in between, is called doing it ___.",
       "answer": [
         "atomically",
         "atomic",

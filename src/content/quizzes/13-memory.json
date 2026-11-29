@@ -52,14 +52,22 @@
       "hint": "It's in the Words to know list."
     },
     {
-      "id": "mem-integer",
-      "prompt": "A number that grows past its maximum and wraps around to a small one is called an ___ overflow.",
+      "id": "mem-php-4gb",
+      "prompt": "In the PHP ftp_genlist() case, about how much data did a server have to send to make the count wrap around?",
       "answer": [
-        "integer",
-        "integer overflow",
-        "an integer overflow"
+        "4 GB",
+        "4gb",
+        "about 4 gb",
+        "about 4gb",
+        "just over 4 gb",
+        "more than 4 gb",
+        "over 4 gb",
+        "4 gigabytes",
+        "four gigabytes",
+        "about 4 gigabytes",
+        "4"
       ],
-      "hint": "Think of a car's mileage counter rolling over."
+      "hint": "Look at the PHP case."
     },
     {
       "id": "mem-heartbleed",
@@ -68,7 +76,7 @@
         "Heartbleed",
         "heart bleed"
       ],
-      "hint": "Look at the out-of-bounds read bullet."
+      "hint": "It is in the list of mistakes at the top of Task 1."
     },
     {
       "id": "mem-null",
@@ -85,12 +93,11 @@
     },
     {
       "id": "mem-asan",
-      "prompt": "Which memory-checking tool shows exactly where a program read or wrote out of bounds?",
+      "prompt": "Which memory-checking tool shows exactly where a program went past the end of a buffer?",
       "answer": [
         "AddressSanitizer",
         "address sanitizer",
-        "asan",
-        "addresssanitizer"
+        "asan"
       ],
       "hint": "Look in Task 4, where hunters look."
     },
@@ -106,13 +113,17 @@
     },
     {
       "id": "mem-dos",
-      "prompt": "Crashing someone else's live server while fuzzing it counts as what kind of attack?",
+      "prompt": "Crashing someone else's live server while testing it counts as what kind of attack?",
       "answer": [
-        "denial of service",
         "denial-of-service",
-        "dos",
+        "denial of service",
+        "denial-of-service attack",
+        "denial of service attack",
+        "a denial-of-service attack",
         "a denial of service attack",
-        "denial of service attack"
+        "dos",
+        "dos attack",
+        "a dos attack"
       ],
       "hint": "It stops real users from getting in."
     }

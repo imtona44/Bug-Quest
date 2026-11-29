@@ -48,14 +48,22 @@
       "hint": "It sounds like the code for a bank card."
     },
     {
-      "id": "idor-name",
-      "prompt": "What does IDOR stand for?",
+      "id": "idor-fix-time",
+      "prompt": "How quickly did Binary.com fix the bug Mahmoud Gamal found?",
       "answer": [
-        "insecure direct object reference",
-        "insecure direct object references",
-        "insecure direct object reference attack"
+        "within a day",
+        "a day",
+        "one day",
+        "1 day",
+        "in a day",
+        "within one day",
+        "within 1 day",
+        "in one day",
+        "in 1 day",
+        "24 hours",
+        "within 24 hours"
       ],
-      "hint": "Four words, in the level's title."
+      "hint": "Look at the end of the Binary.com case."
     },
     {
       "id": "idor-uuid",
@@ -68,14 +76,17 @@
       "hint": "Four letters."
     },
     {
-      "id": "idor-authn",
-      "prompt": "Checking who you are, like logging in, is called ___.",
+      "id": "idor-administration-id",
+      "prompt": "In the Moneybird case, which long, random ID named the business in the app-creation request?",
       "answer": [
-        "authentication",
-        "authn",
-        "authentication check"
+        "administration_id",
+        "administration id",
+        "the administration_id",
+        "administrationid",
+        "administration_id parameter",
+        "the administration id"
       ],
-      "hint": "Not authorization, the other one."
+      "hint": "It showed up in the address bar when B opened A's business."
     },
     {
       "id": "idor-burp",

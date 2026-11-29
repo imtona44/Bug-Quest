@@ -85,14 +85,16 @@
       "hint": "Careful: it has a different meaning in bug bounty programs."
     },
     {
-      "id": "oauth-token",
-      "prompt": "A temporary pass that lets an app act on your behalf is called an access ___.",
+      "id": "oauth-auth-code",
+      "prompt": "A short-lived code the app swaps for an access token behind the scenes is called an ___ code.",
       "answer": [
-        "token",
-        "access token",
-        "an access token"
+        "authorization",
+        "authorisation",
+        "authorization code",
+        "authorisation code",
+        "an authorization code"
       ],
-      "hint": "It's what the redirect delivers."
+      "hint": "It's in the Words to know list."
     },
     {
       "id": "oauth-pkce",
@@ -115,7 +117,7 @@
     },
     {
       "id": "oauth-exact",
-      "prompt": "Developers should register redirect URIs and compare them ___, never just the start.",
+      "prompt": "Developers should compare redirect URIs with the registered ones ___, with nothing extra allowed.",
       "answer": [
         "exactly",
         "exact",

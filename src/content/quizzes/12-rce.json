@@ -68,15 +68,16 @@
       "hint": "A popular site for sharing code."
     },
     {
-      "id": "rce-shell",
-      "prompt": "What is the program that runs typed commands on a server, like a command prompt?",
+      "id": "rce-www-data",
+      "prompt": "In the ping demo, which user did the server turn out to be running as?",
       "answer": [
-        "shell",
-        "the shell",
-        "a shell",
-        "command shell"
+        "www-data",
+        "www data",
+        "wwwdata",
+        "the www-data user",
+        "www-data user"
       ],
-      "hint": "The ping example hands the whole line to it."
+      "hint": "Look at the output in the last steps of the demo."
     },
     {
       "id": "rce-reverse-shell",
@@ -103,16 +104,16 @@
     },
     {
       "id": "rce-gitrob",
-      "prompt": "Which tool did Michiel Prins use to scan Algolia's public code on GitHub?",
+      "prompt": "In the Algolia case, which tool did Michiel Prins use to scan the company's and its employees' code?",
       "answer": [
         "Gitrob",
         "git rob"
       ],
-      "hint": "Look at the Algolia case."
+      "hint": "It is named in the first sentence of the Algolia case."
     },
     {
       "id": "rce-imagetragick",
-      "prompt": "What nickname was given to the ImageMagick flaws made public in May 2016?",
+      "prompt": "What nickname was given to the image-library flaws made public in May 2016?",
       "answer": [
         "ImageTragick",
         "image tragick",

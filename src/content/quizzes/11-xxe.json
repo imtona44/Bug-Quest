@@ -47,14 +47,15 @@
       "hint": "Three letters, used for map tracks."
     },
     {
-      "id": "xxe-entity",
-      "prompt": "In the walkthrough, a named shortcut like &xxe; that the parser swaps for text is called an ___.",
+      "id": "xxe-parser",
+      "prompt": "What is the code on a website that reads XML and works out what it means called?",
       "answer": [
-        "entity",
-        "an entity",
-        "xml entity",
-        "external entity",
-        "entities"
+        "parser",
+        "the parser",
+        "a parser",
+        "xml parser",
+        "an xml parser",
+        "the xml parser"
       ],
       "hint": "It's in the Words to know list."
     },
@@ -71,14 +72,15 @@
       "hint": "It uses a separate channel."
     },
     {
-      "id": "xxe-office",
-      "prompt": "Office files like .docx and .xlsx are zipped files full of which format?",
+      "id": "xxe-hostname",
+      "prompt": "Which harmless server file does Test safely say to read only if the program's rules allow it?",
       "answer": [
-        "xml",
-        "zipped xml",
-        "xml files"
+        "/etc/hostname",
+        "etc/hostname",
+        "hostname",
+        "the hostname file"
       ],
-      "hint": "Look at the first Task 1 paragraph about where this data format hides."
+      "hint": "Look at the Test safely bullet in Task 4."
     },
     {
       "id": "xxe-content-type",
@@ -93,27 +95,27 @@
       "hint": "It tells the server what format the body is in."
     },
     {
-      "id": "xxe-fix-dtd",
-      "prompt": "Developers fix XXE by turning off external entities and ___ in the XML parser.",
+      "id": "xxe-detectify",
+      "prompt": "In the Google case, which security company's team uploaded the button file?",
       "answer": [
-        "DTD",
-        "dtds",
-        "the dtd",
-        "document type definitions",
-        "dtd support"
+        "Detectify",
+        "detectify's team",
+        "the detectify team",
+        "detectify team",
+        "detectify's security team"
       ],
-      "hint": "The section at the top of an XML file."
+      "hint": "Look at the Google case."
     },
     {
       "id": "xxe-issue",
-      "prompt": "Which file naming the operating system did Wikiloc's server send back out-of-band?",
+      "prompt": "Which file, naming the operating system, did Sopas get Wikiloc's server to send back?",
       "answer": [
         "/etc/issue",
         "etc/issue",
         "issue",
         "the issue file"
       ],
-      "hint": "It lives next to /etc/passwd in the same folder."
+      "hint": "Look at the second paragraph of the Wikiloc case."
     }
   ]
 }

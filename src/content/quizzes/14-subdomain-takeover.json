@@ -86,7 +86,7 @@
     },
     {
       "id": "sub-nosuchbucket",
-      "prompt": "Which S3 error message hints that a bucket name may be free to claim?",
+      "prompt": "Which 'not found' style error from Amazon's cloud storage hints that a name may be free to claim?",
       "answer": [
         "NoSuchBucket",
         "no such bucket",
