@@ -30,8 +30,8 @@ const rightAnswer = (slug: string, id: string) => {
   const a = bankOf(fileOf(slug)).find((q) => q.id === id)!.answer;
   return Array.isArray(a) ? a[0] : a;
 };
-/** The end-of-run screen (Task 3 turns this into the pop-up dialog). */
-const endScreen = (page: Page) => page.getByTestId('run-results');
+/** The end-of-run pop-up. */
+const endScreen = (page: Page) => page.getByTestId('run-dialog');
 
 /** Start from a known save: `best` is always written, so the one-time migration never runs. */
 async function seed(page: Page, data: { progress?: Record<string, string[]>; best?: Record<string, number> }) {
@@ -175,6 +175,11 @@ test('a clean boss fight clears the level with three stars', async ({ page }) =>
   await expect(page.getByTestId('boss')).toContainText(`Q 1/${n}`);
   await expect(page.getByTestId('boss').getByRole('textbox')).not.toBeFocused(); // no focus steal on load
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+  const first = await currentQuestion(page);
+  await submitAnswer(page, rightAnswer('xss', first));
+  await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toHaveText(`Correct. Question 2 of ${n}.`);
+  // Wait out the ribbon so playRun starts on question 2, not on the answered one.
+  await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first);
   await playRun(page, 'xss');
   const end = endScreen(page);
   await expect(end).toContainText('LEVEL CLEAR!');
@@ -216,6 +221,33 @@ test('three misses end the run, and a retake starts a fresh one', async ({ page 
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
   await expect(page.getByTestId('boss')).toContainText(`Q 1/${runSizeOf('sqli')}`);
   await expect(page.getByTestId('boss').getByRole('textbox')).toBeFocused();
+});
+
+test('the result pops up as a dialog that takes focus, and Esc leaves the results on the page', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/xss/quiz/');
+  await playRun(page, 'xss');
+  const dialog = page.getByTestId('run-dialog');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveJSProperty('open', true);
+  expect(await dialog.evaluate((d) => d.matches(':modal'))).toBe(true);
+  await expect(page.getByRole('dialog', { name: 'LEVEL CLEAR!' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  const strip = page.getByTestId('run-results');
+  await expect(strip).toContainText('LEVEL CLEAR!');
+  await strip.getByRole('button', { name: '↻ RETAKE' }).click();
+  await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+});
+
+test('game over pops up with RETAKE focused', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/sqli/quiz/');
+  await currentQuestion(page);
+  for (let i = 0; i < 3; i++) await submitAnswer(page, 'definitely-not-it');
+  await expect(page.getByRole('dialog', { name: 'GAME OVER' })).toBeVisible();
+  await expect(page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' })).toBeFocused();
 });
 
 test('Reveal costs a heart and cannot be undone from DevTools', async ({ page }) => {
@@ -355,10 +387,13 @@ test.describe('reduced motion', () => {
     await submitAnswer(page, rightAnswer('xss', first));
     // Reduced motion skips the 900 ms ribbon: the next question is there at once and no ribbon ever shows.
     await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first, { timeout: 300 });
-    await expect(page.locator('.boss-ribbon')).toHaveCount(0);
+    await expect(page.locator('.boss-ribbon')).toHaveCount(0, { timeout: 0 });
     await playRun(page, 'xss');
     await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await expect(endScreen(page)).toContainText('LEVEL CLEAR!');
+    const box = page.locator('.run-box');
+    expect(await box.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await expect(page.locator('.run-sparkle')).toHaveCount(0);
   });
   test('no bug ever crawls', async ({ page }) => {
     await page.clock.install();

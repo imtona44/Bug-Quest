@@ -1,0 +1,75 @@
+.run-dialog { padding: 18px 22px 0; border: 0; background: transparent; overflow: visible; width: min(92vw, 26rem); color: var(--console-ink); }
+.run-dialog::backdrop { background: rgba(14, 12, 26, 0.7); animation: run-fade 200ms ease-out both; }
+.run-box { position: relative; animation: run-pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.run-dialog .run-summary { padding-top: 2.4rem; border-width: 4px; }
+
+/* The red ribbon across the top, with notched tails (border triangles, no radius). */
+.run-dialog .run-title {
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  top: -18px;
+  z-index: 1;
+  margin: 0;
+  height: 36px;
+  line-height: 36px;
+  color: var(--action-ink);
+  background: var(--action);
+  box-shadow: 0 5px 0 var(--action-shadow);
+  animation: run-ribbon 240ms ease-out 120ms both;
+}
+.run-dialog .run-title::before,
+.run-dialog .run-title::after { content: ''; position: absolute; top: 10px; border: 18px solid var(--action-shadow); z-index: -1; }
+.run-dialog .run-title::before { left: -20px; border-left-color: transparent; }
+.run-dialog .run-title::after { right: -20px; border-right-color: transparent; }
+.run-dialog .is-over .run-title { color: var(--action-ink); background: var(--bad); box-shadow: 0 5px 0 #5a1a10; }
+.run-dialog .is-over .run-title::before,
+.run-dialog .is-over .run-title::after { border-color: #5a1a10; }
+.run-dialog .is-over .run-title::before { border-left-color: transparent; }
+.run-dialog .is-over .run-title::after { border-right-color: transparent; }
+
+/* Stars pop in one by one after the box lands. */
+.run-dialog .run-stars .star-on { animation: run-star 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.run-dialog .run-stars .star-on:nth-child(1) { animation-delay: 360ms; }
+.run-dialog .run-stars .star-on:nth-child(2) { animation-delay: 480ms; }
+.run-dialog .run-stars .star-on:nth-child(3) { animation-delay: 600ms; }
+
+/* The gold sparkle sprite from the old level-clear panel, centred behind the stars. */
+.run-sparkle {
+  position: absolute;
+  left: 50%;
+  top: 4.5rem;
+  width: 224px;
+  height: 216px;
+  margin: -108px 0 0 -112px;
+  background-repeat: no-repeat;
+  background-size: 1568px 1296px;
+  background-position: 0 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+  z-index: 2;
+  /* One 1.4s run: x steps through the 7 columns once per row (6 rows); y steps through the rows once and holds past the last row (blank frame). */
+  animation:
+    run-sparkle-x 0.2333s steps(7) 6,
+    run-sparkle-y 1.4s steps(6) 1 forwards;
+}
+
+@keyframes run-fade { from { opacity: 0; } }
+@keyframes run-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  70% { opacity: 1; transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes run-ribbon { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes run-star {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+@keyframes run-sparkle-x { from { background-position-x: 0; } to { background-position-x: -1568px; } }
+@keyframes run-sparkle-y { from { background-position-y: 0; } to { background-position-y: -1296px; } }
+
+/* The global kill switch covers elements and ::before/::after, but not ::backdrop. */
+@media (prefers-reduced-motion: reduce) {
+  .run-dialog::backdrop { animation: none; }
+}

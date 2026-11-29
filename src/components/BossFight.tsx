@@ -4,7 +4,7 @@ import { getBest, recordRun } from '../lib/best';
 import { HEARTS, answer, next, reveal, runStars, startRun, type BankQuestion, type RunState } from '../lib/run';
 import type { Stars } from '../lib/score';
 import { play } from '../lib/sound';
-import RunSummary from './RunSummary';
+import RunDialog from './RunDialog';
 import './BossFight.css';
 
 interface Props {
@@ -14,13 +14,15 @@ interface Props {
   next: { href: string; label: string };
   chapterHref: string;
   mapHref: string;
+  /** url('/fx/level-clear-sparkle.png'), so it follows the site's base path. */
+  sparkleSrc: string;
 }
 
 /** How long the "CORRECT!" ribbon shows before the next question. */
 const RIBBON_MS = 900;
 const hearts = (n: number) => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
 
-export default function BossFight({ room, bank, next: nextLevel, chapterHref, mapHref }: Props) {
+export default function BossFight({ room, bank, next: nextLevel, chapterHref, mapHref, sparkleSrc }: Props) {
   const inputId = useId();
   // Drawn on the client only (random), so the server renders a loading line.
   const [run, setRun] = useState<RunState | null>(null);
@@ -42,6 +44,14 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     setRun(startRun(bank));
     return () => window.clearTimeout(timer.current);
   }, [bank]);
+
+  // Reset the answer box where the question advances, so the new question never flashes the old answer.
+  const advance = (s: RunState) => {
+    setValue('');
+    setShowHint(false);
+    setWrongTries(0);
+    return next(s);
+  };
 
   // A new question: clear the box, hint and wrong count; focus the input once the player is playing.
   useEffect(() => {
@@ -98,7 +108,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     const after = state.index + 1;
     setSay(after >= state.questions.length ? 'Correct. Level clear!' : `Correct. Question ${after + 1} of ${state.questions.length}.`);
     if (reduce.current) {
-      setRun(next(state));
+      setRun(advance(state));
       return;
     }
     setRun(state);
@@ -106,7 +116,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       setRibbon(null);
-      setRun((s) => (s ? next(s) : s));
+      setRun((s) => (s ? advance(s) : s));
     }, RIBBON_MS);
   }
 
@@ -200,7 +210,7 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
             </div>
           )}
           {run.phase === 'revealed' && (
-            <button ref={nextRef} type="button" className="btn boss-next" onClick={() => setRun(next(run))}>
+            <button ref={nextRef} type="button" className="btn boss-next" onClick={() => setRun(advance(run))}>
               ▶ NEXT
             </button>
           )}
@@ -208,20 +218,20 @@ export default function BossFight({ room, bank, next: nextLevel, chapterHref, ma
       )}
 
       {ended && (
-        <div data-testid="run-results">
-          <RunSummary
-            kind={run.phase === 'clear' ? 'clear' : 'over'}
-            stars={runStars(run)}
-            best={best}
-            xp={run.xp}
-            right={run.right}
-            total={total}
-            next={nextLevel}
-            chapterHref={chapterHref}
-            mapHref={mapHref}
-            onRetake={retake}
-          />
-        </div>
+        <RunDialog
+          key={run.questions.map((x) => x.id).join()}
+          sparkleSrc={sparkleSrc}
+          kind={run.phase === 'clear' ? 'clear' : 'over'}
+          stars={runStars(run)}
+          best={run.phase === 'clear' ? (Math.max(best, runStars(run)) as Stars) : best}
+          xp={run.xp}
+          right={run.right}
+          total={total}
+          next={nextLevel}
+          chapterHref={chapterHref}
+          mapHref={mapHref}
+          onRetake={retake}
+        />
       )}
 
       {ribbon && (
