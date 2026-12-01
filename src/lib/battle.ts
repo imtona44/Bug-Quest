@@ -28,6 +28,11 @@ const fresh = (rand: () => number) => shuffle(ALL, rand);
 
 export const current = (s: Battle): Question => s.questions[Math.min(s.index, s.questions.length - 1)];
 
+/** Ids of every question shown in a fight, for a retake: the fight's questions plus each one a Swap skipped. */
+export function retakeIds(s: Pick<Battle, 'questions'>, skippedIds: readonly string[]): string[] {
+  return [...new Set([...s.questions.map((q) => q.id), ...skippedIds])];
+}
+
 export function startBattle(bank: readonly Question[], lastIds: readonly string[] = [], rand: () => number = Math.random): Battle {
   const questions = drawRun(bank, lastIds, rand);
   return {

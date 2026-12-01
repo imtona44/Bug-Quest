@@ -118,7 +118,9 @@
   line-height: 1.8;
   color: var(--muted);
 }
-.boss-name { color: var(--console-gold); }
+/* On the page background, so it follows the theme: 5.56:1 on day cream, 11.5:1 on night. */
+.boss-name { color: var(--star); }
+.battle:focus { outline: none; }
 .boss-hp { display: inline-flex; gap: 3px; }
 .hp-seg { display: block; width: 14px; height: 12px; background: var(--action); border: 2px solid var(--shadow); }
 .hp-seg.is-empty { background: transparent; border-color: var(--muted); }
@@ -164,6 +166,7 @@
 .option .key { flex: none; font-family: var(--font-pixel); font-size: 0.7rem; color: var(--card-link); }
 .option.is-right { border-color: #3f8f3a; background: #d6efc9; }
 .option.is-wrong { border-color: var(--action); background: #f3cfc6; }
+.option.is-locked { opacity: 0.5; cursor: not-allowed; }
 .option.is-removed { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
 .explain { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-left: 6px solid var(--console-gold); background: var(--console-deep); }
 .skipped { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-left: 6px solid var(--console-teal); background: var(--console-deep); color: var(--console-teal); }
@@ -197,10 +200,10 @@
 
 /* The red "CORRECT!" ribbon: centred on screen, flashes, then floats away. */
 .boss-ribbon {
-  position: fixed;
+  position: absolute;
   left: 50%;
-  top: 45%;
-  z-index: 20;
+  top: 40%;
+  z-index: 5;
   padding: 0.8rem 1.6rem;
   font-size: clamp(0.7rem, 3vw, 0.9rem);
   white-space: nowrap;

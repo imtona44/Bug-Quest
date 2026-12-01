@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { createPortal } from 'react-dom';
 import { getProgress, getSolved, markSolved } from '../lib/progress';
 import { getBest, markCleared, recordRun } from '../lib/best';
 import {
@@ -8,6 +7,7 @@ import {
   choose,
   current,
   endSwap,
+  retakeIds,
   startBattle,
   useFifty as fiftyItem,
   useHeal as healItem,
@@ -99,6 +99,7 @@ export default function BossFight({
   const timers = useRef<number[]>([]);
   const skippedIds = useRef<string[]>([]);
   const boxRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const reduce = useRef(false);
   // Only move focus after the player has acted (never on page load).
@@ -115,6 +116,11 @@ export default function BossFight({
       fn();
     }, ms);
     timers.current.push(id);
+  };
+  // Clear first, then set on the next tick, so the same message twice in a row is read out twice.
+  const announce = (text: string) => {
+    setSay('');
+    later(() => setSay(text), 30);
   };
   const clearTimers = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -165,6 +171,8 @@ export default function BossFight({
   // After a wrong answer, NEXT takes focus.
   useEffect(() => {
     if (b?.phase === 'revealed') nextRef.current?.focus();
+    // The question box is gone on a clear: park focus on the battle until the dialog opens and takes it.
+    if (b?.phase === 'clear') rootRef.current?.focus({ preventScroll: true });
   }, [b?.phase]);
 
   if (!b) {
@@ -189,13 +197,17 @@ export default function BossFight({
     if (s.phase !== 'clear') return;
     recordRun(room, battleStars(s), getProgress());
     markCleared(room);
-    play('win');
     if (reduce.current) {
+      play('win');
       setShowEnd(true);
       return;
     }
     patch({ bossDead: true });
-    later(() => setShowEnd(true), BOSS_DEFEAT_MS);
+    // The fanfare follows the boss's defeat.
+    later(() => {
+      play('win');
+      setShowEnd(true);
+    }, BOSS_DEFEAT_MS);
   }
 
   function nextQuestion() {
@@ -212,6 +224,7 @@ export default function BossFight({
     interacted.current = true;
     const s = bRef.current;
     if (!s) return;
+    if (s.phase === 'swapping') return announce('Wait for the new question');
     const option = s.order[slot];
     const asked = current(s);
     const { state, outcome } = choose(s, option, getSolved(room).includes(asked.id));
@@ -222,7 +235,11 @@ export default function BossFight({
     if (outcome === 'right') {
       markSolved(room, asked.id);
       play('slash');
-      setSay(`Correct. You slashed the ${boss.name}. ${total - state.right} HP left.`);
+      announce(
+        s.index === total - 1
+          ? `Correct. You defeated the ${boss.name}!`
+          : `Correct. You slashed the ${boss.name}. ${total - state.right} HP left.`,
+      );
       if (reduce.current) {
         nextQuestion();
         return;
@@ -241,7 +258,7 @@ export default function BossFight({
     // Wrong: the boss strikes.
     play('strike');
     const over = state.phase === 'over';
-    setSay(
+    announce(
       over
         ? `Game over. The answer was ${right(asked)}.`
         : `Wrong. The ${boss.name} hit you. ${hearts(state.hearts)} left. The answer was ${right(asked)}.`,
@@ -258,13 +275,15 @@ export default function BossFight({
     later(() => patch({ heroHurt: true }), 200);
     later(() => {
       patch({ bossAtk: false });
-      if (over) {
-        patch({ heroHurt: false, heroDead: true });
-        play('lose');
-      }
+      if (over) patch({ heroHurt: false, heroDead: true });
     }, STRIKE_MS);
-    if (over) later(() => setShowEnd(true), STRIKE_MS + HERO_DEFEAT_MS);
-    else later(() => patch({ heroHurt: false }), STRIKE_MS + 150);
+    if (over) {
+      // The sad tune follows the hero's fall.
+      later(() => {
+        play('lose');
+        setShowEnd(true);
+      }, STRIKE_MS + HERO_DEFEAT_MS);
+    } else later(() => patch({ heroHurt: false }), STRIKE_MS + 150);
   }
 
   function tryItem(kind: ItemKind) {
@@ -272,26 +291,27 @@ export default function BossFight({
     const s = bRef.current;
     if (!s) return;
     setFought(true);
-    if (s.phase !== 'asking') return setSay('Not now');
-    if (s.itemUsed) return setSay('One item per question');
-    if (items[kind] <= 0) return setSay(`No ${ITEM_NAME[kind]} left`);
+    if (s.phase !== 'asking') return announce('Not now');
+    if (s.itemUsed) return announce('One item per question');
+    // Fresh storage, not the React copy: another tab may have spent the item.
+    if (getItems()[kind] <= 0) return announce(`No ${ITEM_NAME[kind]} left`);
     const n = kind === 'fifty' ? fiftyItem(s) : kind === 'swap' ? swapItem(s) : healItem(s);
     if (n === s) {
-      setSay(kind === 'heal' ? 'Hearts are full' : kind === 'swap' ? 'No questions left to swap' : 'Not now');
+      announce(kind === 'heal' ? 'Hearts are full' : kind === 'swap' ? 'No questions left to swap' : 'Not now');
       return;
     }
-    spendItem(kind);
+    if (!spendItem(kind)) return announce(`No ${ITEM_NAME[kind]} left`);
     if (kind === 'fifty') {
       commit(n);
-      setSay('Used 50/50: two wrong answers removed.');
+      announce('Used 50/50: two wrong answers removed.');
     } else if (kind === 'heal') {
       commit(n);
-      setSay(`Healed. ${hearts(n.hearts)} left.`);
+      announce(`Healed. ${hearts(n.hearts)} left.`);
       if (!reduce.current) setHealing(true);
     } else {
       const old = n.skipped!;
       skippedIds.current.push(old.id);
-      setSay(`Swapped. The skipped answer was ${right(old)}.`);
+      announce(`Swapped. The skipped answer was ${right(old)}.`);
       if (reduce.current) {
         commit(endSwap(n));
       } else {
@@ -318,7 +338,7 @@ export default function BossFight({
     const s = bRef.current;
     if (!s) return;
     // Everything shown this fight counts as seen: the questions drawn, plus any a Swap skipped.
-    const last = [...s.questions.map((x) => x.id), ...skippedIds.current];
+    const last = retakeIds(s, skippedIds.current);
     skippedIds.current = [];
     clearTimers();
     setRibbon(null);
@@ -340,7 +360,7 @@ export default function BossFight({
   const swapping = b.phase === 'swapping' && b.skipped;
 
   return (
-    <div className="battle on-console" data-testid="boss" data-world={world}>
+    <div className="battle on-console" data-testid="boss" data-world={world} ref={rootRef} tabIndex={-1}>
       <div className="arena" aria-hidden="true">
         <div
           className={`fighter fighter--boss${fx.bossAtk ? ' is-attacking' : ''}${fx.bossHurt ? ' is-hurt' : ''}${fx.bossDead ? ' is-defeated' : ''}${fx.blink ? ' is-blinking' : ''}`}
@@ -349,6 +369,7 @@ export default function BossFight({
           <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
         </div>
         <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
+        {ribbon && <div className="boss-ribbon pixel">{ribbon}</div>}
         <div
           className={`fighter fighter--hero${fx.heroAtk ? ' is-attacking' : ''}${fx.heroHurt ? ' is-hurt' : ''}${fx.heroDead ? ' is-defeated' : ''}`}
         >
@@ -405,13 +426,15 @@ export default function BossFight({
               const removed = b.removed.includes(option);
               const isRight = answered && option === q.correct;
               const isWrong = (b.phase === 'revealed' || b.phase === 'over') && picked === option;
+              const locked = b.phase === 'swapping';
               return (
                 <button
                   key={slot}
                   type="button"
-                  className={`option${isRight ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}${removed ? ' is-removed' : ''}`}
+                  className={`option${isRight ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}${removed ? ' is-removed' : ''}${locked ? ' is-locked' : ''}`}
                   data-slot={slot}
-                  aria-disabled={removed ? 'true' : undefined}
+                  aria-label={`${KEYS[slot]}: ${q.options[option]}${removed ? ', removed' : ''}`}
+                  aria-disabled={removed || locked ? 'true' : undefined}
                   onClick={() => pick(slot)}
                 >
                   <span className="key">{KEYS[slot]}</span> {q.options[option]}
@@ -441,6 +464,7 @@ export default function BossFight({
                 type="button"
                 className={`item${items[kind] <= 0 ? ' is-empty' : ''}`}
                 data-item={kind}
+                aria-label={`${ITEM_NAME[kind]}, ${items[kind]} left`}
                 onClick={() => tryItem(kind)}
               >
                 {ITEM_LABEL[kind]} ×{items[kind]}
@@ -467,14 +491,6 @@ export default function BossFight({
           onRetake={retake}
         />
       )}
-
-      {ribbon &&
-        createPortal(
-          <div className="boss-ribbon pixel" aria-hidden="true">
-            {ribbon}
-          </div>,
-          document.body,
-        )}
     </div>
   );
 }

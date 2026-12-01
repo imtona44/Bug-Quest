@@ -167,7 +167,6 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       document.addEventListener('click', (e) => {
         const target = e.target instanceof Element ? e.target : null;
         if (!target) return;
-        if (target.closest('.question button[type="submit"]')) return; // answers get correct or wrong instead
         if (target.closest('[aria-disabled="true"]')) return; // a used Hint or spent flow button does nothing, so no blip
         if (target.closest(CLICKY)) play('click');
       });

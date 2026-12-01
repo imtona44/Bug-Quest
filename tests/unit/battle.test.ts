@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RUN_SIZE, HEARTS } from '../../src/lib/run';
-import { advance, battleStars, choose, current, endSwap, startBattle, useFifty, useHeal, useSwap, type Battle } from '../../src/lib/battle';
+import { advance, battleStars, choose, current, endSwap, retakeIds, startBattle, useFifty, useHeal, useSwap, type Battle } from '../../src/lib/battle';
 import type { OptionIndex, Question } from '../../src/lib/questions';
 
 const bank: Question[] = Array.from({ length: 10 }, (_, i) => ({
@@ -20,6 +20,24 @@ describe('startBattle', () => {
     expect(s.pool).toHaveLength(10 - RUN_SIZE);
     expect(s.pool.some((q) => s.questions.includes(q))).toBe(false);
     expect([...s.order].sort()).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('retakeIds', () => {
+  it('lists the fight questions plus every question a Swap skipped, once each', () => {
+    let s = startBattle(bank, [], seeded());
+    const first = current(s);
+    s = useSwap(s, seeded(3));
+    expect(s.skipped).toBe(first);
+    const ids = retakeIds(s, [first.id]);
+    expect(ids).toContain(first.id);
+    for (const q of s.questions) expect(ids).toContain(q.id);
+    expect(ids).toHaveLength(new Set(ids).size);
+    expect(ids).toHaveLength(RUN_SIZE + 1);
+  });
+  it('without a swap it is just the fight questions', () => {
+    const s = startBattle(bank, [], seeded());
+    expect(retakeIds(s, [])).toEqual(s.questions.map((q) => q.id));
   });
 });
 

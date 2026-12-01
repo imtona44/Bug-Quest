@@ -63,11 +63,13 @@ async function currentPrompt(page: Page) {
 async function pick(page: Page, slug: string, right: boolean) {
   const bank = bankOf(fileOf(slug));
   const prompt = await currentPrompt(page);
-  const q = bank.find((x) => prompt.includes(x.prompt))!;
+  const q = bank.find((x) => x.prompt.trim() === prompt)!;
+  expect(q, `no bank question with the prompt "${prompt}"`).toBeDefined();
   const want = rightText(q);
   const buttons = page.locator('.option:not(.is-removed)');
   const texts = await buttons.allInnerTexts();
   const i = texts.findIndex((t) => (t.replace(/^[A-D]\s*/, '').trim() === want) === right);
+  expect(i, `no ${right ? 'right' : 'wrong'} option among ${JSON.stringify(texts)}`).toBeGreaterThanOrEqual(0);
   await buttons.nth(i).click();
 }
 
@@ -1274,6 +1276,37 @@ test.describe('boss battle', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).fifty)).toBe(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).heal)).toBe(1);
   });
+  test('the same refusal twice in a row is announced twice', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 2, swap: 0, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.locator('[data-item="fifty"]').click();
+    await expect(page.locator('[aria-live="polite"]').first()).toContainText('Used 50/50');
+    await page.evaluate(() => {
+      const w = window as unknown as { __said: string[] };
+      w.__said = [];
+      const live = document.querySelector('[data-testid="boss"] [aria-live="polite"]')!;
+      new MutationObserver(() => live.textContent && w.__said.push(live.textContent)).observe(live, { childList: true, characterData: true, subtree: true });
+    });
+    await page.locator('[data-item="fifty"]').click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said.length)).toBe(1);
+    await page.locator('[data-item="fifty"]').click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said.length)).toBe(2);
+    expect(await page.evaluate(() => (window as unknown as { __said: string[] }).__said)).toEqual(['One item per question', 'One item per question']);
+  });
+  test('the CORRECT ribbon sits over the arena, not the answers', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    const ribbon = page.locator('.arena .boss-ribbon');
+    await expect(ribbon).toHaveCount(1);
+    const r = (await ribbon.boundingBox())!;
+    const a = (await page.locator('.arena').boundingBox())!;
+    const o = (await page.locator('.options').boundingBox())!;
+    expect(r.y).toBeGreaterThanOrEqual(a.y);
+    expect(r.y + r.height).toBeLessThanOrEqual(a.y + a.height);
+    expect(r.y + r.height).toBeLessThanOrEqual(o.y);
+  });
   test('an empty item announces itself and is never spent', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 0 })));
     await page.goto('/rooms/xss/quiz/');
@@ -1301,8 +1334,15 @@ test.describe('boss battle', () => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
     await page.goto('/rooms/xss/quiz/');
     const before = await currentPrompt(page);
+    const skipped = rightText(bankOf(fileOf('xss')).find((x) => x.prompt.trim() === before)!);
     await page.locator('[data-item="swap"]').click();
     await expect(page.locator('.dialog-box')).toContainText('Skipped');
+    await expect(page.locator('.skipped')).toContainText(skipped);
+    // While the skipped answer shows, the options are locked and say so.
+    await expect(page.locator('.option').first()).toHaveAttribute('aria-disabled', 'true');
+    await page.locator('.option').first().click({ force: true });
+    await expect(page.locator('[aria-live="polite"]').first()).toContainText('Wait for the new question');
+    expect(await page.locator('.option.is-right, .option.is-wrong').count()).toBe(0);
     await expect.poll(() => currentPrompt(page)).not.toBe(before);
     await expect(page.locator('.dialog-box')).not.toContainText('Skipped');
     await expect(page.locator('.option').first()).toBeFocused();
@@ -1311,7 +1351,27 @@ test.describe('boss battle', () => {
     await page.goto('/rooms/xss/quiz/');
     await page.locator('.option').first().focus();
     await page.keyboard.press('2');
-    await expect(page.locator('.option.is-right, .fighter--hero.is-attacking')).not.toHaveCount(0);
+    await expect(page.locator('.option.is-right, .option.is-wrong')).not.toHaveCount(0);
+    // The marked option is the one in slot 1 (data-slot is 0-based).
+    expect(await page.locator('.option[data-slot="1"].is-right, .option[data-slot="1"].is-wrong').count()).toBe(1);
+  });
+  test('letter keys answer too: c is the third slot', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('c');
+    await expect(page.locator('.option.is-right, .option.is-wrong')).not.toHaveCount(0);
+    expect(await page.locator('.option[data-slot="2"].is-right, .option[data-slot="2"].is-wrong').count()).toBe(1);
+  });
+  test('keys pressed outside the dialog box do nothing', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.getByRole('heading', { level: 1 }).click();
+    await page.keyboard.press('2');
+    await page.keyboard.press('c');
+    await page.waitForTimeout(200);
+    expect(await page.locator('.option.is-right, .option.is-wrong').count()).toBe(0);
+    await expect(page.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss')));
   });
 });
 test.describe('boss battle, reduced motion', () => {
