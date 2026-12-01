@@ -200,6 +200,9 @@ test('ALL WORLDS zooms the world out before the map returns', async ({ page }) =
   await expect(world).toBeVisible();
   await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
   await expect(page.locator('section.world#world-injection.is-leaving')).toHaveCount(1);
+  // The zoom-out plays while the world is still the target, before the hash moves on.
+  await expect(page).toHaveURL(/#world-injection$/);
+  expect(await world.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-zoom-out');
   await expect(page.locator('.planets')).toBeVisible();
   await expect(page).toHaveURL(/#map$/);
 });

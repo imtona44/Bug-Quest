@@ -65,7 +65,7 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
 <style is:global>
   /* The skip link focuses <main> on this page; don't outline the whole page for it. */
   #main:focus { outline: none; }
-  .galaxy { position: relative; margin-top: 2.5rem; }
+  .galaxy { position: relative; margin-top: 2.5rem; overflow-x: clip; }
   .planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .galaxy:not(:has(.world:target)) .planets { animation: planets-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   @keyframes planets-in { from { opacity: 0; transform: scale(1.08); } }
@@ -84,6 +84,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .planet-img {
     width: min(100%, 140px);
     height: auto;
+    /* Room for the hover growth and its shadow, so they never cover the WORLD N label. */
+    margin-bottom: 1rem;
     filter: drop-shadow(2px 0 0 var(--shadow)) drop-shadow(-2px 0 0 var(--shadow)) drop-shadow(0 2px 0 var(--shadow)) drop-shadow(0 -2px 0 var(--shadow)) drop-shadow(0 0 0 var(--shadow));
     transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 260ms ease-out;
   }
@@ -148,8 +150,9 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   }
   @media (max-width: 900px) {
     /* position: relative makes the row the containing block for the sr-only labels, so they scroll with it instead of widening the page. */
-    .planets { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; padding-bottom: 0.5rem; }
-    .planets > li { flex: 0 0 min(42%, 180px); scroll-snap-align: center; }
+    /* Padding keeps the focus ring inside the scroller; a slice of the third planet shows that the row scrolls. */
+    .planets { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 6px; gap: 1rem; padding: 6px 6px 0.5rem; }
+    .planets > li { flex: 0 0 min(38%, 180px); scroll-snap-align: center; }
   }
 </style>
 
@@ -184,7 +187,6 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   };
   addEventListener('hashchange', () => focusTarget(true));
   focusTarget(false);
-  // The skip link's #main hash would drop :target and close an open world, so focus main directly.
   // Leaving a world zooms it back toward its planet first. Plain clicks on the back / neighbour links only.
   let leaving = false;
   document.addEventListener('click', (e) => {
@@ -202,17 +204,23 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     }
     leaving = true;
     let done = false;
+    // Only the world's own zoom-out counts: tile animations inside it bubble animationend too.
+    const onEnd = (ev: AnimationEvent) => {
+      if (ev.target === world && ev.animationName === 'world-zoom-out') finish();
+    };
     const finish = () => {
       if (done) return;
       done = true;
+      world.removeEventListener('animationend', onEnd);
       world.classList.remove('is-leaving');
       leaving = false;
       location.hash = hash;
     };
     world.classList.add('is-leaving');
-    world.addEventListener('animationend', finish, { once: true });
+    world.addEventListener('animationend', onEnd);
     setTimeout(finish, 450);
   });
+  // The skip link's #main hash would drop :target and close an open world, so focus main directly.
   document.querySelector('a.skip')?.addEventListener('click', (e) => {
     e.preventDefault();
     const m = document.getElementById('main');
