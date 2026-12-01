@@ -4,12 +4,20 @@ import { describe, expect, it } from 'vitest';
 import { isCorrect } from '../../src/lib/answers';
 import { LEGACY_IDS } from '../../src/lib/legacy';
 
-interface BankQ {
+interface LegacyBankQ {
   id: string;
   prompt: string;
   answer: string | string[];
   hint: string;
 }
+interface NewBankQ {
+  id: string;
+  prompt: string;
+  options: string[];
+  correct: number;
+  explain: string;
+}
+type BankQ = LegacyBankQ | NewBankQ;
 
 const dir = join(process.cwd(), 'src/content/rooms');
 const quizDir = join(process.cwd(), 'src/content/quizzes');
@@ -33,15 +41,24 @@ describe('room content', () => {
     it('has a bank of exactly 10 questions', () => expect(bank).toHaveLength(BANK_SIZE));
     it('keeps every question out of the chapter room', () => expect(src).not.toMatch(/<Question\b/));
     it('has no questions count left in frontmatter', () => expect(src).not.toMatch(/^questions:/m));
-    it('gives every question an id, prompt, hint and accepted answers', () => {
+    it('gives every question an id and prompt, then a valid answer shape', () => {
       for (const q of bank) {
         expect(q.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
         expect(q.prompt.trim()).not.toBe('');
-        expect(q.hint.trim()).not.toBe('');
-        const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
-        expect(answers.length).toBeGreaterThan(0);
-        // Every accepted spelling must really be accepted by the checker.
-        for (const a of answers) expect(isCorrect(a, q.answer)).toBe(true);
+        if ('options' in q) {
+          expect(q.options).toHaveLength(4);
+          expect(new Set(q.options).size).toBe(4);
+          expect(q.options.every((o) => o.trim() !== '')).toBe(true);
+          expect([0, 1, 2, 3]).toContain(q.correct);
+          expect(q.explain.length).toBeGreaterThanOrEqual(1);
+          expect(q.explain.length).toBeLessThanOrEqual(200);
+        } else {
+          expect(q.hint.trim()).not.toBe('');
+          const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+          expect(answers.length).toBeGreaterThan(0);
+          // Every accepted spelling must really be accepted by the checker.
+          for (const a of answers) expect(isCorrect(a, q.answer)).toBe(true);
+        }
       }
     });
     it('uses unique ids in the bank', () => expect(new Set(bank.map((q) => q.id)).size).toBe(bank.length));

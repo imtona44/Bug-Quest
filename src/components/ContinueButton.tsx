@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { getBest } from '../lib/best';
+import { getBest, getCleared } from '../lib/best';
 import { continueLevel, levelStars, solvedIn, type LevelRef } from '../lib/score';
 
 interface Props {
@@ -16,7 +16,7 @@ export default function ContinueButton({ levels }: Props) {
       const p = getProgress();
       const best = getBest(p);
       const started = levels.some((l) => solvedIn(p, l) > 0 || levelStars(best, l) > 0);
-      const next = continueLevel(levels, best);
+      const next = continueLevel(levels, best, getCleared());
       if (!started) setTarget({ label: '▶ START', href: first.href });
       else if (next) setTarget({ label: `▶ CONTINUE: LEVEL ${next.n}`, href: next.href });
       else setTarget({ label: '▶ PLAY AGAIN', href: first.href });

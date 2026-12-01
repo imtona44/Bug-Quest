@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import type { BankQuestion } from './run';
+import { toQuestion, type Question } from './questions';
 import { buildLevels, type Level } from './score';
 import { url } from './site';
 
@@ -9,8 +9,10 @@ export async function getRooms(): Promise<CollectionEntry<'rooms'>[]> {
 }
 
 /** Each level's question bank, by room id. */
-export async function getBanks(): Promise<Record<string, BankQuestion[]>> {
-  return Object.fromEntries((await getCollection('quizzes')).map((q) => [q.id, q.data.questions]));
+export async function getBanks(): Promise<Record<string, Question[]>> {
+  return Object.fromEntries(
+    (await getCollection('quizzes')).map((q) => [q.id, q.data.questions.map((x) => toQuestion(x as Question, q.data.questions as Question[]))]),
+  );
 }
 
 export async function getLevels(): Promise<Level[]> {

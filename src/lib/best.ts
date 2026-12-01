@@ -64,3 +64,39 @@ export function recordRun(room: string, stars: Stars, progress: Progress): void 
   write({ ...best, [room]: stars });
   window.dispatchEvent(new CustomEvent(EVENT, { detail: { room } }));
 }
+
+export const CLEARED_KEY = 'bq-cleared-v1';
+// Levels beaten with 0 stars (best only records stars). Same blocked-storage fallback as best.
+let clearedMemory: string[] | null = null;
+let clearedWriteFailed = false;
+
+/** Level ids whose boss has been beaten at any star count, including 0. */
+export function getCleared(): string[] {
+  if (clearedWriteFailed && clearedMemory) return clearedMemory;
+  let raw: string | null;
+  try {
+    raw = window.localStorage.getItem(CLEARED_KEY);
+  } catch {
+    return clearedMemory ?? [];
+  }
+  try {
+    const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.every((x) => typeof x === 'string') ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function markCleared(room: string): void {
+  const cleared = getCleared();
+  if (cleared.includes(room)) return;
+  const next = [...cleared, room];
+  clearedMemory = next;
+  try {
+    window.localStorage.setItem(CLEARED_KEY, JSON.stringify(next));
+    clearedWriteFailed = false;
+  } catch {
+    clearedWriteFailed = true;
+  }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { room } }));
+}

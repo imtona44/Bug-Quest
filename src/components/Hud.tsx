@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { getBest } from '../lib/best';
+import { getBest, getCleared } from '../lib/best';
 import { clearedCount, xpFor, type LevelRef } from '../lib/score';
 import { ROLL_MS, rollAt } from '../lib/roll';
 import './Hud.css';
@@ -27,7 +27,7 @@ export default function Hud({ levels }: Props) {
       const p = getProgress();
       const next = xpFor(p, levels);
       setXp(next);
-      setCleared(clearedCount(getBest(p), levels));
+      setCleared(clearedCount(getBest(p), levels, getCleared()));
       cancelAnimationFrame(frame.current);
       // First value after hydration, or reduced motion: jump straight there.
       if (!mounted || reduce) {

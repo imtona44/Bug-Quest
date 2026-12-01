@@ -27,17 +27,17 @@ export function levelStars(best: Best, level: Pick<Level, 'id'>): Stars {
   return best[level.id] ?? 0;
 }
 
-/** A level is cleared once its boss has been beaten, at any star count. */
-export function isCleared(best: Best, level: Pick<Level, 'id'>): boolean {
-  return levelStars(best, level) > 0;
+/** A level is cleared once its boss has been beaten, at any star count (0-star wins live in `cleared`). */
+export function isCleared(best: Best, level: Pick<Level, 'id'>, cleared: readonly string[] = []): boolean {
+  return levelStars(best, level) > 0 || cleared.includes(level.id);
 }
 
 export function xpFor(progress: Progress, levels: LevelRef[]): number {
   return levels.reduce((sum, l) => sum + solvedIn(progress, l) * XP_PER_ANSWER, 0);
 }
 
-export function clearedCount(best: Best, levels: LevelRef[]): number {
-  return levels.filter((l) => l.total > 0 && isCleared(best, l)).length;
+export function clearedCount(best: Best, levels: LevelRef[], cleared: readonly string[] = []): number {
+  return levels.filter((l) => l.total > 0 && isCleared(best, l, cleared)).length;
 }
 
 export type LevelRef = Pick<Level, 'id' | 'total'>;
@@ -51,8 +51,8 @@ export function starTotals(best: Best, levels: LevelRef[]): { got: number; max: 
 }
 
 /** The first level with questions that isn't cleared yet, or null when all are. */
-export function continueLevel<T extends LevelRef>(levels: T[], best: Best): T | null {
-  return levels.find((l) => l.total > 0 && !isCleared(best, l)) ?? null;
+export function continueLevel<T extends LevelRef>(levels: T[], best: Best, cleared: readonly string[] = []): T | null {
+  return levels.find((l) => l.total > 0 && !isCleared(best, l, cleared)) ?? null;
 }
 
 export interface RoomLike {

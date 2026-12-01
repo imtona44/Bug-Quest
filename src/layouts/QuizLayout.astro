@@ -5,12 +5,13 @@ import Stars from '../components/Stars.tsx';
 import BossFight from '../components/BossFight.tsx';
 import { url } from '../lib/site';
 import { getLevels } from '../lib/rooms';
-import { HEARTS, RUN_SIZE, type BankQuestion } from '../lib/run';
+import { HEARTS, RUN_SIZE } from '../lib/run';
+import { toLegacy, type Question } from '../lib/questions';
 
 interface Props {
   room: CollectionEntry<'rooms'>;
   next?: CollectionEntry<'rooms'>;
-  bank: BankQuestion[];
+  bank: Question[];
 }
 const { room, next, bank } = Astro.props;
 const d = room.data;
@@ -39,7 +40,7 @@ const runSize = Math.min(RUN_SIZE, bank.length);
   <BossFight
     client:load
     room={room.id}
-    bank={bank}
+    bank={bank.map(toLegacy)}
     next={{
       href: nextLevel ? nextLevel.href : url('/'),
       label: nextLevel ? `▶ NEXT: LEVEL ${nextLevel.n}` : '▶ BACK TO MAP',

@@ -37,11 +37,11 @@ export function shuffle<T>(items: readonly T[], rand: () => number = Math.random
 }
 
 /** Pick a run's questions: up to NEW_PER_RETAKE not seen last run, the rest from anything left, in random order. */
-export function drawRun(
-  bank: readonly BankQuestion[],
+export function drawRun<T extends { id: string }>(
+  bank: readonly T[],
   lastIds: readonly string[] = [],
   rand: () => number = Math.random,
-): BankQuestion[] {
+): T[] {
   const size = Math.min(RUN_SIZE, bank.length);
   const fresh = shuffle(
     bank.filter((q) => !lastIds.includes(q.id)),

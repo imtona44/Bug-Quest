@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getProgress, subscribe } from '../lib/progress';
-import { getBest } from '../lib/best';
+import { getBest, getCleared } from '../lib/best';
 import { continueLevel, levelStars, starTotals, type LevelRef, type Stars as StarCount } from '../lib/score';
 import './Stars.css';
 
@@ -28,7 +28,7 @@ export default function Stars({ levels, id }: Props) {
         if (seen.current !== null && now > seen.current) setPopFrom(seen.current);
         seen.current = now;
         setStars(now);
-        setIsNext(continueLevel(levels, best)?.id === id);
+        setIsNext(continueLevel(levels, best, getCleared())?.id === id);
       } else {
         setTotal(starTotals(best, levels));
       }
