@@ -206,29 +206,36 @@ test.describe('opening a world lands at the top with its heading in view', () =>
       await atTop(page, new URL(page.url()).hash.slice(1));
     });
   }
-  // 1280 only: at 375 the planet row scrolls sideways and the click never scrolled the page, so it guards nothing there.
-  test('a planet click never scrolls, not even for a frame', async ({ page }) => {
-    await page.setViewportSize(sizes[0]);
-    await page.goto('/');
-    const samples = await page.evaluate(
-      () =>
-        new Promise<number[]>((resolve) => {
-          const out: number[] = [];
-          // The browser's own fragment scroll happens before hashchange handlers run; popstate sees it first.
-          addEventListener('popstate', () => out.push(scrollY), { once: true });
-          (document.querySelector('.planet-link[data-world="injection"]') as HTMLElement).click();
-          // Then 6 animation frames: 1 popstate sample + 6 frame samples = 7.
-          const tick = () => {
-            out.push(scrollY);
-            if (out.length < 7) requestAnimationFrame(tick);
-            else resolve(out);
-          };
-          requestAnimationFrame(tick);
-        }),
-    );
-    expect(samples).toHaveLength(7);
-    expect(samples.every((y) => y === 0)).toBe(true);
-  });
+  for (const size of sizes) {
+    test(`at ${size.width}px: a planet click never scrolls, not even for a frame`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.evaluate(() => {
+        const w = window as unknown as { __samples: number[] };
+        w.__samples = [];
+        // The browser's own fragment scroll happens before hashchange handlers run, so popstate sees it first.
+        // Then 6 animation frames: 1 popstate sample + 6 frame samples = 7.
+        addEventListener(
+          'popstate',
+          () => {
+            w.__samples.push(scrollY);
+            const tick = () => {
+              w.__samples.push(scrollY);
+              if (w.__samples.length < 7) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          },
+          { once: true },
+        );
+      });
+      await page.getByRole('link', { name: /^World 3: Injection/ }).click();
+      await expect
+        .poll(() => page.evaluate(() => (window as unknown as { __samples: number[] }).__samples.length))
+        .toBe(7);
+      const samples = await page.evaluate(() => (window as unknown as { __samples: number[] }).__samples);
+      expect(samples).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    });
+  }
 });
 
 test('a slow load never steals focus the user already moved', async ({ page }) => {
