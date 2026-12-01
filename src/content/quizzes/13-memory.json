@@ -1,131 +1,124 @@
 {
   "questions": [
     {
-      "id": "mem-overflow",
-      "prompt": "Writing more data than a buffer can hold is called a buffer ___.",
-      "answer": [
-        "overflow",
-        "buffer overflow",
-        "overflows"
+      "id": "memory-heartbleed-class",
+      "prompt": "A server returns extra bytes of its own memory beside each reply and never crashes. Which bug class is this?",
+      "options": [
+        "Buffer overflow, which overwrites the data stored after the buffer",
+        "Integer overflow, which wraps a number back to a small value",
+        "Null byte bug, which cuts the text short at a zero byte",
+        "Out-of-bounds read, which returns the data stored after the buffer"
       ],
-      "hint": "It spills over."
+      "correct": 3,
+      "explain": "Leaking neighbouring memory without changing it is an out-of-bounds read, as in Heartbleed. An overflow writes, and the other two do not leak memory."
     },
     {
-      "id": "mem-language",
-      "prompt": "Name one language where programmers manage memory themselves.",
-      "answer": [
-        "C",
-        "C++",
-        "cpp",
-        "c or c++",
-        "c and c++",
-        "c/c++"
+      "id": "memory-flag-overwritten",
+      "prompt": "A C program copies a 30-letter name into a 10-letter buffer. Afterwards a login flag stored next to it has changed. Which bug is this?",
+      "options": [
+        "Buffer overflow, which writes past the end of the buffer",
+        "Out-of-bounds read, which reads past the end of the buffer",
+        "Integer overflow, which wraps the length back to a small value",
+        "Null byte bug, which cuts the text short at a zero byte"
       ],
-      "hint": "Just one or three characters."
+      "correct": 0,
+      "explain": "Writing too much and changing a neighbouring value is a buffer overflow. A read would only leak the flag, and no number wrapped around here."
     },
     {
-      "id": "mem-read",
-      "prompt": "Reading past the end of a buffer is called an ___ read.",
-      "answer": [
-        "out-of-bounds",
-        "out of bounds",
-        "out-of-bounds read",
-        "out of bounds read",
-        "oob",
-        "oob read",
-        "out of bound",
-        "over-read",
-        "overread"
+      "id": "memory-php-counter-wrap",
+      "prompt": "PHP's ftp_genlist() counted incoming data in a fixed-size number. Why did a server sending just over 4 GB overflow the buffer?",
+      "options": [
+        "The count went negative, which made PHP skip the size check altogether",
+        "The list was read on past a null byte that was never there",
+        "The count wrapped to a small number, so too little space was set aside",
+        "PHP ran out of memory and set aside no buffer at all"
       ],
-      "hint": "Outside the bounds."
+      "correct": 2,
+      "explain": "Past its maximum the counter wrapped to a small value, so the buffer was far too small for the data that followed. That is an integer overflow leading to a buffer overflow."
     },
     {
-      "id": "mem-fuzz",
-      "prompt": "Feeding a program huge amounts of random or odd input to make it crash is called ___.",
-      "answer": [
-        "fuzzing",
-        "fuzz testing",
-        "fuzz",
-        "fuzzer",
-        "fuzzers"
+      "id": "memory-curl-no-null-byte",
+      "prompt": "libcurl copied POST data as text that ends at a null byte. Which input made curl_easy_duphandle() read past the buffer?",
+      "options": [
+        "POST data with a null byte near the start",
+        "POST data that contained no null byte",
+        "POST data larger than 4 GB",
+        "A url longer than the buffer"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "With no null byte to stop at, the copy kept reading into whatever came next. An early null byte would end the text sooner, and size or url length was not the trigger."
     },
     {
-      "id": "mem-php-4gb",
-      "prompt": "In the PHP ftp_genlist() case, about how much data did a server have to send to make the count wrap around?",
-      "answer": [
-        "4 GB",
-        "4gb",
-        "about 4 gb",
-        "about 4gb",
-        "just over 4 gb",
-        "more than 4 gb",
-        "over 4 gb",
-        "4 gigabytes",
-        "four gigabytes",
-        "about 4 gigabytes",
-        "4"
+      "id": "memory-fuzz-where",
+      "prompt": "A PHP file-listing function crashes on your odd input. Where should you keep fuzzing it?",
+      "options": [
+        "On the live site during its quietest hours",
+        "On the program's staging server, if it answers",
+        "On the live site, if its bounty scope lists the feature",
+        "On your own copy of the software on your own machine"
       ],
-      "hint": "Look at the PHP case."
+      "correct": 3,
+      "explain": "Crashing someone else's server is a denial-of-service attack, whatever the hour or scope. Your own copy shows the same bug at no risk to others."
     },
     {
-      "id": "mem-heartbleed",
-      "prompt": "Which famous 2014 bug leaked pieces of servers' memory by reading past a buffer?",
-      "answer": [
-        "Heartbleed",
-        "heart bleed"
+      "id": "memory-php-only-script",
+      "prompt": "A site is written only in PHP, with no C code of its own. How can it still contain a buffer overflow?",
+      "options": [
+        "PHP's own functions are written in C and can carry the bug",
+        "PHP lets scripts size and free their own memory buffers by hand",
+        "PHP skips length checks when a script runs as the root user",
+        "PHP turns its scripts into C code before running them"
       ],
-      "hint": "It is in the list of mistakes at the top of Task 1."
+      "correct": 0,
+      "explain": "PHP is built in C, so its built-in functions can overflow, as ftp_genlist() did. PHP scripts themselves do not manage buffers."
     },
     {
-      "id": "mem-null",
-      "prompt": "C uses a zero byte to mark the end of text. What is it called?",
-      "answer": [
-        "null byte",
-        "null",
-        "a null byte",
-        "nul",
-        "nul byte",
-        "null character"
+      "id": "memory-asan-pinpoint",
+      "prompt": "A fuzzer found a crash in a C image library. Which tool then shows exactly which read or write went out of bounds?",
+      "options": [
+        "AFL, by feeding the library even more odd inputs",
+        "Burp Intruder, by repeating the same request many times",
+        "AddressSanitizer, which checks every memory access",
+        "Gitrob, by scanning the code for leaked secrets"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 2,
+      "explain": "AddressSanitizer reports the exact out-of-bounds access. Fuzzers such as AFL find crashes but do not explain them, and the others do not test memory."
     },
     {
-      "id": "mem-asan",
-      "prompt": "Which memory-checking tool shows exactly where a program went past the end of a buffer?",
-      "answer": [
-        "AddressSanitizer",
-        "address sanitizer",
-        "asan"
+      "id": "memory-where-to-report",
+      "prompt": "You found an out-of-bounds read in libcurl itself, not in a website. Where is the right place to report it?",
+      "options": [
+        "The bug bounty program of any large site that uses curl",
+        "The curl project's own security reporting process",
+        "A public issue on the project's tracker, right away",
+        "The hosting company of the curl download page"
       ],
-      "hint": "Look in Task 4, where hunters look."
+      "correct": 1,
+      "explain": "Web bounty programs often exclude these bugs, and open-source projects have their own security route. A public issue would expose the bug before a fix."
     },
     {
-      "id": "mem-safe-language",
-      "prompt": "Name one memory-safe language the lesson suggests for new code.",
-      "answer": [
-        "Rust",
-        "Go",
-        "golang"
+      "id": "memory-size-arithmetic-fix",
+      "prompt": "A C function computes a buffer size as count * 4 in a 32-bit number, then allocates it. Which change is the right fix?",
+      "options": [
+        "Check the multiplication for overflow before allocating",
+        "Allocate one extra byte at the end for a terminating null byte",
+        "Zero every byte of the buffer right after allocating it",
+        "Store the result in a signed number instead of an unsigned one"
       ],
-      "hint": "Two are named in the fixes."
+      "correct": 0,
+      "explain": "A wrapped result gives a buffer that is too small, so the arithmetic must be checked first. An extra byte, zeroing or a signed type do not fix the size."
     },
     {
-      "id": "mem-dos",
-      "prompt": "Crashing someone else's live server while testing it counts as what kind of attack?",
-      "answer": [
-        "denial-of-service",
-        "denial of service",
-        "denial-of-service attack",
-        "denial of service attack",
-        "a denial-of-service attack",
-        "a denial of service attack",
-        "dos",
-        "dos attack",
-        "a dos attack"
+      "id": "memory-test-inputs",
+      "prompt": "You are testing a C function that calculates a buffer size from a number in a request. Which inputs are most likely to expose a bug?",
+      "options": [
+        "Short values that look like ordinary customer data",
+        "Only values that fit the buffer exactly, to see them accepted",
+        "Values made only of null bytes, so the function stops early",
+        "Huge and negative numbers, and text with no end marker"
       ],
-      "hint": "It stops real users from getting in."
+      "correct": 3,
+      "explain": "Extremes make size arithmetic wrap and make copying run past the end. Ordinary or exactly-fitting values are what the code was written to handle."
     }
   ]
 }

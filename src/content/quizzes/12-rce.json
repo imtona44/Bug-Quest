@@ -1,125 +1,124 @@
 {
   "questions": [
     {
-      "id": "rce-name",
-      "prompt": "What does RCE stand for?",
-      "answer": [
-        "remote code execution",
-        "remote command execution"
+      "id": "rce-separator-after-filter",
+      "prompt": "A ping tool strips ; and & from the host value before building its command. Which host value in the url still runs id?",
+      "options": [
+        "shop.example# id",
+        "shop.example 'id'",
+        "shop.example%0aid",
+        "shop.example id"
       ],
-      "hint": "R for remote, E for execution."
+      "correct": 2,
+      "explain": "A line break ends the first command, so id runs as a second one. A # starts a comment, and quotes or a space just make id an argument to ping."
     },
     {
-      "id": "rce-separator",
-      "prompt": "Which character did the ping example use to add a second command after the website name?",
-      "answer": [
-        ";",
-        "semicolon",
-        "a semicolon",
-        "semi-colon",
-        "the semicolon",
-        "semi colon"
+      "id": "rce-blind-proof",
+      "prompt": "A ping tool answers only 'Done', whatever you send. Which input best shows that your command ran?",
+      "options": [
+        "shop.example; sleep 5, then see if the reply is five seconds slower",
+        "shop.example; echo hello, then look for hello on the page",
+        "shop.example; touch /tmp/proof, then look for the file on the server",
+        "shop.example; cat /etc/passwd, then look for the file text"
       ],
-      "hint": "To the shell it means 'and then run this too'."
+      "correct": 0,
+      "explain": "With no output shown, a delay is the safe signal. Looking for echo or file text needs output, and a file you can't see proves nothing."
     },
     {
-      "id": "rce-id",
-      "prompt": "Which short command do hunters run as harmless proof, because it only prints the server's user account?",
-      "answer": [
-        "id",
-        "whoami",
-        "the id command",
-        "id command",
-        "whoami command",
-        "the whoami command"
+      "id": "rce-imagemagick-extension",
+      "prompt": "Polyvore accepted only images named .png. Why did Sadeghipour's exploit.png still reach ImageMagick's flaw?",
+      "options": [
+        "PNG files are allowed to carry shell commands inside their header bytes",
+        "Polyvore ran every uploaded file as a script on its own server",
+        "The extension check only looked at the first three letters of the name",
+        "ImageMagick decides the format from a file's contents, not its name"
       ],
-      "hint": "Two letters."
+      "correct": 3,
+      "explain": "ImageMagick treated the file as an MVG or SVG image whatever its name, so the extension check did not help. Polyvore did not run uploads as scripts."
     },
     {
-      "id": "rce-library",
-      "prompt": "Which image library did the Polyvore case abuse?",
-      "answer": [
-        "ImageMagick",
-        "image magick",
-        "imagemagic",
-        "image magic"
+      "id": "rce-rails-secret-impact",
+      "prompt": "Prins found a Rails secret key in public code. Why did it lead to code execution?",
+      "options": [
+        "It decrypted the passwords stored in the app's own database",
+        "It let him sign a cookie holding an object that runs code",
+        "It logged him in as an admin through the normal sign-in page",
+        "It unlocked the server's SSH login from the open internet"
       ],
-      "hint": "Image… Magick."
+      "correct": 1,
+      "explain": "The app deserialized signed cookies, so a cookie he signed himself could carry an object that runs code as it is loaded. The key does not unlock passwords or SSH."
     },
     {
-      "id": "rce-secret",
-      "prompt": "In the Algolia case, where did Michiel Prins find the leaked secret key?",
-      "answer": [
-        "github",
-        "on github",
-        "a public github repository",
-        "public github repository",
-        "public github repo",
-        "github repository",
-        "github repo",
-        "a github repo",
-        "public repository",
-        "public code",
-        "in a public github repo",
-        "public repo",
-        "public repositories",
-        "algolia's github"
+      "id": "rce-default-proof",
+      "prompt": "A ping tool is vulnerable and the rules say nothing about depth. Which single proof is the usual stopping point?",
+      "options": [
+        "A reverse shell that you close right after one command",
+        "A new file in the web root carrying your username",
+        "The id command's output, or a short sleep that delays the reply",
+        "A listing of the server's home folders, with files left unopened"
       ],
-      "hint": "A popular site for sharing code."
+      "correct": 2,
+      "explain": "id or a short sleep shows code ran without touching data. Shells, new files and folder listings go further than most programs allow without asking."
     },
     {
-      "id": "rce-www-data",
-      "prompt": "In the ping demo, which user did the server turn out to be running as?",
-      "answer": [
-        "www-data",
-        "www data",
-        "wwwdata",
-        "the www-data user",
-        "www-data user"
+      "id": "rce-fix-separate-arguments",
+      "prompt": "Which change stops a ping tool's host value from ever being read as shell syntax?",
+      "options": [
+        "Pass the host to ping as its own argument, not one joined line",
+        "Remove ; && and | characters from the host before joining the line",
+        "Wrap the host in double quotes inside the joined command line",
+        "Run the whole tool under a user with very few permissions"
       ],
-      "hint": "Look at the output in the last steps of the demo."
+      "correct": 0,
+      "explain": "Separate arguments give the shell nothing to parse. A blocklist misses backticks and line breaks, $(...) works inside quotes, and a weak user can still run your command."
     },
     {
-      "id": "rce-reverse-shell",
-      "prompt": "A connection from the hacked server back to the attacker, giving them a command prompt on it, is called a ___ shell.",
-      "answer": [
-        "reverse",
-        "reverse shell",
-        "a reverse shell"
+      "id": "rce-and-and-needs-success",
+      "prompt": "The host name you send does not exist, so ping fails. Which input still does not run id?",
+      "options": [
+        "nosuchname.invalid || id",
+        "nosuchname.invalid | id",
+        "nosuchname.invalid%0aid",
+        "nosuchname.invalid && id"
       ],
-      "hint": "The connection goes the opposite way."
+      "correct": 3,
+      "explain": "&& runs the next command only if the first succeeds, and the failed ping stops it. ||, | and a line break all run id even though ping failed."
     },
     {
-      "id": "rce-deserialization",
-      "prompt": "Turning saved data, like a cookie, back into live objects inside a program is called ___.",
-      "answer": [
-        "deserialization",
-        "deserializing",
-        "deserialisation",
-        "deserialise",
-        "deserialize",
-        "deserialization attack"
+      "id": "rce-imagetragick-root-flaw",
+      "prompt": "What was the core flaw in ImageMagick that ImageTragick exposed?",
+      "options": [
+        "A long image header overflowed a buffer and let attackers write into memory",
+        "A fetched file's address was passed to a system command without cleaning",
+        "The library ran scripts embedded in SVG files inside the browser",
+        "Uploaded images were saved in a folder anyone could execute"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "MVG and SVG files could name an outside file whose address reached a system command, so extra commands slipped in. It is command injection, not a memory bug or XSS."
     },
     {
-      "id": "rce-gitrob",
-      "prompt": "In the Algolia case, which tool did Michiel Prins use to scan the company's and its employees' code?",
-      "answer": [
-        "Gitrob",
-        "git rob"
+      "id": "rce-www-data-severity",
+      "prompt": "Your id proof prints uid=33(www-data), not root. How should you rate the bug?",
+      "options": [
+        "Serious, since that user can often read site data and reach other hosts",
+        "Low, since an account that is not root cannot read the site's own files",
+        "Low, until a reverse shell proves you can run more than one command",
+        "Medium, since id shows only that a single command ran one time"
       ],
-      "hint": "It is named in the first sentence of the Algolia case."
+      "correct": 0,
+      "explain": "Code runs as the site's own user, which usually can read its data and reach other machines. Root is not needed, and one proof command is enough to show it."
     },
     {
-      "id": "rce-imagetragick",
-      "prompt": "What nickname was given to the image-library flaws made public in May 2016?",
-      "answer": [
-        "ImageTragick",
-        "image tragick",
-        "imagetragic"
+      "id": "rce-leaked-secret-first-step",
+      "prompt": "A Rails signing secret was committed to a public repository. What must the owner do first?",
+      "options": [
+        "Delete the commit that holds it from the repository",
+        "Shorten how long cookies stay valid",
+        "Replace the secret with a new one",
+        "Encrypt cookie values but keep the same secret"
       ],
-      "hint": "A pun on the library's name."
+      "correct": 2,
+      "explain": "Anyone who already copied the key can still sign cookies, so only a new secret helps. Deleting history, shorter lifetimes or encrypting with the same key leave the old one usable."
     }
   ]
 }

@@ -1,121 +1,124 @@
 {
   "questions": [
     {
-      "id": "xxe-name",
-      "prompt": "What does XXE stand for?",
-      "answer": [
-        "XML external entity",
-        "xml external entities",
-        "xml external entity injection",
-        "xml external entity attack"
+      "id": "xxe-file-entity-syntax",
+      "prompt": "Which DOCTYPE makes &xxe; stand for the contents of /etc/hostname?",
+      "options": [
+        "<!DOCTYPE t [<!ELEMENT xxe SYSTEM \"file:///etc/hostname\">]>",
+        "<!DOCTYPE t [<!ENTITY xxe SYSTEM \"file:///etc/hostname\">]>",
+        "<!DOCTYPE t [<!ENTITY xxe \"file:///etc/hostname\">]>",
+        "<!DOCTYPE t SYSTEM \"file:///etc/hostname\">"
       ],
-      "hint": "X-X-E: the first X is the data format."
+      "correct": 1,
+      "explain": "SYSTEM in an ENTITY makes it external. Without it the entity is just typed text, ELEMENT declares a tag, and a DOCTYPE SYSTEM only names an outside DTD."
     },
     {
-      "id": "xxe-dtd",
-      "prompt": "The section at the top of an XML file where entities are defined is called the ___.",
-      "answer": [
-        "DTD",
-        "the dtd",
-        "document type definition",
-        "doctype",
-        "!doctype"
+      "id": "xxe-reference-position",
+      "prompt": "A trail site prints each trail's name from your uploaded .gpx file. You have defined &xxe; in the DOCTYPE. Where must you use it to see the file on the page?",
+      "options": [
+        "In an XML comment placed above the opening root tag",
+        "On a second line inside the DOCTYPE, below the entity",
+        "In the <?xml version?> line at the very top of the file",
+        "Inside the <name> element, where the site prints text"
       ],
-      "hint": "Three letters, in the Words to know list."
+      "correct": 3,
+      "explain": "The page can only show text that ends up in a field it prints. Comments, the XML declaration and the DOCTYPE are not shown."
     },
     {
-      "id": "xxe-file",
-      "prompt": "Which server file did the Google case first display as proof?",
-      "answer": [
-        "/etc/passwd",
-        "etc/passwd",
-        "passwd",
-        "the passwd file"
+      "id": "xxe-json-endpoint-switch",
+      "prompt": "An API takes JSON with Content-Type: application/json. What is the usual first XXE test against it?",
+      "options": [
+        "Switch Content-Type to application/xml and send the same data as XML",
+        "Put a <!DOCTYPE> line inside one of the JSON string values",
+        "Rename the request body to end in .xml before sending",
+        "Wrap the JSON in an XML comment and send it unchanged"
       ],
-      "hint": "It lists the system's user accounts."
+      "correct": 0,
+      "explain": "Some servers accept XML on the same endpoint. A DOCTYPE inside a JSON string is only text, and a file name or comment does not start an XML parser."
     },
     {
-      "id": "xxe-wikiloc",
-      "prompt": "Wikiloc's trail uploads used which file format?",
-      "answer": [
-        "gpx",
-        ".gpx",
-        "gpx file",
-        "gpx files",
-        "a gpx file"
+      "id": "xxe-callback-first-proof",
+      "prompt": "A trail upload shows nothing back. Which first test proves the parser follows external entities without reading any file?",
+      "options": [
+        "Point an entity at /etc/passwd and time the reply",
+        "Upload a huge XML file and see whether the server crashes",
+        "Point an entity at a server you control and watch for a request",
+        "Define an entity holding plain text and look for it on the page"
       ],
-      "hint": "Three letters, used for map tracks."
+      "correct": 2,
+      "explain": "A request arriving at your server proves the entity was fetched. A plain-text entity is internal, and a crash proves nothing about entities."
     },
     {
-      "id": "xxe-parser",
-      "prompt": "What is the code on a website that reads XML and works out what it means called?",
-      "answer": [
-        "parser",
-        "the parser",
-        "a parser",
-        "xml parser",
-        "an xml parser",
-        "the xml parser"
+      "id": "xxe-wikiloc-real-file",
+      "prompt": "Sopas first downloaded a real trail file from Wikiloc before editing it. What did that give him?",
+      "options": [
+        "Wikiloc rejects any file that was not downloaded from its own button",
+        "A genuine file keeps the expected format, with only the entity added",
+        "The downloaded file already carried the DTD needed for the attack",
+        "Wikiloc rejects every file that does not carry a valid signature"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "Keeping the normal structure and adding your entity where text is shown helps the upload pass. Nothing in the file was signed or prepared for the attack."
     },
     {
-      "id": "xxe-oob",
-      "prompt": "When the page shows nothing back, you can make the server send data to your own machine instead. This is called ___ (hyphenated).",
-      "answer": [
-        "out-of-band",
-        "out of band",
-        "oob",
-        "out-of-band attack",
-        "out of band attack"
+      "id": "xxe-oob-delivery",
+      "prompt": "Wikiloc displayed nothing from the upload. How did the contents of /etc/issue reach Sopas?",
+      "options": [
+        "An external DTD built a request to his server carrying the file text",
+        "The trail name showed the file text once the page was reloaded",
+        "Wikiloc's error page printed the file text for the uploader",
+        "The upload's response headers carried the file text back"
       ],
-      "hint": "It uses a separate channel."
+      "correct": 0,
+      "explain": "A second DTD on his server built an entity that put the file's text into a web address, so the data arrived out-of-band. Nothing was shown on the page."
     },
     {
-      "id": "xxe-hostname",
-      "prompt": "Which harmless server file does Test safely say to read only if the program's rules allow it?",
-      "answer": [
-        "/etc/hostname",
-        "etc/hostname",
-        "hostname",
-        "the hostname file"
+      "id": "xxe-rules-silent-next-step",
+      "prompt": "Your callback proves XXE on a program whose rules say nothing about reading files. What do you do next?",
+      "options": [
+        "Read /etc/passwd, because older reports used it as proof",
+        "Read /etc/shadow to show the real impact",
+        "Report the callback and ask before reading any file",
+        "Fetch internal addresses to map the network"
       ],
-      "hint": "Look at the Test safely bullet in Task 4."
+      "correct": 2,
+      "explain": "A request to your own server already proves the bug. Reading files or mapping the network needs the program's permission first."
     },
     {
-      "id": "xxe-content-type",
-      "prompt": "To try XML on a JSON API, you change which request header to application/xml?",
-      "answer": [
-        "Content-Type",
-        "content type",
-        "the content-type header",
-        "content-type header",
-        "content type header"
+      "id": "xxe-root-fix",
+      "prompt": "Which change removes the cause of an XXE bug?",
+      "options": [
+        "Delete the word SYSTEM from each uploaded file before parsing",
+        "Run the XML parser under a user with few file permissions",
+        "Require uploaders to sign in before sending XML",
+        "Turn off DTDs and external entities in the parser settings"
       ],
-      "hint": "It tells the server what format the body is in."
+      "correct": 3,
+      "explain": "A parser that never expands external entities has nothing to abuse. Stripping words can be dodged, and permissions or sign-in only limit the damage."
     },
     {
-      "id": "xxe-detectify",
-      "prompt": "In the Google case, which security company's team uploaded the button file?",
-      "answer": [
-        "Detectify",
-        "detectify's team",
-        "the detectify team",
-        "detectify team",
-        "detectify's security team"
+      "id": "xxe-google-toolbar-gallery",
+      "prompt": "Detectify uploaded a custom button file to Google's Toolbar gallery and saw /etc/passwd in the search results. What made that possible?",
+      "options": [
+        "Its parser expanded an entity in the uploaded file and search showed it",
+        "Its search box ran the uploaded file's name as a shell command line",
+        "Its gallery fetched files through a folder path it never checked",
+        "Its upload accepted a script that then ran in other developers' browsers"
       ],
-      "hint": "Look at the Google case."
+      "correct": 0,
+      "explain": "The gallery's XML parser followed an external entity and the search results printed its text. It is not command injection, path traversal or XSS."
     },
     {
-      "id": "xxe-issue",
-      "prompt": "Which file, naming the operating system, did Sopas get Wikiloc's server to send back?",
-      "answer": [
-        "/etc/issue",
-        "etc/issue",
-        "issue",
-        "the issue file"
+      "id": "xxe-entity-to-metadata",
+      "prompt": "A site on AWS prints entity text on its pages. Which entity pulls the server's host name from the cloud metadata service?",
+      "options": [
+        "<!ENTITY xxe SYSTEM \"file://169.254.169.254/latest/meta-data/hostname\">",
+        "<!ENTITY xxe SYSTEM \"http://169.254.169.254/latest/meta-data/hostname\">",
+        "<!ENTITY xxe \"http://169.254.169.254/latest/meta-data/hostname\">",
+        "<!ENTITY % xxe SYSTEM \"http://169.254.169.254/latest/meta-data/hostname\">"
       ],
-      "hint": "Look at the second paragraph of the Wikiloc case."
+      "correct": 1,
+      "explain": "SYSTEM with an http address makes the parser fetch it, which is SSRF through XXE. file:// is not a web request, plain text is not fetched, and % entities cannot be used as &xxe;."
     }
   ]
 }

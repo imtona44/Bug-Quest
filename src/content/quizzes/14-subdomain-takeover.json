@@ -1,123 +1,124 @@
 {
   "questions": [
     {
-      "id": "sub-cname",
-      "prompt": "Which kind of entry in a domain's settings says 'this name is really that other name'?",
-      "answer": [
-        "CNAME",
-        "cname record",
-        "a cname record",
-        "a cname",
-        "canonical name",
-        "canonical name record"
+      "id": "subdomain-bucket-name-needed",
+      "prompt": "assets.shop.example has a CNAME to assets.shop.example.s3.amazonaws.com and answers NoSuchBucket. What must you create to claim it?",
+      "options": [
+        "A bucket named shop.example",
+        "A bucket named exactly assets.shop.example",
+        "A bucket named assets.shop.example.s3.amazonaws.com",
+        "A bucket named assets, in the default region"
       ],
-      "hint": "Five letters, starting with C."
+      "correct": 1,
+      "explain": "S3 picks the bucket from the name in the address, so only a bucket with that exact name serves it. Shorter or longer names are different buckets."
     },
     {
-      "id": "sub-dangling",
-      "prompt": "What do we call an entry in a domain's settings that still points at a service the company no longer uses?",
-      "answer": [
-        "dangling record",
-        "a dangling record",
-        "dangling",
-        "dangling dns record",
-        "dangling cname",
-        "a dangling dns record"
+      "id": "subdomain-account-needed",
+      "prompt": "You are allowed to claim a dangling name. Which account do you need?",
+      "options": [
+        "An account with shop.example's DNS provider",
+        "An account with the registrar that holds shop.example",
+        "An employee login at shop.example",
+        "Your own account at the service the record points to"
       ],
-      "hint": "It's left hanging."
+      "correct": 3,
+      "explain": "The company's DNS already points at the service, so you only need to claim the name there. Its DNS provider, registrar and staff logins are never involved."
     },
     {
-      "id": "sub-s3",
-      "prompt": "In the Ubiquiti case, which kind of cloud storage did the subdomain point at?",
-      "answer": [
-        "S3",
-        "amazon s3",
-        "aws s3",
-        "s3 bucket",
-        "an s3 bucket",
-        "amazon s3 bucket",
-        "aws s3 bucket",
-        "simple storage service"
+      "id": "subdomain-not-found-check",
+      "prompt": "A CNAME points at a help-desk service and the page says 'not found'. What do you do before claiming anything?",
+      "options": [
+        "Check a takeover list to see whether that error means the name is free",
+        "Treat every not-found page as proof that the name is free to claim",
+        "Treat a not-found page as normal and move on to the next subdomain",
+        "Port scan the service's servers to see whether they still answer"
       ],
-      "hint": "Amazon's storage service, two characters."
+      "correct": 0,
+      "explain": "Not-found pages differ by service: some mean unclaimed, some do not. Community lists and docs tell you which, and a scan tells you nothing."
     },
     {
-      "id": "sub-censys",
-      "prompt": "Which search engine did Ebrietas use to confirm Snapchat owned sc-cdn.net?",
-      "answer": [
-        "Censys",
-        "censys.io",
-        "censys search",
-        "censys.com"
+      "id": "subdomain-ownership-proof",
+      "prompt": "fastly.sc-cdn.net does not mention Snapchat. What did Ebrietas check before reporting?",
+      "options": [
+        "Whois details of the Fastly account that held the old setup",
+        "Which country the CDN servers answered from when he visited",
+        "The domain's security certificate details, looked up on Censys",
+        "Whether Snapchat's app could open the address without an error"
       ],
-      "hint": "It searches internet scan data."
+      "correct": 2,
+      "explain": "The certificate showed that Snapchat owned the domain. Without that check, the finding might belong to someone else."
     },
     {
-      "id": "sub-arecord",
-      "prompt": "Which kind of entry in a domain's settings points a name at an IP address?",
-      "answer": [
-        "A record",
-        "a",
-        "an a record",
-        "a records",
-        "the a record"
+      "id": "subdomain-parent-cookie",
+      "prompt": "The main app sets a session cookie for .shop.example. You claim help.shop.example. Why does that raise the severity?",
+      "options": [
+        "Your page can change shop.example's DNS records",
+        "Visitors' browsers send that cookie to the name you now control",
+        "Your page can read the cookies from other sites in a visitor's browser",
+        "The company's own servers now treat your page as theirs"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "A cookie scoped to the parent domain goes to every subdomain, including one you hold. Other sites' cookies and DNS records stay out of reach."
     },
     {
-      "id": "sub-cdn-name",
-      "prompt": "What does CDN stand for?",
-      "answer": [
-        "content delivery network",
-        "content distribution network",
-        "content delivery networks"
+      "id": "subdomain-shutdown-order",
+      "prompt": "A team is retiring a help-desk service that its help subdomain points at. Which order avoids a dangling record?",
+      "options": [
+        "Delete the DNS record, then cancel the service",
+        "Cancel the service, then delete the DNS record",
+        "Cancel the service and keep the record as a placeholder",
+        "Cancel the service, then lower the record's time to live"
       ],
-      "hint": "It keeps copies of files around the world."
+      "correct": 0,
+      "explain": "If the service goes first, the record points at a free name until someone cleans up. Deleting the record first leaves nothing to claim."
     },
     {
-      "id": "sub-proof-page",
-      "prompt": "What was the file name of the harmless proof page Ebrietas put on the claimed Fastly name?",
-      "answer": [
-        "takeover.html",
-        "takeover html"
+      "id": "subdomain-best-candidate",
+      "prompt": "Which finding gives you the best takeover case?",
+      "options": [
+        "blog CNAME to a hosting name that serves the company's current blog",
+        "www CNAME to the company's own live main site",
+        "api A record to an IP that returns the company's login page",
+        "assets CNAME to a storage bucket name that answers NoSuchBucket"
       ],
-      "hint": "Look at the Snapchat case, or the Test safely bullet in Task 4."
+      "correct": 3,
+      "explain": "A CNAME to a name that nobody owns is dangling. The other three point at things that still answer and belong to the company."
     },
     {
-      "id": "sub-nosuchbucket",
-      "prompt": "Which 'not found' style error from Amazon's cloud storage hints that a name may be free to claim?",
-      "answer": [
-        "NoSuchBucket",
-        "no such bucket",
-        "nosuchbucket error",
-        "no such bucket error"
+      "id": "subdomain-find-forgotten-names",
+      "prompt": "You want a company's forgotten subdomains without sending traffic to its servers. Which source helps?",
+      "options": [
+        "A port scan of its main web server",
+        "The company's robots.txt file",
+        "Public certificate logs, such as crt.sh",
+        "Reverse DNS on the company's main IP address"
       ],
-      "hint": "Look in Task 4, where hunters look."
+      "correct": 2,
+      "explain": "Certificate logs list names that have had https certificates, including forgotten ones. robots.txt, scans and reverse DNS do not list subdomains."
     },
     {
-      "id": "sub-fix-order",
-      "prompt": "When you shut down an outside service, which should you delete first, before cancelling it?",
-      "answer": [
-        "DNS record",
-        "the dns record",
-        "the record",
-        "record",
-        "dns",
-        "cname",
-        "the cname record",
-        "cname record"
+      "id": "subdomain-snapchat-real-risk",
+      "prompt": "Ebrietas thought fastly.sc-cdn.net was probably unused. What did Snapchat say made the takeover a real risk?",
+      "options": [
+        "A few people on an old app version still loaded content from it",
+        "Snapchat's login cookies were scoped to cover that address",
+        "Fastly had been storing Snapchat's customer files under that name",
+        "Users' browsers were redirected there from the snapchat.com site"
       ],
-      "hint": "The thing that points at the service."
+      "correct": 0,
+      "explain": "According to the book, some people on an old app still loaded files from it, so an attacker could have served them their own. Unused-looking names are often still used."
     },
     {
-      "id": "sub-crtsh",
-      "prompt": "Which site did the lesson name for browsing public certificate logs?",
-      "answer": [
-        "crt.sh",
-        "crtsh",
-        "crt sh"
+      "id": "subdomain-proof-page",
+      "prompt": "The program lets you claim a dangling name for proof. What should you serve on it?",
+      "options": [
+        "A copy of the company's real login page, to show what an attacker could do",
+        "A plain page with your username and a note, at a path like takeover.html",
+        "A script that logs each visitor's cookies, to prove real traffic",
+        "A redirect to your own website, so the page shows your name"
       ],
-      "hint": "Look at the first bullet in Task 4."
+      "correct": 1,
+      "explain": "A plain page at an out-of-the-way address proves control without harming visitors. A fake login, cookie logging or a redirect sends visitors somewhere unexpected."
     }
   ]
 }

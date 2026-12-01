@@ -1,111 +1,124 @@
 {
   "questions": [
     {
-      "id": "ssrf-who",
-      "prompt": "CSRF tricks a visitor's browser into sending requests. In SSRF, what is tricked into sending them?",
-      "answer": [
-        "server",
-        "the server",
-        "web server",
-        "the web server",
-        "the site's server",
-        "the website's server",
-        "the website",
-        "website"
+      "id": "ssrf-redirect-past-host-check",
+      "prompt": "A preview feature rejects any url whose host is 169.254.169.254, but it checks only the text you submit and its fetcher follows redirects. Which url still reaches metadata?",
+      "options": [
+        "http://169.254.169.254:80@attacker.example/latest/meta-data/hostname",
+        "http://attacker.example/#169.254.169.254/latest/meta-data/hostname",
+        "http://attacker.example/go, a page that replies 302 to the metadata url",
+        "http://localhost/latest/meta-data/hostname, using the machine's own name"
       ],
-      "hint": "It's the computer that sends out the pages."
+      "correct": 2,
+      "explain": "The check sees only your public host, then the fetcher follows the redirect. A user@ prefix or a #fragment still names your host, and localhost is not the metadata service."
     },
     {
-      "id": "ssrf-localhost",
-      "prompt": "Which IP address always means 'this same machine'?",
-      "answer": [
-        "127.0.0.1",
-        "127.1",
-        "localhost"
+      "id": "ssrf-imdsv2-effect",
+      "prompt": "An AWS server has an SSRF that can only send a plain GET to any address you pick. Which change to the instance would make the metadata service useless to it?",
+      "options": [
+        "Requiring IMDSv2 on the instance's metadata service",
+        "Turning on https for the instance's metadata service address",
+        "Placing the instance inside a private subnet with no public IP",
+        "Rotating the instance role's temporary keys every hour"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 0,
+      "explain": "IMDSv2 answers only requests that carry a token, which a plain fetch cannot obtain. A subnet, https or rotation does not stop a request the server sends to itself."
     },
     {
-      "id": "ssrf-metadata",
-      "prompt": "Which IP address answers questions about the machine itself on cloud hosts like AWS?",
-      "answer": [
-        "169.254.169.254",
-        "http://169.254.169.254",
-        "http://169.254.169.254/"
+      "id": "ssrf-did-not-respond-clue",
+      "prompt": "A DNS lookup tool lets you choose which server to ask. For 127.0.0.1 it says 'Server did not respond' instead of 'not allowed'. What does that hint?",
+      "options": [
+        "Nothing is listening there, so the tool can be dropped from testing",
+        "The tool blocked the address, which rules out internal targets entirely",
+        "The message comes from your own browser, not from the lookup tool itself",
+        "The tool tried to connect itself, so internal targets are worth testing"
       ],
-      "hint": "It starts with 169.254."
+      "correct": 3,
+      "explain": "A block would say 'not allowed'. 'Did not respond' means the tool made the connection itself, as in Ahrens's Google case, so other internal addresses are worth trying."
     },
     {
-      "id": "ssrf-blind",
-      "prompt": "SSRF where you can't see the reply is called ___ SSRF.",
-      "answer": [
-        "blind",
-        "blind ssrf"
+      "id": "ssrf-png-suffix-check",
+      "prompt": "A fetcher accepts only urls that end in .png. Which url passes that check but makes the server fetch the home page of your own site?",
+      "options": [
+        "http://attacker.example/.png",
+        "http://attacker.example/?.png",
+        "http://attacker.example/index.php.png",
+        "http://attacker.example.png"
       ],
-      "hint": "You can't see."
+      "correct": 1,
+      "explain": "In ?.png the text still ends in .png, but the server treats it as a query and fetches the home page. The others ask for a file with a different name or a host that does not exist."
     },
     {
-      "id": "ssrf-esea-trick",
-      "prompt": "In the ESEA case, which character did Brett Buerhaus use to turn the .png part of the address into a harmless parameter?",
-      "answer": [
-        "?",
-        "question mark",
-        "a question mark",
-        "?.png",
-        "?1.png"
+      "id": "ssrf-strongest-safe-proof",
+      "prompt": "You have SSRF on an AWS host, and the program allows only light testing. Which request is the strongest proof to stop at?",
+      "options": [
+        "http://169.254.169.254/latest/meta-data/iam/security-credentials/",
+        "http://127.0.0.1:22/, then 3306 and 6379, to map the open ports",
+        "http://169.254.169.254/latest/meta-data/hostname",
+        "Fetching the keys, then one read-only AWS call to confirm they work"
       ],
-      "hint": "It starts a query string."
+      "correct": 2,
+      "explain": "The host name shows you reached the internal service without exposing secrets. The key path, key use and port sweeps go past what the room treats as safe proof."
     },
     {
-      "id": "ssrf-webhook",
-      "prompt": "A message a site sends to an address you choose when something happens is called a ___.",
-      "answer": [
-        "webhook",
-        "web hook",
-        "webhooks"
+      "id": "ssrf-blind-port-signal",
+      "prompt": "A webhook setting fetches any url you give it but shows you no reply. How can you still learn which internal ports are open?",
+      "options": [
+        "Compare reply times and error messages across different ports",
+        "Read the fetched page in the HTML source of your own page",
+        "Wait for the server to email you the page it fetched",
+        "Check whether the saved webhook url changes after the request"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 0,
+      "explain": "A blind SSRF leaks through timing and errors. The reply is never shown, mailed or saved back to you."
     },
     {
-      "id": "ssrf-url-param",
-      "prompt": "ESEA's media_preview.php took an address in a parameter. What name is a classic SSRF clue?",
-      "answer": [
-        "url",
-        "the url parameter",
-        "url parameter",
-        "?url=",
-        "url="
+      "id": "ssrf-resolve-twice",
+      "prompt": "A filter looks up a hostname, sees a public IP, then hands the hostname to the HTTP client, which looks it up again. What is the weakness?",
+      "options": [
+        "HTTP clients cannot fetch a public address given by name",
+        "Public addresses cannot be compared with the private ranges",
+        "Looking up names first makes the server skip every redirect",
+        "The second lookup can return a different, internal address"
       ],
-      "hint": "It's what a web address is called for short."
+      "correct": 3,
+      "explain": "Attacker-run DNS can answer differently each time. Connect to the exact address you checked, and check again after every redirect."
     },
     {
-      "id": "ssrf-hostname",
-      "prompt": "At ESEA, Buerhaus stopped at a safe proof: the machine's internal ___ name coming back.",
-      "answer": [
-        "host",
-        "hostname",
-        "host name"
+      "id": "ssrf-browser-redirect-not-ssrf",
+      "prompt": "A page at /go?next= redirects visitors to any url you give it. You point it at http://169.254.169.254/latest/meta-data/. Why does this not leak metadata?",
+      "options": [
+        "Metadata answers only requests that carry a valid session cookie",
+        "The visitor's browser, outside the cloud, follows the redirect",
+        "Redirect responses are always filtered out by the metadata service itself",
+        "Browsers refuse to request any address that begins with 169.254"
       ],
-      "hint": "It's the name a machine goes by on a network."
+      "correct": 1,
+      "explain": "The browser sends that request from the visitor's own network, which cannot reach 169.254.169.254. SSRF needs the site's own server to send it."
     },
     {
-      "id": "ssrf-imdsv2",
-      "prompt": "Which newer AWS metadata service, which only answers requests that carry a token, should developers require?",
-      "answer": [
-        "IMDSv2",
-        "imds v2",
-        "imds2",
-        "imds version 2"
+      "id": "ssrf-dns-tool-counts",
+      "prompt": "Ahrens used a DNS lookup tool, not a web fetch. Why does his Google finding still count as SSRF?",
+      "options": [
+        "DNS answers always travel over HTTP, which makes them web requests",
+        "The tool let his own browser reach Google's internal network directly",
+        "The tool sent network requests for him, from inside Google's network",
+        "The tool followed a redirect to an outside website he controlled"
       ],
-      "hint": "Four letters, then v and a number."
+      "correct": 2,
+      "explain": "SSRF means the server makes requests you chose, whatever the protocol. The lookup tool did that from inside Google's network."
     },
     {
-      "id": "ssrf-corp-google",
-      "prompt": "In the Google case, internal sites lived under which domain?",
-      "answer": [
-        "corp.google.com"
+      "id": "ssrf-image-import-design",
+      "prompt": "A site lets users import an avatar from a url. Which design gives the strongest protection against SSRF?",
+      "options": [
+        "Reject any url whose text contains 127.0.0.1, localhost or 169.254.169.254",
+        "Fetch only https from known image hosts, and re-check each redirect",
+        "Require users to sign in before they can import an avatar",
+        "Fetch the url from the same server, with a short time limit"
       ],
-      "hint": "Ahrens tried names under it to find an internal one."
+      "correct": 1,
+      "explain": "An allow-list of hosts and schemes, plus a re-check after each redirect, cannot be dodged by odd spellings. Text blocklists, sign-in and timeouts can all be bypassed."
     }
   ]
 }
