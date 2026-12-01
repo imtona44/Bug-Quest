@@ -26,9 +26,9 @@
     },
     {
       "id": "template-injection-dollar-brace-engine",
-      "prompt": "{{7*7}} and {7*7} come back unchanged, but ${7*7} gives 49. No engine in the room's table uses that style. What should you conclude?",
+      "prompt": "{{7*7}} and {7*7} come back unchanged, but ${7*7} gives 49. What should you conclude?",
       "options": [
-        "An engine outside the table, such as FreeMarker, runs your text",
+        "Another engine, such as FreeMarker, is running your text",
         "It is Jinja2, because ${...} is how Jinja2 prints out its values",
         "It is Smarty, since your ${7*7} probe contains a {7*7}",
         "It is client-side, since only browsers understand ${...}"
