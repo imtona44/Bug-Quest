@@ -40,7 +40,7 @@
       "prompt": "You sent a clear report three business days ago and heard nothing. The program's policy says nothing about timelines. What fits the advice?",
       "options": ["Wait: a first reply can take about five business days", "Submit it again as a new report so it jumps the queue", "Withdraw it before it can hurt your platform statistics", "Treat the silence as a rejection and close the report"],
       "correct": 0,
-      "explain": "Expect a first reply within about five business days unless the policy says otherwise. Resubmitting creates a duplicate, and going public breaks responsible reporting."
+      "explain": "Expect a first reply within about five business days unless the policy says otherwise. Resubmitting creates a duplicate, and silence after three days is not a rejection."
     },
     {
       "id": "rep-bounty-disagree",

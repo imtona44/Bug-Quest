@@ -54,7 +54,7 @@
       "prompt": "In your proxy, a plain link sends GET /account/delete?id=7 and the account disappears. What is wrong with this design?",
       "options": ["GET should only fetch, never change", "The id belongs in a cookie, not in the address", "GET requests cannot carry a query string", "Browsers should send OPTIONS before a GET like this"],
       "correct": 0,
-      "explain": "GET is meant only to fetch. Changes belong in POST, PUT, PATCH or DELETE. Query strings are allowed on GET, and ports have nothing to do with it."
+      "explain": "GET is meant only to fetch; changes belong in POST, PUT, PATCH or DELETE. Query strings are allowed on GET, and moving the id to a cookie changes nothing."
     },
     {
       "id": "basics-hash-encoded",
