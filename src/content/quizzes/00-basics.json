@@ -10,16 +10,16 @@
     {
       "id": "basics-crlf-encoded",
       "prompt": "You need a line break inside a URL parameter. Which encoded value is a carriage return followed by a line feed?",
-      "options": ["%23%0a", "%20%0d", "%0d%0a", "%2b%0a"],
+      "options": ["%0a%0d", "%0d%20", "%0d%0a", "%0a%0a"],
       "correct": 2,
-      "explain": "%0d is the carriage return and %0a is the line feed, so %0d%0a is a line break. %20 is a space and %23 is #."
+      "explain": "The order is CR (%0d) then LF (%0a), so the line break is %0d%0a. Reversed, it is LF then CR. %0d%20 is a CR plus a space."
     },
     {
       "id": "basics-302-location",
       "prompt": "A response has status 302 and the header Location: /home. What is the server telling your browser?",
-      "options": ["The page you asked for does not exist", "Go to /home instead of this address", "The server crashed while answering", "You are not allowed to see this page"],
+      "options": ["The server already put /home's HTML in this response", "The browser will send a new request for /home", "The browser must ask DNS where /home is", "/home failed, so the browser should retry later"],
       "correct": 1,
-      "explain": "3xx codes mean go somewhere else, and Location says where. A missing page is 404, a refusal is 403, and a server failure is 5xx."
+      "explain": "3xx codes mean go somewhere else, and Location says where, so the browser makes a new request. A missing page is 404, a refusal 403, and a server failure 5xx."
     },
     {
       "id": "basics-stateless-cookie",
@@ -45,14 +45,14 @@
     {
       "id": "basics-vdp-no-payment",
       "prompt": "A company's page invites anyone to report security problems safely, but promises no payment. What is this called?",
-      "options": ["A bug bounty program run by the company", "A vulnerability disclosure program", "A scope statement listing the allowed sites", "A proof of concept sent to the team"],
+      "options": ["A bug bounty program run by the company", "A vulnerability disclosure program", "A scope statement listing the allowed sites", "A private, invite-only bounty program"],
       "correct": 1,
       "explain": "A VDP gives honest people a safe way to report and pays nothing. A bounty program pays rewards, and scope only lists which sites you may test."
     },
     {
       "id": "basics-get-changes-state",
       "prompt": "In your proxy, a plain link sends GET /account/delete?id=7 and the account disappears. What is wrong with this design?",
-      "options": ["GET should only fetch, never change", "Delete requests must be sent on port 80", "GET requests cannot carry a query string", "A delete must come back with a 3xx status"],
+      "options": ["GET should only fetch, never change", "The id belongs in a cookie, not in the address", "GET requests cannot carry a query string", "Browsers should send OPTIONS before a GET like this"],
       "correct": 0,
       "explain": "GET is meant only to fetch. Changes belong in POST, PUT, PATCH or DELETE. Query strings are allowed on GET, and ports have nothing to do with it."
     },
@@ -66,7 +66,7 @@
     {
       "id": "basics-dns-first",
       "prompt": "Your browser has only the domain shop.example and has not sent anything yet. What does it need before it can connect?",
-      "options": ["A cookie, from the site itself", "An IP address, from DNS", "A status code, from your proxy", "A Host header, from a DNS server"],
+      "options": ["A cookie, from the site itself", "An IP address, from DNS", "A status code, from the DNS server", "A Host header, from a DNS server"],
       "correct": 1,
       "explain": "Computers find each other by number, so the browser asks DNS for the IP address first. Cookies and status codes only exist after a connection."
     }
