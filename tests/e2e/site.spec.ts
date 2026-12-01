@@ -177,7 +177,33 @@ test('opening a world hides the title screen, and the map brings it back', async
   await expect(lede.first()).toBeHidden();
 });
 
-test('the six planets sit on one row on desktop',async ({ page }) => {
+test.describe('opening a world lands at the top with its heading in view', () => {
+  const atTop = async (page: import('@playwright/test').Page, id: string) => {
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+    await expect
+      .poll(async () => (await page.locator(`#${id} h2`).boundingBox())?.y ?? -1)
+      .toBeGreaterThanOrEqual(0);
+  };
+  for (const size of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+    test(`at ${size.width}px: planet click, direct load and neighbour slide`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.getByRole('link', { name: /^World 3: Injection/ }).click();
+      await atTop(page, 'world-injection');
+      await page.goto('/#world-method');
+      await atTop(page, 'world-method');
+      await page.goto('/#world-injection');
+      await atTop(page, 'world-injection');
+      await page.evaluate(() => scrollTo(0, 300));
+      await page.locator('#world-injection a.world-next').click();
+      await expect(page).toHaveURL(/#world-(?!injection)/);
+      await atTop(page, new URL(page.url()).hash.slice(1));
+    });
+  }
+});
+
+test('the six planets sit on one row on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const boxes = await page.locator('.planet-link').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));

@@ -200,7 +200,9 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
       }
       const h = section.querySelector<HTMLElement>('h2');
       h?.setAttribute('tabindex', '-1');
-      h?.focus();
+      // With the title screen gone the world is the first thing under the header: land at the very top.
+      scrollTo({ top: 0, behavior: 'instant' });
+      h?.focus({ preventScroll: true });
     }
   };
   addEventListener('hashchange', () => {
