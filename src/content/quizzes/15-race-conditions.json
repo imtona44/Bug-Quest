@@ -17,7 +17,7 @@
       "prompt": "While Emek's change to the employee's address was still running, an older confirmation link was opened in another tab. Why did that confirm the employee's address?",
       "options": [
         "The link confirmed whichever address the account held when clicked",
-        "The slow request let him read the employee's own confirmation email",
+        "The slow request let Emek read the employee's own confirmation email",
         "The old link already carried the employee's address inside its token",
         "The slow request made the server ignore the confirmation link's expiry"
       ],
@@ -29,12 +29,12 @@
       "prompt": "A single-use coupon can be applied twice by parallel requests. Which server change stops it?",
       "options": [
         "Disable the apply button after the first click in the page",
-        "Check whether the coupon is used twice before applying it",
+        "Mark it used in a background job after replying",
         "Mark it used only if still unused, in one database step",
         "Allow only a few coupon requests per minute from each IP"
       ],
       "correct": 2,
-      "explain": "A conditional update in one database step leaves no gap to slip through. A disabled button is client-side, a double check still has a gap, and two requests stay under any rate limit."
+      "explain": "A conditional update in one database step leaves no gap. A disabled button is client-side, a later background job widens the gap, and two requests pass any rate limit."
     },
     {
       "id": "race-invite-outcome",

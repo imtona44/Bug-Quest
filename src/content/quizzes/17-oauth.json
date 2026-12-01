@@ -10,7 +10,7 @@
         "https://shop.example:443/"
       ],
       "correct": 1,
-      "explain": "The provider only compared how the address starts, so a name under your own domain that begins with the shop address passes. The other values stay on the shop or fail."
+      "explain": "A check on the start alone passes a name under your own domain that begins with the shop address. The other values stay on the shop or fail the check."
     },
     {
       "id": "oauth-fragment-token",
@@ -28,13 +28,13 @@
       "id": "oauth-code-pkce",
       "prompt": "A redirect_uri flaw leaks Bob's authorization code rather than an access token. What does the attacker still lack?",
       "options": [
-        "It is valid only from the browser that started sign-in",
-        "It is hidden from the address bar, so it cannot be read",
+        "Bob's password, which the provider asks for at the swap",
+        "The shop's client ID, which is not in the link",
         "The app's client secret, or the one-time PKCE secret",
-        "It carries no scope, so it grants nothing even when swapped"
+        "The state value, which the provider checks at the swap"
       ],
       "correct": 2,
-      "explain": "A code has to be swapped for a token, which needs the client secret or the PKCE secret the app made up for that sign-in. A thief with only the code is stuck."
+      "explain": "Swapping a code for a token needs the client secret or the PKCE secret. The client ID is public and in the link, state is checked by the app, and no password is asked."
     },
     {
       "id": "oauth-missing-state",
@@ -54,7 +54,7 @@
       "options": [
         "The redirect decoded it more times than the check did",
         "The check decoded it more times than the redirect did",
-        "The check ignored everything after the domain name",
+        "The check had example.com on its list of allowed sites",
         "The check never decoded the value, so it saw only harmless text"
       ],
       "correct": 1,
@@ -79,7 +79,7 @@
         "A state value that stays the same for every sign-in",
         "A client secret visible in the shop's JavaScript",
         "A scope that includes more permissions than the shop needs",
-        "An open redirect on shop.example taking any destination"
+        "An open redirect on the shop's site to any address"
       ],
       "correct": 3,
       "explain": "An allowed page that bounces visitors to any address can forward the token to you. The other three are real OAuth weaknesses, but none of them sends a token to your server."
@@ -98,7 +98,7 @@
     },
     {
       "id": "oauth-exact-uri-fix",
-      "prompt": "Which redirect_uri policy fixes the Slack-style bug?",
+      "prompt": "A provider wants one redirect_uri rule that stops the Slack trick, path tricks and other subdomains. Which rule does that?",
       "options": [
         "Register the domain and allow any path beneath it",
         "Register the domain and allow any subdomain of it",
@@ -106,7 +106,7 @@
         "Register a prefix and reject values with a dot after it"
       ],
       "correct": 2,
-      "explain": "Exact registration and whole-value comparison leave nothing to extend. Allowing any path or subdomain keeps room for open redirects and lookalikes, and a dot rule misses other tricks."
+      "explain": "Exact registration and whole-value comparison leave nothing to extend. Any path leaves path tricks, any subdomain leaves subdomains, and a dot rule misses @ and paths."
     },
     {
       "id": "oauth-subdomain-wildcard",

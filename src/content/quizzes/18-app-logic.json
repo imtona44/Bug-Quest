@@ -26,15 +26,15 @@
     },
     {
       "id": "app-logic-bucket-misconfig",
-      "prompt": "Writing a test file to hackerone-attachments was refused, but a similarly named bucket accepted one. What was the misconfiguration in that bucket?",
+      "prompt": "Yaworski checked buckets named like hackerone-attachments with Amazon's tool. What was wrong with the one that was reported?",
       "options": [
-        "The bucket could be read by anyone on the internet",
+        "The bucket could be read by anyone online",
         "The bucket accepted writes from any AWS account",
-        "The bucket's name could be worked out from HackerOne's own",
+        "The bucket was owned by someone outside HackerOne",
         "The bucket stored attachments with no encryption at rest"
       ],
       "correct": 1,
-      "explain": "Any AWS account, free to create, could write to it. The bucket was not publicly readable, a guessable name was only the clue, and encryption is not in the report."
+      "explain": "Any AWS account, free to create, could write to it. It was not publicly readable, HackerOne confirmed it was theirs, and encryption is not in the report."
     },
     {
       "id": "app-logic-skip-confirm-fix",
@@ -52,17 +52,17 @@
       "id": "app-logic-client-price",
       "prompt": "A cart request carries price=49.00 in its body, and the page shows that price. Which test checks whether the server trusts the page?",
       "options": [
-        "Send the request with price=1.00 and see what total is charged",
-        "Send the same request twice and see if the discount stacks",
-        "Replace the product id with one from another account's cart",
-        "Resend the request without the session cookie and see the reply"
+        "Send it with price=1.00 and see what total comes back",
+        "Send price=49.00 twice at once and see if both go through",
+        "Send price=49.00 with a product id from another user's cart",
+        "Send price=49.00 without any session cookie"
       ],
       "correct": 0,
-      "explain": "Changing a value the page controls shows whether the server trusts it. Repeating tests a race, other ids test IDOR, and dropping the cookie tests authentication."
+      "explain": "Changing a value the page set shows whether the server trusts it. Sending twice at once tests a race, another user's id tests IDOR, and no cookie tests login."
     },
     {
       "id": "app-logic-bucket-risk",
-      "prompt": "That bucket could not be read publicly, only written to. What was the reported risk?",
+      "prompt": "The bucket Yaworski reported was not publicly readable. What risk did the report describe?",
       "options": [
         "Anyone could download attachments from other reports",
         "Anyone could take over the AWS account that owned it",

@@ -38,15 +38,15 @@
     },
     {
       "id": "idor-404-disguise",
-      "prompt": "Replaying account A's order requests as account B returns the same short 404 for every id, including ids you know exist. What is the best reading?",
+      "prompt": "Replaying account A's order request as account B returns 200, the same status A gets. What should you check before reporting an IDOR?",
       "options": [
-        "The orders are safe, since 404 always means the object is missing",
-        "The ids are stale, so guess new ones by counting up",
-        "The server is down, so wait and resend the same requests",
-        "A denial can hide as a 404, so compare the content too"
+        "That a second replay as B returns 200 as well",
+        "That B's request carries A's session cookie",
+        "That B's reply comes back as fast as A's",
+        "That B's reply body shows A's order details"
       ],
       "correct": 3,
-      "explain": "Some sites hide a denial as a 404 or a 200 error page, so read the content, not just the number. Your ids are known to exist, so stale ids and downtime do not fit."
+      "explain": "Some sites send a denial as a 200 error page, so read the body. A second 200 or the same speed proves nothing, and A's cookie would make you A."
     },
     {
       "id": "idor-uuid-not-fix",
