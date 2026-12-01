@@ -14,6 +14,8 @@ const roomTitles = roomFiles.map((f) =>
 );
 
 const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
+/** The map hash of the world that holds a level (its tile is only visible inside that world's view). */
+const worldHash = (slug: string) => `/#world-${roomTracks[roomFiles.findIndex((f) => slugOf(f) === slug)]}`;
 interface BankQ {
   id: string;
   prompt: string;
@@ -114,20 +116,40 @@ async function expectNoOverlap(page: Page) {
 
 test('home shows every level inside its world', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('.planet-link')).toHaveCount(6);
+  for (const n of [1, 2, 3, 4, 5, 6]) {
+    await expect(page.getByRole('link', { name: new RegExp(`^World ${n}: `) })).toHaveCount(1);
+  }
   await expect(page.locator('a.level-tile')).toHaveCount(roomFiles.length);
   for (let i = 0; i < roomTitles.length; i++) {
-    const world = page.locator(`section.world[aria-labelledby="world-${roomTracks[i]}"]`);
+    await page.goto(`/#world-${roomTracks[i]}`);
+    const world = page.locator(`section.world#world-${roomTracks[i]}`);
+    await expect(world).toBeVisible();
+    await expect(world.getByRole('heading', { level: 2, name: /^World \d+ / })).toHaveCount(1);
     const tile = world
       .locator('a.level-tile')
       .filter({ has: page.getByRole('heading', { name: roomTitles[i], exact: true }) });
     await expect(tile).toHaveCount(1);
     await expect(tile).toHaveAttribute('href', roomPaths[i]);
   }
-  for (const n of [1, 2, 3, 4, 5, 6]) {
-    await expect(page.getByRole('heading', { level: 2, name: new RegExp(`^World ${n} `) })).toHaveCount(1);
-  }
   await expect(page.locator('.note')).toContainText('chapters of Real-World Bug Hunting');
   await expect(page.locator('.site-footer')).toContainText('Peter Yaworski (No Starch Press, 2019)');
+});
+
+test('the map is six planets; a planet zooms into its world and back', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.planet-link')).toHaveCount(6);
+  await page.getByRole('link', { name: /^World 3: Injection/ }).click();
+  await expect(page).toHaveURL(/#world-injection$/);
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await expect(world.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(page.locator('.planets')).toBeHidden();
+  await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+  await expect(page.locator('.planets')).toBeVisible();
+  await expect(world).toBeHidden();
+  await page.goBack();
+  await expect(world).toBeVisible();
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
@@ -141,10 +163,12 @@ test('the continue button starts at level 1 and moves on once it is cleared', as
   await page.reload();
   await expect(cont).toHaveText('▶ CONTINUE: LEVEL 2');
   await expect(cont).toHaveAttribute('href', '/rooms/open-redirect/');
+  await page.goto('/#world-basics');
   const tile = page.locator('a.level-tile[href="/rooms/basics/"]');
   await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
 
+  await page.goto(worldHash('open-redirect'));
   const next = page.locator('a.level-tile[href="/rooms/open-redirect/"]');
   await next.scrollIntoViewIfNeeded();
   await expect(next.locator('[data-next]')).toHaveCount(1);
@@ -162,6 +186,10 @@ test('the continue button says PLAY AGAIN when every level is cleared', async ({
   await expect(cont).toHaveText('▶ PLAY AGAIN');
   await expect(cont).toHaveAttribute('href', '/rooms/basics/');
   await expect(page.getByTestId('hud')).toContainText('19/19 cleared');
+  await page.goto('/#world-basics');
+  const tile = page.locator('a.level-tile[href="/rooms/basics/"]');
+  await tile.scrollIntoViewIfNeeded();
+  await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
 });
 
 test('XSS chapter room: step through the attack, then head to the boss', async ({ page }) => {
@@ -203,7 +231,7 @@ test('a clean boss fight clears the level with three stars', async ({ page }) =>
   await expect(end.getByRole('link', { name: '▶ NEXT: LEVEL 8' })).toHaveAttribute('href', '/rooms/template-injection/');
   await expect(page.getByTestId('hud')).toContainText(`XP ${String(n * 100).padStart(5, '0')}`);
   await expect(page.locator('.level-strip [data-stars="3"]')).toHaveCount(1);
-  await page.goto('/');
+  await page.goto(worldHash('xss'));
   const tile = page.locator('a.level-tile[href="/rooms/xss/"]');
   await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
@@ -334,8 +362,8 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
 });
 
 test('map tiles rise in and lift on hover', async ({ page }) => {
-  await page.goto('/');
-  const tile = page.locator('a.level-tile').first();
+  await page.goto('/#world-basics');
+  const tile = page.locator('section.world#world-basics a.level-tile').first();
   expect(await tile.evaluate((el) => getComputedStyle(el).animationName)).toBe('rise');
   await tile.hover();
   await expect
@@ -346,6 +374,7 @@ test('map tiles rise in and lift on hover', async ({ page }) => {
 test('day stars are glowing gold with a dark edge', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await seed(page, { best: { basics: 3 } });
+  await page.goto('/#world-basics');
   await page.reload();
   // The tile's stars hydrate when visible (client:visible), so bring the tile into view first.
   await page.locator('a.level-tile[href="/rooms/basics/"]').scrollIntoViewIfNeeded();
@@ -406,7 +435,7 @@ test('saves from before question banks still show three stars', async ({ page })
     },
     [STORAGE_KEY, before] as const,
   );
-  await page.goto('/');
+  await page.goto(worldHash('open-redirect'));
   const tile = page.locator('a.level-tile[href="/rooms/open-redirect/"]');
   await tile.scrollIntoViewIfNeeded();
   await expect(tile.locator('[data-stars="3"]')).toHaveCount(1);
@@ -434,7 +463,7 @@ const arrivedWith = (page: Page) => page.evaluate(() => (window as unknown as { 
 test.describe('pixel transition', () => {
   test('a map tile covers the screen in pixels, then the chapter uncovers', async ({ page }) => {
     await watchWipe(page);
-    await page.goto('/');
+    await page.goto(worldHash('xss'));
     await page.locator('a.level-tile[href="/rooms/xss/"]').click();
     await page.waitForURL('**/rooms/xss/');
     expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
@@ -445,7 +474,7 @@ test.describe('pixel transition', () => {
 
   test('a double-click still covers the screen', async ({ page }) => {
     await watchWipe(page);
-    await page.goto('/');
+    await page.goto(worldHash('xss'));
     const second = await page.locator('a.level-tile[href="/rooms/xss/"]').evaluate((a) => {
       a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
       const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -463,6 +492,18 @@ test.describe('pixel transition', () => {
     await page.locator('.brand').click();
     await page.waitForURL((u) => u.pathname === '/');
     expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
+  });
+
+  test('same-page map links do not start a wipe', async ({ page }) => {
+    await page.goto('/');
+    for (const sel of ['.brand', '.planet-link']) {
+      const prevented = await page.locator(sel).first().evaluate((a) => {
+        const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        a.dispatchEvent(e);
+        return e.defaultPrevented;
+      });
+      expect(prevented, sel).toBe(false);
+    }
   });
 
   test('a quiz link has no pixel transition', async ({ page }) => {
@@ -519,7 +560,7 @@ test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('no pixel transition', async ({ page }) => {
     await watchWipe(page);
-    await page.goto('/');
+    await page.goto(worldHash('xss'));
     // The click handler itself must stand down under reduced motion (the head script also gates on it).
     const prevented = await page.locator('a.level-tile[href="/rooms/xss/"]').evaluate((a) => {
       const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -528,14 +569,20 @@ test.describe('reduced motion', () => {
     });
     expect(prevented).toBe(false);
     await page.waitForURL('**/rooms/xss/');
-    await page.goto('/');
+    await page.goto(worldHash('xss'));
     await page.locator('a.level-tile[href="/rooms/xss/"]').click();
     await page.waitForURL('**/rooms/xss/');
     expect(await arrivedWith(page)).toBeNull();
   });
   test('map tiles appear without rising', async ({ page }) => {
-    await page.goto('/');
-    expect(await page.locator('a.level-tile').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await page.goto('/#world-basics');
+    expect(await page.locator('section.world#world-basics a.level-tile').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  });
+  test('a world appears without zooming', async ({ page }) => {
+    await page.goto('/#world-injection');
+    const world = page.locator('section.world#world-injection');
+    await expect(world).toBeVisible();
+    expect(await world.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
   test('the sky is a still picture', async ({ page }) => {
     await page.goto('/');
@@ -667,18 +714,27 @@ test('the sky drifts behind every page', async ({ page }) => {
 
 test.describe('phone width', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  for (const path of ['/', ...roomPaths, ...quizPaths]) {
+  for (const path of ['/', '/#world-method', ...roomPaths, ...quizPaths]) {
     test(`no horizontal page scroll on ${path}`, async ({ page }) => {
       await page.goto(path);
       await expect(page.locator('h1').first()).toBeVisible();
       const islands = page.locator('astro-island');
-      for (let i = 0; i < (await islands.count()); i++) {
+      // Islands inside a world that is not open are display:none and never hydrate, so only check the ones with a box.
+      const shown = await islands.evaluateAll((els) => els.map((el) => (el.firstElementChild?.getClientRects().length ?? 0) > 0));
+      for (let i = 0; i < shown.length; i++) {
+        if (!shown[i]) continue;
         // astro-island is display:contents (zero-size box), so scroll its rendered child into view instead
         await islands.nth(i).locator('> *').first().scrollIntoViewIfNeeded();
         await expect(islands.nth(i)).not.toHaveAttribute('ssr');
       }
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => [...document.querySelectorAll('astro-island[ssr]')].filter((el) => (el.firstElementChild?.getClientRects().length ?? 0) > 0).length,
+          ),
+        )
+        .toBe(0);
       const flows = page.locator('.flow');
       for (let i = 0; i < (await flows.count()); i++) {
         const next = flows.nth(i).getByRole('button', { name: 'Next →' });

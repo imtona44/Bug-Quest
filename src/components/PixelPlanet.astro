@@ -1,0 +1,29 @@
+---
+import { planetRuns } from '../lib/planet';
+
+interface Props {
+  seed: number;
+  radius: number;
+  palette: [string, string, string];
+  ring?: boolean;
+  crop?: 'full' | 'top';
+  cropRows?: number;
+  class?: string;
+}
+const { seed, radius: r, palette, ring = false, crop = 'full', cropRows, class: cls } = Astro.props;
+const runs = planetRuns({ seed, radius: r, palette, crop, cropRows });
+const pad = ring ? 6 : 0;
+const h = crop === 'top' ? (cropRows ?? r) : 2 * r + 1;
+const vb = `${-r - pad} ${-r} ${2 * r + 1 + 2 * pad} ${h}`;
+const ringRects: { x: number; y: number; c: string }[] = [];
+if (ring)
+  for (let x = -r - pad; x <= r + pad; x++) {
+    const y = Math.round(x * 0.25);
+    if (x * x + y * y > r * r || y > 0)
+      for (const dy of [0, 1]) ringRects.push({ x, y: y + dy, c: x * x + (y + dy) ** 2 > r * r ? palette[2] : palette[0] });
+  }
+---
+<svg viewBox={vb} shape-rendering="crispEdges" aria-hidden="true" focusable="false" class={cls}>
+  {runs.map((u) => <rect x={u.x} y={u.y} width={u.w} height="1" fill={u.c} />)}
+  {ringRects.map((p) => <rect x={p.x} y={p.y} width="1" height="1" fill={p.c} />)}
+</svg>

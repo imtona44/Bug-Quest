@@ -111,7 +111,7 @@ function clear(canvas: HTMLCanvasElement) {
 
 /**
  * Uncover a page that arrived covered (html[data-wipe], set by the head script), and cover the screen
- * before following a plain click on a chapter-room link.
+ * before following a plain click on a chapter-room or map link (see `isWipePath`).
  */
 export function startWipe(canvas: HTMLCanvasElement, win: WinLike = window): void {
   const doc = win.document;

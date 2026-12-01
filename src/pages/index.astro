@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import LevelTile from '../components/LevelTile.astro';
+import PixelPlanet from '../components/PixelPlanet.astro';
+import WorldView from '../components/WorldView.astro';
 import Stars from '../components/Stars.tsx';
 import ContinueButton from '../components/ContinueButton.tsx';
 import { getLevels } from '../lib/rooms';
-import { TRACKS } from '../lib/tracks';
+import { TRACKS, WORLD_PALETTES } from '../lib/tracks';
 import { BOOK, SITE_NAME } from '../lib/site';
 
 const levels = await getLevels();
@@ -29,26 +30,31 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     </p>
   </section>
 
-  {
-    worlds.map((w) => (
-      <section class="world" aria-labelledby={`world-${w.id}`}>
-        <div class="world-head">
-          <h2 id={`world-${w.id}`}>
-            <span class="world-n">World {w.world}</span> {w.label}
-          </h2>
-          <Stars client:visible levels={w.levels.map(({ id, total }) => ({ id, total }))} />
-        </div>
-        <p class="world-blurb">{w.blurb}</p>
-        <ul class="level-grid">
-          {w.levels.map((level) => (
-            <li>
-              <LevelTile level={level} levels={refs} index={levels.indexOf(level)} />
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))
-  }
+  <div id="map" class="galaxy">
+    <h2 class="sr-only">The map</h2>
+    <ul class="planets">
+      {
+        worlds.map((w) => (
+          <li>
+            <a class="planet-link" href={`#world-${w.id}`} data-world={w.id}>
+              <PixelPlanet
+                seed={w.world * 7}
+                radius={22}
+                palette={WORLD_PALETTES[w.world - 1]}
+                ring={w.world === 4}
+                class="planet-img"
+              />
+              <span class="sr-only">World {w.world}: </span>
+              <span class="planet-n pixel" aria-hidden="true">WORLD {w.world}</span>
+              <span class="planet-label">{w.label}</span>
+              <Stars client:visible levels={w.levels.map(({ id, total }) => ({ id, total }))} />
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    {worlds.map((w, i) => <WorldView world={w} index={i} refs={refs} />)}
+  </div>
 </BaseLayout>
 
 <style>
@@ -59,17 +65,113 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .lede { max-width: 60ch; margin: 0 0 0.6rem; }
   .title-screen :global(.continue-btn) { margin: 1rem 0; }
   .note { font-size: 0.9rem; color: var(--muted); }
-  .world { margin-top: 2.5rem; }
-  .world-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 0.5rem 1rem; flex-wrap: wrap; }
-  .world-head h2 { margin: 0; }
+</style>
+
+<style is:global>
+  .galaxy { position: relative; margin-top: 2.5rem; }
+  .planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .planet-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem;
+    text-decoration: none;
+    color: var(--ink);
+    text-align: center;
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .planet-link:hover,
+  .planet-link:focus-visible { transform: translateY(-4px); }
+  .planet-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  /* A hard 2px outline (no blur) keeps pale planets visible on the day background. */
+  .planet-img {
+    width: min(100%, 160px);
+    height: auto;
+    filter: drop-shadow(2px 0 0 var(--shadow)) drop-shadow(-2px 0 0 var(--shadow)) drop-shadow(0 2px 0 var(--shadow)) drop-shadow(0 -2px 0 var(--shadow));
+  }
+  .planet-n { font-size: 0.7rem; color: var(--world); }
+  .planet-label { font-weight: 600; }
+  .world { display: none; }
+  .world:target { display: block; animation: world-zoom 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: var(--ox) var(--oy); }
+  .world:focus { outline: none; }
+  .galaxy:has(.world:target) .planets { display: none; }
+  @keyframes world-zoom { from { opacity: 0; transform: scale(0.25); } }
+  .world-back { display: inline-block; font-size: 0.7rem; line-height: 1.8; padding: 0.4rem 0.2rem; color: var(--link); }
+  .world h2 { margin: 0.5rem 0 0; }
   .world-n { display: block; font-size: 0.7rem; color: var(--world); margin-bottom: 0.4rem; }
   .world-blurb { margin: 0.4rem 0 1rem; color: var(--muted); }
-  .level-grid {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 1.1rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  .surface { position: relative; margin-top: 1rem; min-height: 460px; overflow: hidden; }
+  .horizon { position: absolute; left: -30%; bottom: 0; width: 160%; height: auto; max-width: none; }
+  .trail { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .trail polyline { fill: none; stroke: var(--ink); stroke-width: 4; stroke-dasharray: 4 10; vector-effect: non-scaling-stroke; }
+  .level-path { list-style: none; margin: 0; padding: 0; position: relative; height: 460px; }
+  /* Each stop: a square marker on the trail, with its level card hanging below it. */
+  .level-path > li {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    transform: translateX(-50%);
+    width: min(220px, calc(72% / var(--n) - 1%), 28%);
+    min-width: 128px;
   }
+  .level-path > li::before {
+    content: '';
+    display: block;
+    width: 18px;
+    height: 18px;
+    margin: -12px auto 8px;
+    background: var(--star);
+    border: 3px solid var(--shadow);
+  }
+  .level-path .level-tile { padding: 0.6rem; gap: 0.35rem; }
+  .level-path .level-badge { font-size: 0.65rem; padding: 0.3rem 0.4rem; }
+  .level-path h3 { font-size: 0.9rem; }
+  .level-path .level-meta { font-size: 0.75rem; }
+  @media (max-width: 900px) {
+    .planets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .surface { min-height: 0; overflow: visible; }
+    .horizon { position: static; width: 100%; margin: 0 0 1rem; }
+    .trail { display: none; }
+    .level-path { height: auto; display: grid; gap: 1rem; padding-left: 1rem; border-left: 4px dashed var(--muted); }
+    .level-path > li { position: static; transform: none; width: 85%; min-width: 0; }
+    .level-path > li::before { display: none; }
+    .level-path > li:nth-child(even) { margin-left: auto; }
+    .level-path .level-tile { padding: 0.9rem; }
+    .level-path h3 { font-size: 1.05rem; }
+    .level-path .level-meta { font-size: 0.85rem; }
+  }
+  @media (min-width: 641px) and (max-width: 900px) { .planets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 </style>
+
+<script>
+  // Hash navigation (:target) shows a world. Move focus with it, and back to the planet you left.
+  const KEY = 'bq-last-world';
+  const focusTarget = () => {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    if (id === 'map') {
+      let last = '';
+      try {
+        last = sessionStorage.getItem(KEY) ?? '';
+      } catch {
+        // No session storage: focus stays where it is.
+      }
+      document.querySelector<HTMLElement>(`.planet-link[data-world="${CSS.escape(last)}"]`)?.focus();
+      return;
+    }
+    const section = document.getElementById(id);
+    if (section?.classList.contains('world')) {
+      try {
+        sessionStorage.setItem(KEY, id.replace(/^world-/, ''));
+      } catch {
+        // Not remembered; fine.
+      }
+      const h = section.querySelector<HTMLElement>('h2');
+      h?.setAttribute('tabindex', '-1');
+      h?.focus();
+    }
+  };
+  addEventListener('hashchange', focusTarget);
+  focusTarget();
+</script>

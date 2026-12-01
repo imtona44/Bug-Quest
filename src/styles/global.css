@@ -101,7 +101,11 @@ body {
   background: transparent;
   color: var(--ink);
   font: 17px/1.65 var(--font-sans);
-  font-variant-emoji: text; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+  font-variant-emoji: text;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
 main.wrap { padding-top: 1.5rem; padding-bottom: 3rem; flex: 1 0 auto; width: 100%; }

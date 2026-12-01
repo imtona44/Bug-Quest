@@ -1,0 +1,53 @@
+---
+import PixelPlanet from './PixelPlanet.astro';
+import LevelTile from './LevelTile.astro';
+import { WORLD_PALETTES } from '../lib/tracks';
+import type { Level, LevelRef } from '../lib/score';
+
+interface Props {
+  world: { id: string; world: number; label: string; blurb: string; levels: Level[] };
+  index: number;
+  refs: LevelRef[];
+}
+const { world: w, index: i, refs } = Astro.props;
+const k = w.levels.length;
+const stops = w.levels.map((level, j) => ({
+  level,
+  x: k === 1 ? 50 : 14 + (72 * j) / (k - 1),
+  y: 52 - 40 * Math.sin(Math.PI * (k === 1 ? 0.5 : j / (k - 1))),
+}));
+const dots = stops.map((s) => `${s.x},${s.y}`).join(' ');
+---
+<section
+  class="world"
+  id={`world-${w.id}`}
+  aria-labelledby={`world-${w.id}-title`}
+  tabindex="-1"
+  style={`--ox:${16 + (i % 3) * 34}%;--oy:${i < 3 ? 25 : 75}%`}
+>
+  <a class="world-back pixel" href="#map">◀ ALL WORLDS</a>
+  <h2 id={`world-${w.id}-title`}><span class="world-n">World {w.world}</span> {w.label}</h2>
+  <p class="world-blurb">{w.blurb}</p>
+  <div class="surface">
+    <PixelPlanet
+      seed={w.world * 7 + 1}
+      radius={140}
+      palette={WORLD_PALETTES[w.world - 1]}
+      crop="top"
+      cropRows={60}
+      class="horizon"
+    />
+    <svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <polyline points={dots} />
+    </svg>
+    <ol class="level-path" style={`--n:${Math.max(1, k - 1)}`}>
+      {
+        stops.map((s) => (
+          <li style={`--x:${s.x}%;--y:${s.y}%`}>
+            <LevelTile level={s.level} levels={refs} index={refs.findIndex((r) => r.id === s.level.id)} />
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
