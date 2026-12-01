@@ -93,17 +93,6 @@ describe('music switch', () => {
     setMusicOn(false);
     expect(isMusicOn()).toBe(false);
   });
-
-  it('notifies subscribers on change, until they unsubscribe', async () => {
-    const { setMusicOn, subscribeMusic } = await load();
-    const seen: boolean[] = [];
-    const off = subscribeMusic((on) => seen.push(on));
-    setMusicOn(true);
-    setMusicOn(false);
-    off();
-    setMusicOn(true);
-    expect(seen).toEqual([true, false]);
-  });
 });
 
 describe('playlist', () => {

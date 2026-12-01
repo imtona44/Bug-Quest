@@ -137,7 +137,6 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .level-path h3 { font-size: 0.9rem; }
   .level-path .level-meta { font-size: 0.75rem; }
   @media (max-width: 900px) {
-    .planets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .surface { min-height: 0; overflow: visible; }
     .horizon { position: static; width: 100%; margin: 0 0 1rem; }
     .trail { display: none; }
@@ -149,7 +148,7 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     .level-path h3 { font-size: 1.05rem; }
     .level-path .level-meta { font-size: 0.85rem; }
   }
-  @media (min-width: 641px) and (max-width: 900px) { .planets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .planets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
 
 <script>

@@ -157,3 +157,28 @@ All motion is off under reduced motion: the existing kill switch plus each JS ch
   - Galaxy: the overview shows 6 planet links; clicking World 3 shows its section, with every level link; "◀ ALL WORLDS" returns; `/#world-method` deep-links; reduced motion means no zoom animation.
   - The existing home, continue, PLAY AGAIN and star tests navigate into the right world first (for example `goto('/#world-basics')`).
 - **The quality bar holds:** check 0/0/0; Lighthouse accessibility 100 (day) on `/`, `/#world-injection`, `/rooms/xss/` and `/rooms/xss/quiz/`; axe 0 violations in both themes, including the GAME OVER dialog and a world view.
+
+## 9. As built (notes, 2026-12-01)
+- **Lost answer in the pop-up:** RunSummary takes `lostAnswer` and shows "The answer was: <answer>" at GAME OVER, because the dialog covers the form's answer line on common viewports. A form that ended in a miss also gets `is-missed` (red border), alongside `is-revealed` / `is-over`.
+- **RETAKE:** a second press during the 250 ms spin is ignored, and the timer is cleared on unmount, so Esc or a wipe during the spin cancels the retake. Press and hover use two identical keyframes (`spin-press`, `spin-once`), so the press spin restarts after a hover spin.
+- **Map breakpoints:**
+  - The stops switch to the zig-zag at ≤900px, not <640px, because five-level worlds are too cramped in a row below 900px.
+  - The overview is 2 columns at ≤640px and 3 above.
+- **Stops:**
+  - x runs 14–86% and y 10–46% along a sine arc, and each card hangs under a square marker.
+  - The horizon is 160% wide, offset −30%, and clipped by `.surface` (`overflow-x: clip`).
+- **Stars in level stops are `client:idle`:** closed worlds are `display: none`, so `client:visible` would never hydrate them before the world opens.
+- **Skip link on `/`:** it is intercepted and focuses `<main>` directly, because a `#main` hash would drop `:target` and close an open world. `#main:focus` has no outline there.
+- **Focus:**
+  - The script gives the world's h2 `tabindex=-1` when it focuses it.
+  - Back to the bare `/` (or `#map`) refocuses the last planet, remembered in sessionStorage `bq-last-world`.
+- **Zoom origin:** `--ox` / `--oy` assume the 3-column grid (16/50/84%, 25/75%), so the origin is approximate, and loosest on 2-column phones.
+- **Planets:**
+  - `ring` became `feature` (`WORLD_FEATURES` in `tracks.ts`: polar, gas, dense, ring, dunes, continents), plus `cropRows` for horizons.
+  - Each seed gets its own light angle and a `#120f1f` night side, and World 6 has a moon.
+  - Planets are `min(100%, 160px)` wide, with a hard 2px drop-shadow outline (no blur) and a pad of 10.
+  - The visible "WORLD N" is aria-hidden; the link's name comes from an sr-only "World N: ".
+- **Music start:** it tries at load (unless the tab is hidden), then on every `pointerdown`, `pointerup` (touch activation lands on pointerup) and `keydown` until the context is running.
+- **Music stop:** it fades the master gain and cuts every scheduled oscillator, so a quick off→on doesn't replay queued notes.
+- **Music across tabs:** turning it off in another tab stops this tab; turning it on elsewhere only syncs the switch.
+- **Header:** below 420px only the word "cleared" is hidden. Below 360px the HUD takes its own row (`order: 3; flex-basis: 100%`).

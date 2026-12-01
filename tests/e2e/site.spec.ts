@@ -648,7 +648,7 @@ test.describe('reduced motion', () => {
 
 test.describe('top bar on a phone', () => {
   test.use({ viewport: { width: 375, height: 812 } });
-  test('keeps the wordmark, XP and both switches on one row, with no overlap', async ({ page }) => {
+  test('keeps the wordmark, XP and all three switches on one row, with no overlap', async ({ page }) => {
     await page.goto('/');
     const brand = await page.locator('.brand').boundingBox();
     const xp = await page.getByTestId('hud').getByText('XP', { exact: false }).first().boundingBox();
@@ -669,7 +669,7 @@ test.describe('top bar on a phone', () => {
 
 test.describe('top bar on a 320px phone', () => {
   test.use({ viewport: { width: 320, height: 640 } });
-  test('the wordmark, HUD and both switches never overlap', async ({ page }) => {
+  test('the wordmark, HUD and the three switches never overlap', async ({ page }) => {
     await page.goto('/');
     await expectNoOverlap(page);
   });

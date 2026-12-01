@@ -25,7 +25,6 @@ export const TRACKS: Track[] = [
   { name: 'Bug hunt', bpm: 112, wave: 'square', lead: [330, 0, 392, 330, 0, 440, 392, 0, 330, 0, 494, 440, 392, 0, 330, 294], bass: [82, 82, 98, 98, 110, 110, 98, 98] },
 ];
 
-const listeners = new Set<(on: boolean) => void>();
 let memoryOn: boolean | null = null;
 let writeFailed = false;
 
@@ -49,14 +48,6 @@ export function setMusicOn(on: boolean): void {
   } catch {
     writeFailed = true;
   }
-  listeners.forEach((fn) => fn(on));
-}
-
-export function subscribeMusic(fn: (on: boolean) => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
 }
 
 export function nextTrack(i: number): number {

@@ -153,6 +153,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       };
       ['pointerdown', 'pointerup', 'keydown'].forEach((t) => addEventListener(t, kick));
       startMusic(); // at once if the browser already allows audio; otherwise it waits for a gesture
+      setMusicPaused(document.hidden); // opened in a background tab: wait until it's shown
       document.addEventListener('visibilitychange', () => setMusicPaused(document.hidden));
       window.addEventListener('storage', (e) => {
         if (e.key === 'bq-music') {
