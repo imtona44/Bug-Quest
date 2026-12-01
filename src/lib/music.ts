@@ -83,6 +83,8 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let timer: ReturnType<typeof setInterval> | undefined;
 let unavailable = false;
+/** Notes scheduled but not finished, so turning music off can cut them (no leftovers on a quick restart). */
+const live = new Set<OscillatorNode>();
 
 function audio(): AudioContext | null {
   if (unavailable) return null;
@@ -118,6 +120,8 @@ function note(a: AudioContext, f: number, t: number, dur: number, wave: Oscillat
   o.connect(g).connect(master!);
   o.start(t);
   o.stop(t + dur + 0.05);
+  live.add(o);
+  o.onended = () => live.delete(o);
 }
 
 /** Start (or keep) the soundtrack if music is on. Safe to call repeatedly; never throws. */
@@ -174,6 +178,16 @@ export function stopMusic(): void {
   if (ctx && master) {
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    // Cut scheduled notes after the fade, so a quick off-on doesn't replay them over the new start.
+    const end = ctx.currentTime + 0.15;
+    live.forEach((o) => {
+      try {
+        o.stop(end);
+      } catch {
+        // Already stopped.
+      }
+    });
+    live.clear();
   }
 }
 
