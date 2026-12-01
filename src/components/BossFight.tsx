@@ -1,16 +1,38 @@
-import { useEffect, useId, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { getProgress, getSolved, markSolved } from '../lib/progress';
-import { getBest, recordRun } from '../lib/best';
-import { HEARTS, answer, next, reveal, runStars, startRun, type BankQuestion, type RunState } from '../lib/run';
+import { getBest, markCleared, recordRun } from '../lib/best';
+import {
+  advance,
+  battleStars,
+  choose,
+  current,
+  endSwap,
+  startBattle,
+  useFifty as fiftyItem,
+  useHeal as healItem,
+  useSwap as swapItem,
+  type Battle,
+} from '../lib/battle';
+import { getItems, spendItem, subscribeItems, type ItemKind, type Items } from '../lib/items';
+import { HEARTS } from '../lib/run';
+import type { OptionIndex, Question } from '../lib/questions';
 import type { Stars } from '../lib/score';
 import { play } from '../lib/sound';
+import type { BossInfo } from '../lib/sprites';
 import RunDialog from './RunDialog';
 import './BossFight.css';
 
 interface Props {
   room: string;
-  bank: BankQuestion[];
+  /** The room's track id, for the arena's colours. */
+  world: string;
+  bank: Question[];
+  /** Sprites are drawn on the server (they are SVG strings). */
+  heroSvg: string;
+  bossSvg: string;
+  bossBlinkSvg: string;
+  boss: BossInfo;
   /** The next level's chapter room, or the map after the last level. */
   next: { href: string; label: string };
   chapterHref: string;
@@ -19,247 +41,425 @@ interface Props {
   sparkleSrc: string;
 }
 
-/** How long the "CORRECT!" ribbon shows before the next question. */
+/** Hero attack, then boss hurt, then the next question. */
+const HERO_ATTACK_MS = 450;
+const HURT_MS = 400;
 const RIBBON_MS = 900;
-const hearts = (n: number) => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
+const STRIKE_MS = 450;
+const HERO_DEFEAT_MS = 500;
+const BOSS_DEFEAT_MS = 900;
+const SWAP_MS = 1500;
+const KEYS = ['A', 'B', 'C', 'D'] as const;
+const ITEM_LABEL: Record<ItemKind, string> = { fifty: '50/50', swap: 'SWAP', heal: 'HEAL' };
+const ITEM_NAME: Record<ItemKind, string> = { fifty: '50/50', swap: 'Swap', heal: 'Heal' };
+const NO_FX = {
+  heroAtk: false,
+  bossAtk: false,
+  heroHurt: false,
+  bossHurt: false,
+  slash: false,
+  bossDead: false,
+  heroDead: false,
+  blink: false,
+};
+type Fx = typeof NO_FX;
 
-export default function BossFight({ room, bank, next: nextLevel, chapterHref, mapHref, sparkleSrc }: Props) {
-  const inputId = useId();
+const hearts = (n: number) => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
+const right = (q: Question) => q.options[q.correct];
+
+export default function BossFight({
+  room,
+  world,
+  bank,
+  heroSvg,
+  bossSvg,
+  bossBlinkSvg,
+  boss,
+  next: nextLevel,
+  chapterHref,
+  mapHref,
+  sparkleSrc,
+}: Props) {
   // Drawn on the client only (random), so the server renders a loading line.
-  const [run, setRun] = useState<RunState | null>(null);
-  const [value, setValue] = useState('');
-  const [showHint, setShowHint] = useState(false);
-  // True when the current question ended by a wrong answer rather than a Reveal.
-  const [missed, setMissed] = useState(false);
-  // The heart that was just lost is jolting.
+  const [b, setB] = useState<Battle | null>(null);
+  // The latest state, for timers that fire after a render.
+  const bRef = useRef<Battle | null>(null);
+  const [fx, setFx] = useState<Fx>(NO_FX);
+  const [picked, setPicked] = useState<OptionIndex | null>(null);
+  // The boss's opening line shows until the player first acts.
+  const [fought, setFought] = useState(false);
+  const [showEnd, setShowEnd] = useState(false);
+  // The heart that was just lost is jolting; a healed heart flashes green.
   const [losing, setLosing] = useState(false);
+  const [healing, setHealing] = useState(false);
   const shownHearts = useRef(HEARTS);
   const [say, setSay] = useState('');
   const [ribbon, setRibbon] = useState<string | null>(null);
-  const lastIds = useRef<string[]>([]);
-  const timer = useRef<number | undefined>(undefined);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [items, setItems] = useState<Items>({ fifty: 0, swap: 0, heal: 0 });
+  const timers = useRef<number[]>([]);
+  const skippedIds = useRef<string[]>([]);
+  const boxRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const reduce = useRef(false);
   // Only move focus after the player has acted (never on page load).
   const interacted = useRef(false);
 
+  const commit = (s: Battle) => {
+    bRef.current = s;
+    setB(s);
+  };
+  const patch = (p: Partial<Fx>) => setFx((f) => ({ ...f, ...p }));
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timers.current = timers.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timers.current.push(id);
+  };
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t));
+    timers.current = [];
+  };
+
+  // The boss blinks for 130 ms every 2.6-4 s. No blink under reduced motion.
+  const startBlink = () => {
+    if (reduce.current) return;
+    const loop = () =>
+      later(() => {
+        patch({ blink: true });
+        later(() => {
+          patch({ blink: false });
+          loop();
+        }, 130);
+      }, 2600 + Math.random() * 1400);
+    loop();
+  };
+
   useEffect(() => {
     reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setRun(startRun(bank));
-    return () => window.clearTimeout(timer.current);
-  }, [bank]);
+    commit(startBattle(bank));
+    startBlink();
+    return clearTimers;
+    // Once per bank.
+  }, [bank]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Reset the answer box where the question advances, so the new question never flashes the old answer.
-  const resetBox = () => {
-    setValue('');
-    setShowHint(false);
-    setMissed(false);
-  };
-  const advance = (s: RunState) => {
-    resetBox();
-    return next(s);
-  };
-
-  // A new question: clear the box and hint; focus the input once the player is playing.
   useEffect(() => {
-    if (!run || run.phase !== 'asking') return;
-    setValue('');
-    setShowHint(false);
-    setMissed(false);
-    if (interacted.current) inputRef.current?.focus();
-    // Only when the question itself changes.
-  }, [run?.questions, run?.index]); // eslint-disable-line react-hooks/exhaustive-deps
+    setItems(getItems());
+    return subscribeItems(() => setItems(getItems()));
+  }, []);
 
-  // A heart was just lost: jolt it once (not under reduced motion, read now in case the setting changed mid-run).
+  // A new question (or a swap that ended): focus the first answer once the player is playing.
   useEffect(() => {
-    if (!run) return;
-    if (run.hearts < shownHearts.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setLosing(true);
-    shownHearts.current = run.hearts;
-  }, [run?.hearts]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!b || b.phase !== 'asking' || !interacted.current) return;
+    boxRef.current?.querySelector<HTMLElement>('.option:not(.is-removed)')?.focus();
+    // Only when the question itself changes or asking resumes.
+  }, [b?.questions, b?.index, b?.phase === 'asking']); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // End of a run: save the result and play its sound.
+  // A heart was just lost: jolt it once (not under reduced motion, read now in case the setting changed mid-fight).
   useEffect(() => {
-    if (!run) return;
-    if (run.phase === 'clear') {
-      recordRun(room, runStars(run), getProgress());
-      play('clear');
-    }
-    if (run.phase === 'over') play('gameover');
-    if (run.phase === 'revealed') nextRef.current?.focus();
-  }, [run?.phase]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!b) return;
+    if (b.hearts < shownHearts.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setLosing(true);
+    shownHearts.current = b.hearts;
+  }, [b?.hearts]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!run) {
+  // After a wrong answer, NEXT takes focus.
+  useEffect(() => {
+    if (b?.phase === 'revealed') nextRef.current?.focus();
+  }, [b?.phase]);
+
+  if (!b) {
     return (
-      <div className="boss on-console" data-testid="boss">
+      <div className="battle on-console" data-testid="boss">
         <p className="boss-loading pixel">LOADING THE BOSS…</p>
       </div>
     );
   }
 
-  const total = run.questions.length;
-  const ended = run.phase === 'clear' || run.phase === 'over';
-  const q = run.questions[Math.min(run.index, total - 1)];
-  const shownAnswer = Array.isArray(q.answer) ? q.answer[0] : q.answer;
+  const total = b.questions.length;
+  const ended = b.phase === 'clear' || b.phase === 'over';
+  const q = current(b);
+  // A cleared fight always ends with the boss at 0, even if some questions were missed.
+  const hp = b.phase === 'clear' ? 0 : total - b.right;
+  const shownQ = Math.min(b.index + 1, total);
+  const bossName = boss.name.toUpperCase();
+  const answered = b.phase === 'correct' || b.phase === 'revealed' || b.phase === 'over';
 
-  function submit(e: SyntheticEvent<HTMLFormElement>) {
-    e.preventDefault();
-    interacted.current = true;
-    if (!run) return;
-    const current = run.questions[run.index];
-    const already = getSolved(room).includes(current.id);
-    // The run decides, not the DOM: a re-enabled input after a reveal is ignored here.
-    const { state, outcome } = answer(run, value, already);
-    if (outcome === 'ignored') return;
-    if (outcome === 'wrong') {
-      const right = Array.isArray(current.answer) ? current.answer[0] : current.answer;
-      setRun(state);
-      setMissed(true);
-      play('wrong');
-      setSay(
-        state.phase === 'over'
-          ? `Game over. The answer was ${right}.`
-          : `Wrong. The answer is ${right}. ${hearts(state.hearts)} left.`,
-      );
-      return;
-    }
-    markSolved(room, current.id);
-    play('correct');
-    const after = state.index + 1;
-    setSay(after >= state.questions.length ? 'Correct. Level clear!' : `Correct. Question ${after + 1} of ${state.questions.length}.`);
+  /** The fight is won or lost: bank the result, then open the dialog. */
+  function settle(s: Battle) {
+    if (s.phase !== 'clear') return;
+    recordRun(room, battleStars(s), getProgress());
+    markCleared(room);
+    play('win');
     if (reduce.current) {
-      setRun(advance(state));
+      setShowEnd(true);
       return;
     }
-    setRun(state);
-    setRibbon(already ? 'CORRECT!' : 'CORRECT! +100 XP');
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      setRibbon(null);
-      resetBox();
-      setRun((s) => (s ? next(s) : s));
-    }, RIBBON_MS);
+    patch({ bossDead: true });
+    later(() => setShowEnd(true), BOSS_DEFEAT_MS);
   }
 
-  function giveUp() {
+  function nextQuestion() {
+    const s = bRef.current;
+    if (!s) return;
+    const n = advance(s);
+    if (n === s) return;
+    setPicked(null);
+    commit(n);
+    settle(n);
+  }
+
+  function pick(slot: number) {
     interacted.current = true;
-    if (!run) return;
-    const state = reveal(run);
-    if (state === run) return;
-    setRun(state);
-    setMissed(false);
-    // While asking, the question on screen is run.questions[run.index], so shownAnswer is its answer.
-    setSay(state.phase === 'over' ? `Game over. The answer was ${shownAnswer}.` : `Answer revealed. ${hearts(state.hearts)} left.`);
+    const s = bRef.current;
+    if (!s) return;
+    const option = s.order[slot];
+    const asked = current(s);
+    const { state, outcome } = choose(s, option, getSolved(room).includes(asked.id));
+    if (outcome === 'ignored') return;
+    setFought(true);
+    setPicked(option);
+    commit(state);
+    if (outcome === 'right') {
+      markSolved(room, asked.id);
+      play('slash');
+      setSay(`Correct. You slashed the ${boss.name}. ${total - state.right} HP left.`);
+      if (reduce.current) {
+        nextQuestion();
+        return;
+      }
+      // No XP gained means this question was already solved on an earlier run.
+      setRibbon(state.xp === s.xp ? 'CORRECT!' : 'CORRECT! +100 XP');
+      patch({ heroAtk: true });
+      later(() => patch({ heroAtk: false, slash: true, bossHurt: true }), HERO_ATTACK_MS);
+      later(() => patch({ slash: false, bossHurt: false }), HERO_ATTACK_MS + HURT_MS);
+      later(() => {
+        setRibbon(null);
+        nextQuestion();
+      }, RIBBON_MS);
+      return;
+    }
+    // Wrong: the boss strikes.
+    play('strike');
+    const over = state.phase === 'over';
+    setSay(
+      over
+        ? `Game over. The answer was ${right(asked)}.`
+        : `Wrong. The ${boss.name} hit you. ${hearts(state.hearts)} left. The answer was ${right(asked)}.`,
+    );
+    if (reduce.current) {
+      if (over) {
+        patch({ heroDead: true });
+        play('lose');
+        setShowEnd(true);
+      }
+      return;
+    }
+    patch({ bossAtk: true });
+    later(() => patch({ heroHurt: true }), 200);
+    later(() => {
+      patch({ bossAtk: false });
+      if (over) {
+        patch({ heroHurt: false, heroDead: true });
+        play('lose');
+      }
+    }, STRIKE_MS);
+    if (over) later(() => setShowEnd(true), STRIKE_MS + HERO_DEFEAT_MS);
+    else later(() => patch({ heroHurt: false }), STRIKE_MS + 150);
+  }
+
+  function tryItem(kind: ItemKind) {
+    interacted.current = true;
+    const s = bRef.current;
+    if (!s) return;
+    setFought(true);
+    if (s.phase !== 'asking') return setSay('Not now');
+    if (s.itemUsed) return setSay('One item per question');
+    if (items[kind] <= 0) return setSay(`No ${ITEM_NAME[kind]} left`);
+    const n = kind === 'fifty' ? fiftyItem(s) : kind === 'swap' ? swapItem(s) : healItem(s);
+    if (n === s) {
+      setSay(kind === 'heal' ? 'Hearts are full' : kind === 'swap' ? 'No questions left to swap' : 'Not now');
+      return;
+    }
+    spendItem(kind);
+    if (kind === 'fifty') {
+      commit(n);
+      setSay('Used 50/50: two wrong answers removed.');
+    } else if (kind === 'heal') {
+      commit(n);
+      setSay(`Healed. ${hearts(n.hearts)} left.`);
+      if (!reduce.current) setHealing(true);
+    } else {
+      const old = n.skipped!;
+      skippedIds.current.push(old.id);
+      setSay(`Swapped. The skipped answer was ${right(old)}.`);
+      if (reduce.current) {
+        commit(endSwap(n));
+      } else {
+        commit(n);
+        later(() => {
+          const cur = bRef.current;
+          if (cur) commit(endSwap(cur));
+        }, SWAP_MS);
+      }
+    }
+  }
+
+  function onKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.repeat || e.key.length !== 1) return;
+    const k = e.key.toLowerCase();
+    const slot = '1234'.includes(k) ? Number(k) - 1 : 'abcd'.indexOf(k);
+    if (slot < 0 || slot > 3) return;
+    e.preventDefault();
+    pick(slot);
   }
 
   function retake() {
     interacted.current = true;
-    if (!run) return;
-    lastIds.current = run.questions.map((x) => x.id);
-    window.clearTimeout(timer.current);
+    const s = bRef.current;
+    if (!s) return;
+    // Everything shown this fight counts as seen: the questions drawn, plus any a Swap skipped.
+    const last = [...s.questions.map((x) => x.id), ...skippedIds.current];
+    skippedIds.current = [];
+    clearTimers();
     setRibbon(null);
     setSay('');
-    setMissed(false);
+    setPicked(null);
+    setFought(false);
+    setShowEnd(false);
     setLosing(false);
+    setHealing(false);
+    setFx(NO_FX);
     shownHearts.current = HEARTS;
-    setRun(startRun(bank, lastIds.current));
+    commit(startBattle(bank, last));
+    startBlink();
   }
 
-  const formClass = `is-${run.phase}${missed ? ' is-missed' : ''}`;
   const best: Stars = ended ? (getBest(getProgress())[room] ?? 0) : 0;
+  const stars = battleStars(b);
+  const lostAnswer = b.phase === 'over' ? right(q) : undefined;
+  const swapping = b.phase === 'swapping' && b.skipped;
 
   return (
-    <div className="boss on-console" data-testid="boss">
-      <p className="boss-status pixel">
-        <span className="boss-hearts" aria-hidden="true">
+    <div className="battle on-console" data-testid="boss" data-world={world}>
+      <div className="arena" aria-hidden="true">
+        <div
+          className={`fighter fighter--boss${fx.bossAtk ? ' is-attacking' : ''}${fx.bossHurt ? ' is-hurt' : ''}${fx.bossDead ? ' is-defeated' : ''}${fx.blink ? ' is-blinking' : ''}`}
+        >
+          <div className="sprite" dangerouslySetInnerHTML={{ __html: bossSvg }} />
+          <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
+        </div>
+        <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
+        <div
+          className={`fighter fighter--hero${fx.heroAtk ? ' is-attacking' : ''}${fx.heroHurt ? ' is-hurt' : ''}${fx.heroDead ? ' is-defeated' : ''}`}
+        >
+          <div className="sprite" dangerouslySetInnerHTML={{ __html: heroSvg }} />
+        </div>
+      </div>
+
+      <div className="battle-hud pixel">
+        <span className="boss-name">{bossName}</span>
+        <span className="boss-hp" data-hp={hp} aria-hidden="true">
+          {Array.from({ length: total }, (_, i) => (
+            <i key={i} className={`hp-seg${i < hp ? '' : ' is-empty'}`} />
+          ))}
+        </span>
+        <span className={`boss-hearts${healing ? ' is-healing' : ''}`} aria-hidden="true" onAnimationEnd={(e) => e.animationName === 'heal-flash' && setHealing(false)}>
           {Array.from({ length: HEARTS }, (_, i) =>
-            i < run.hearts ? (
+            i < b.hearts ? (
               <span key={i} className="heart">
                 ♥
               </span>
             ) : (
               <span
                 key={i}
-                className={`heart is-lost${i === run.hearts && losing ? ' is-losing' : ''}`}
-                onAnimationEnd={i === run.hearts ? () => setLosing(false) : undefined}
+                className={`heart is-lost${i === b.hearts && losing ? ' is-losing' : ''}`}
+                onAnimationEnd={i === b.hearts ? () => setLosing(false) : undefined}
               >
                 ♡
               </span>
             ),
           )}
         </span>
-        <span className="sr-only">{hearts(run.hearts)} left, </span>
-        <span aria-hidden="true">Q {Math.min(run.index + 1, total)}/{total}</span>
-        <span className="sr-only">question {Math.min(run.index + 1, total)} of {total}, </span>
-        <span>+{run.xp} XP this run</span>
-      </p>
+        <span aria-hidden="true">
+          Q {shownQ}/{total}
+        </span>
+        <span>+{b.xp} XP this run</span>
+        <span className="sr-only">
+          Boss HP {hp} of {total}, {hearts(b.hearts)} left, question {shownQ} of {total}
+        </span>
+      </div>
       <p className="sr-only" aria-live="polite">
         {say}
       </p>
 
-      {run.phase !== 'clear' && (
-        <form key={q.id} className={`question ${formClass}`} onSubmit={submit} data-question={q.id}>
-          <label htmlFor={inputId} className="question-prompt">
-            {q.prompt}
-          </label>
-          <div className="question-row">
-            <input
-              ref={inputRef}
-              id={inputId}
-              type="text"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              disabled={run.phase !== 'asking'}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder="Your answer"
-            />
-            <button type="submit" disabled={run.phase !== 'asking' || value.trim() === ''}>
-              Enter
-            </button>
+      {b.phase !== 'clear' && (
+        <div className="dialog-box" ref={boxRef} data-question={q.id} onKeyDown={onKey}>
+          <p className="boss-says">
+            <b>{bossName}:</b>{' '}
+            {b.index === 0 && !fought && <span className="taunt">{boss.taunt} </span>}
+            <span className="prompt">{q.prompt}</span>
+          </p>
+          <div className="options" role="group" aria-label="Answers">
+            {[0, 1, 2, 3].map((slot) => {
+              const option = b.order[slot];
+              const removed = b.removed.includes(option);
+              const isRight = answered && option === q.correct;
+              const isWrong = (b.phase === 'revealed' || b.phase === 'over') && picked === option;
+              return (
+                <button
+                  key={slot}
+                  type="button"
+                  className={`option${isRight ? ' is-right' : ''}${isWrong ? ' is-wrong' : ''}${removed ? ' is-removed' : ''}`}
+                  data-slot={slot}
+                  aria-disabled={removed ? 'true' : undefined}
+                  onClick={() => pick(slot)}
+                >
+                  <span className="key">{KEYS[slot]}</span> {q.options[option]}
+                </button>
+              );
+            })}
           </div>
-          <div>
-            {(run.phase === 'revealed' || run.phase === 'over') && (
-              <p className={`question-feedback${missed ? ' bad' : ''}`}>
-                {missed && <>✗ Not quite. </>}Answer: <code>{shownAnswer}</code>
-              </p>
-            )}
-            {showHint && run.phase === 'asking' && <p className="question-hint">Hint: {q.hint}</p>}
-          </div>
-          {run.phase === 'asking' && (
-            <div className="question-tools">
-              <button
-                type="button"
-                className="link-button"
-                aria-disabled={showHint}
-                onClick={() => !showHint && setShowHint(true)}
-              >
-                Hint
-              </button>
-              <button type="button" className="link-button" onClick={giveUp}>
-                Reveal answer (costs <span aria-hidden="true">♥</span>
-                <span className="sr-only">a heart</span>)
-              </button>
-            </div>
+          {swapping && b.skipped && (
+            <p className="skipped">
+              Skipped: {b.skipped.prompt} — answer: {right(b.skipped)}
+            </p>
           )}
-          {run.phase === 'revealed' && (
-            <button ref={nextRef} type="button" className="btn boss-next" onClick={() => setRun(advance(run))}>
+          {(b.phase === 'revealed' || b.phase === 'over') && (
+            <p className="explain" data-testid="explain">
+              {q.explain}
+            </p>
+          )}
+          {b.phase === 'revealed' && (
+            <button ref={nextRef} type="button" className="btn next-btn" onClick={nextQuestion}>
               ▶ NEXT
             </button>
           )}
-        </form>
+          <div className="items" role="group" aria-label="Items">
+            {(['fifty', 'swap', 'heal'] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                className={`item${items[kind] <= 0 ? ' is-empty' : ''}`}
+                data-item={kind}
+                onClick={() => tryItem(kind)}
+              >
+                {ITEM_LABEL[kind]} ×{items[kind]}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
-      {ended && (
+      {ended && showEnd && (
         <RunDialog
-          key={run.questions.map((x) => x.id).join()}
+          key={b.questions.map((x) => x.id).join()}
           sparkleSrc={sparkleSrc}
-          kind={run.phase === 'clear' ? 'clear' : 'over'}
-          lostAnswer={run.phase === 'over' ? shownAnswer : undefined}
-          stars={runStars(run)}
-          best={run.phase === 'clear' ? (Math.max(best, runStars(run)) as Stars) : best}
-          xp={run.xp}
-          right={run.right}
+          kind={b.phase === 'clear' ? 'clear' : 'over'}
+          lostAnswer={lostAnswer}
+          stars={stars}
+          best={b.phase === 'clear' ? (Math.max(best, stars) as Stars) : best}
+          xp={b.xp}
+          right={b.right}
           total={total}
           next={nextLevel}
           chapterHref={chapterHref}

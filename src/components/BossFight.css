@@ -1,53 +1,132 @@
-.question {
-  background: var(--console);
-  border: 3px solid var(--console-deep);
-  border-left-width: 8px;
-  box-shadow: 5px 5px 0 var(--shadow);
-  padding: 1rem;
-  margin: 1.1rem 0;
-}
-.question.is-correct { border-left-color: var(--console-gold); }
-.question.is-revealed { border-left-color: var(--console-muted); }
-.question.is-missed,
-.question.is-over { border-left-color: var(--console-bad); }
-.question-prompt { display: block; font-weight: 600; margin-bottom: 0.6rem; }
-.question-row { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-.question-row input {
-  flex: 1 1 12rem;
-  min-width: 0;
-  font: inherit;
-  font-family: var(--font-mono);
-  padding: 0.55rem 0.7rem;
-  border-radius: 0;
-  border: 3px solid var(--console-deep);
-  background: var(--card);
-  color: var(--card-ink);
-}
-.question-row input::placeholder { color: var(--card-muted); opacity: 1; }
-.question-row input:disabled { background: var(--card-code); color: var(--card-ink); }
-.question-row button[type='submit'] { font-family: var(--font-pixel); font-size: 0.7rem; }
-.question-feedback { margin: 0.6rem 0 0; font-weight: 600; }
-.question-feedback.bad { color: var(--console-bad); }
-.question-tools { display: flex; gap: 1rem; margin-top: 0.5rem; }
-.question-hint { margin: 0.5rem 0 0; color: var(--console-muted); }
-.question-tools .link-button[aria-disabled='true'] { opacity: 0.5; cursor: default; }
-
-.boss { margin: 1.25rem 0; }
+.battle { margin: 1.25rem 0; }
 .boss-loading { font-size: 0.7rem; color: var(--console-muted); padding: 1rem; background: var(--console); border: 3px solid var(--console-deep); }
-.boss-status {
+
+/* The arena: a solid sky, a solid ground and a horizon strip, in the world's own tones (WORLD_PALETTES: dark, mid, light). */
+.arena {
+  --sky: #1b625c;
+  --ground: #3f8f87;
+  --horizon: #7fd1c7;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 4px solid var(--shadow);
+  background: var(--sky);
+}
+.arena::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38%;
+  background: var(--ground);
+}
+.arena::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 38%;
+  height: 6px;
+  background: var(--horizon);
+}
+[data-world='basics'] .arena { --sky: #1b625c; --ground: #3f8f87; --horizon: #7fd1c7; }
+[data-world='client-side'] .arena { --sky: #7a5a00; --ground: #c4912b; --horizon: #ffcf4a; }
+[data-world='injection'] .arena { --sky: #5a1a10; --ground: #8a2a1a; --horizon: #c4412b; }
+[data-world='server-side'] .arena { --sky: #3b3557; --ground: #6f6894; --horizon: #b9b2d4; }
+[data-world='logic'] .arena { --sky: #8f8466; --ground: #c9bfa3; --horizon: #f4efe1; }
+[data-world='method'] .arena { --sky: #2f5e1c; --ground: #5a9e3a; --horizon: #9fe17a; }
+
+.fighter { position: absolute; z-index: 1; }
+.fighter--boss { right: 6%; top: 6%; width: 34%; animation: idle-bob 1.4s steps(2) infinite; }
+.fighter--hero { left: 8%; bottom: 6%; width: 24%; animation: idle-breathe 1.6s steps(2) infinite; }
+.sprite { position: relative; }
+.sprite svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.sprite--blink { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; }
+.fighter--boss.is-blinking .sprite--blink { opacity: 1; }
+
+.slash-fx {
+  position: absolute;
+  z-index: 2;
+  right: 8%;
+  top: 33%;
+  width: 30%;
+  height: 6px;
+  background: #fff;
+  opacity: 0;
+  transform: rotate(-30deg) scaleX(0);
+  pointer-events: none;
+}
+.slash-fx.is-on { animation: slash 300ms steps(4) both; }
+
+.fighter--hero.is-attacking { animation: hero-attack 450ms steps(6); }
+.fighter--boss.is-attacking { animation: boss-attack 450ms steps(6); }
+.fighter.is-hurt { animation: hurt 400ms steps(6); }
+.fighter--boss.is-defeated { animation: boss-defeat 900ms steps(6) forwards; }
+.fighter--hero.is-defeated { animation: hero-defeat 500ms steps(3) forwards; }
+
+@keyframes idle-bob {
+  0%, 49.9% { transform: translateY(0); }
+  50%, 100% { transform: translateY(-4px); }
+}
+@keyframes idle-breathe {
+  0%, 49.9% { transform: translateY(0); }
+  50%, 100% { transform: translateY(-2px); }
+}
+@keyframes hero-attack {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(150%, -60%); }
+}
+@keyframes boss-attack {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-150%, 60%); }
+}
+@keyframes hurt {
+  0%, 100% { opacity: 1; transform: translateX(0); }
+  16% { opacity: 0; transform: translateX(-4px); }
+  33% { opacity: 1; transform: translateX(4px); }
+  50% { opacity: 0; transform: translateX(-4px); }
+  66% { opacity: 1; transform: translateX(4px); }
+  83% { opacity: 0; transform: translateX(-4px); }
+}
+@keyframes slash {
+  0% { opacity: 1; transform: rotate(-30deg) scaleX(0); }
+  60% { opacity: 1; transform: rotate(-30deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-30deg) scaleX(1); }
+}
+@keyframes boss-defeat {
+  0% { transform: translateX(0); clip-path: inset(0 0 0 0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(6px); }
+  45% { transform: translateX(-6px); }
+  60% { transform: translateX(0) translateY(0); clip-path: inset(0 0 0 0); }
+  100% { transform: translateY(10%); clip-path: inset(0 0 100% 0); }
+}
+@keyframes hero-defeat {
+  0% { transform: none; }
+  100% { transform: rotate(90deg) translateY(20%); }
+}
+
+/* The HUD under the arena: boss name and HP, hearts, question counter, XP. */
+.battle-hud {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.25rem;
+  gap: 0.4rem 1.25rem;
   align-items: center;
-  margin: 0 0 0.5rem;
+  margin: 0.6rem 0 0.5rem;
   font-size: 0.7rem;
   line-height: 1.8;
   color: var(--muted);
 }
+.boss-name { color: var(--console-gold); }
+.boss-hp { display: inline-flex; gap: 3px; }
+.hp-seg { display: block; width: 14px; height: 12px; background: var(--action); border: 2px solid var(--shadow); }
+.hp-seg.is-empty { background: transparent; border-color: var(--muted); }
 .boss-hearts { color: var(--action); font-family: var(--font-sans); font-size: 1.1rem; letter-spacing: 2px; }
 .heart { display: inline-block; }
 .heart.is-lost { color: var(--muted); }
 .heart.is-losing { animation: heart-lose 520ms ease-out both; }
+.boss-hearts.is-healing { animation: heal-flash 450ms steps(3) 1; }
 @keyframes heart-lose {
   0% { transform: scale(1); color: var(--action); }
   20% { transform: scale(1.4) rotate(-12deg); color: var(--action); }
@@ -55,7 +134,66 @@
   60% { transform: translateX(4px); }
   100% { transform: none; color: var(--muted); }
 }
-.boss-next { margin-top: 0.75rem; }
+@keyframes heal-flash {
+  0%, 100% { color: var(--action); }
+  33%, 66% { color: #7fe08a; }
+}
+
+/* The dialog box: the boss's line, four attacks, the explanation, the items. */
+.dialog-box {
+  background: var(--console);
+  border: 4px solid var(--console-line);
+  box-shadow: 5px 5px 0 var(--shadow);
+  padding: 1rem;
+}
+.boss-says { margin: 0 0 0.9rem; font-weight: 600; }
+.boss-says b { color: var(--console-gold); font-family: var(--font-pixel); font-weight: 400; font-size: 0.7rem; }
+.taunt { display: block; margin-bottom: 0.4rem; color: var(--console-teal); }
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  text-align: left;
+  background: var(--card);
+  color: var(--card-ink);
+  border: 3px solid var(--console-deep);
+  padding: 0.6rem 0.75rem;
+  overflow-wrap: anywhere;
+}
+.option .key { flex: none; font-family: var(--font-pixel); font-size: 0.7rem; color: var(--card-link); }
+.option.is-right { border-color: #3f8f3a; background: #d6efc9; }
+.option.is-wrong { border-color: var(--action); background: #f3cfc6; }
+.option.is-removed { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+.explain { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-left: 6px solid var(--console-gold); background: var(--console-deep); }
+.skipped { margin: 0.9rem 0 0; padding: 0.6rem 0.8rem; border-left: 6px solid var(--console-teal); background: var(--console-deep); color: var(--console-teal); }
+.next-btn { margin-top: 0.75rem; }
+.items { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 3px solid var(--console-line); }
+.item {
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  line-height: 1.6;
+  padding: 0.5rem 0.7rem;
+  background: var(--console-line);
+  color: var(--console-ink);
+  border: 3px solid var(--console-deep);
+  box-shadow: 0 3px 0 var(--console-deep);
+}
+
+/* Never disabled: an empty item still answers with why. */
+.item.is-empty { opacity: 0.5; }
+
+@media (max-width: 600px) {
+  .arena { aspect-ratio: 4 / 3; }
+  .fighter--boss { top: 9%; width: 42%; }
+  .fighter--hero { width: 30%; }
+  .options { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fighter { animation: none !important; }
+  .fighter.is-defeated { opacity: 0.35; }
+}
 
 /* The red "CORRECT!" ribbon: centred on screen, flashes, then floats away. */
 .boss-ribbon {

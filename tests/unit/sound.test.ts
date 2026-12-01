@@ -75,14 +75,14 @@ describe('sound', () => {
     const { play, setMuted } = await load();
     setMuted(true);
     play('click');
-    play('clear');
+    play('win');
     expect(FakeCtx.made).toBe(0);
   });
 
-  it('builds one AudioContext and plays all six sounds', async () => {
+  it('builds one AudioContext and plays the four interface sounds', async () => {
     vi.stubGlobal('AudioContext', FakeCtx);
     const { play } = await load();
-    const expected = { click: 1, correct: 2, wrong: 1, squash: 2, clear: 4, gameover: 4 } as const;
+    const expected = { click: 1, correct: 2, wrong: 1, squash: 2 } as const;
     for (const [name, n] of Object.entries(expected) as [keyof typeof expected, number][]) {
       const before = FakeCtx.starts;
       play(name);
@@ -123,7 +123,7 @@ describe('sound', () => {
   it('stays silent and never throws without Web Audio', async () => {
     vi.stubGlobal('AudioContext', undefined);
     const { play } = await load();
-    expect(() => play('clear')).not.toThrow();
+    expect(() => play('win')).not.toThrow();
   });
 
   it('keeps working when storage is blocked', async () => {

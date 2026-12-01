@@ -16,22 +16,16 @@ const roomTitles = roomFiles.map((f) =>
 const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
 /** The map hash of the world that holds a level (its tile is only visible inside that world's view). */
 const worldHash = (slug: string) => `/#world-${roomTracks[roomFiles.findIndex((f) => slugOf(f) === slug)]}`;
-interface BankQ {
-  id: string;
-  prompt: string;
-  answer: string | string[];
-  hint: string;
-}
+type BankQ = { id: string; prompt: string; options?: string[]; correct?: number; answer?: string | string[] };
 const BEST_KEY = 'bq-best-v1';
 const bankOf = (file: string): BankQ[] =>
   JSON.parse(readFileSync(quizDir + file.replace(/\.mdx$/, '.json'), 'utf8')).questions;
 const fileOf = (slug: string) => roomFiles.find((f) => slugOf(f) === slug)!;
 const questionIds = (file: string) => bankOf(file).map((q) => q.id);
 const runSizeOf = (slug: string) => Math.min(5, bankOf(fileOf(slug)).length);
-const rightAnswer = (slug: string, id: string) => {
-  const a = bankOf(fileOf(slug)).find((q) => q.id === id)!.answer;
-  return Array.isArray(a) ? a[0] : a;
-};
+// Works for rewritten banks and, until Task 11, legacy banks converted by toQuestion (right answer = first answer).
+const rightText = (q: BankQ) => (q.options ? q.options[q.correct!] : Array.isArray(q.answer) ? q.answer[0] : q.answer!);
+const bankQuestion = (slug: string, id: string) => bankOf(fileOf(slug)).find((q) => q.id === id)!;
 /** The end-of-run pop-up. */
 const endScreen = (page: Page) => page.getByTestId('run-dialog');
 
@@ -50,42 +44,58 @@ async function seed(page: Page, data: { progress?: Record<string, string[]>; bes
 
 /** The id of the question on screen (waits for the boss to hydrate). */
 async function currentQuestion(page: Page): Promise<string> {
-  const form = page.locator('[data-testid="boss"] form[data-question]');
-  await expect(form).toHaveCount(1);
-  return (await form.getAttribute('data-question'))!;
+  const box = page.locator('[data-testid="boss"] .dialog-box[data-question]');
+  await expect(box).toHaveCount(1);
+  return (await box.getAttribute('data-question'))!;
 }
 
-async function submitAnswer(page: Page, text: string) {
-  const boss = page.getByTestId('boss');
-  await boss.getByRole('textbox').fill(text);
-  await boss.getByRole('button', { name: 'Enter' }).click();
+/** The prompt text on screen, or null once the fight has ended and the question box is gone. */
+async function promptOrNull(page: Page): Promise<string | null> {
+  // One read in the page, so the box going away between a count and a read can't stall it.
+  const text = await page.evaluate(() => document.querySelector<HTMLElement>('.boss-says .prompt')?.innerText ?? null);
+  return text === null ? null : text.trim();
+}
+async function currentPrompt(page: Page) {
+  return (await page.locator('.boss-says .prompt').innerText()).trim();
 }
 
-/** Answer wrong once (one try per question), see the answer, and press NEXT unless that was the last heart. */
-async function missQuestion(page: Page) {
-  const id = await currentQuestion(page);
-  await submitAnswer(page, 'definitely-not-it');
-  const boss = page.getByTestId('boss');
-  await expect(page.locator('[data-testid="boss"] form[data-question]').getByText('Answer:')).toBeVisible();
-  if ((await endScreen(page).count()) > 0) return;
-  await boss.getByRole('button', { name: '▶ NEXT' }).click();
-  await page.waitForFunction((prev) => {
-    const f = document.querySelector('[data-testid="boss"] form[data-question]');
-    return !f || f.getAttribute('data-question') !== prev;
-  }, id);
+/** Click the right (or a wrong) option of the question on screen. */
+async function pick(page: Page, slug: string, right: boolean) {
+  const bank = bankOf(fileOf(slug));
+  const prompt = await currentPrompt(page);
+  const q = bank.find((x) => prompt.includes(x.prompt))!;
+  const want = rightText(q);
+  const buttons = page.locator('.option:not(.is-removed)');
+  const texts = await buttons.allInnerTexts();
+  const i = texts.findIndex((t) => (t.replace(/^[A-D]\s*/, '').trim() === want) === right);
+  await buttons.nth(i).click();
 }
 
-/** Miss the first `misses` questions (each ends with NEXT), then answer every question right until the run ends. */
+/** Answer wrong once (one try per question), see why, and press NEXT unless that was the last heart. */
+async function missQuestion(page: Page, slug: string) {
+  const prompt = await currentPrompt(page);
+  await pick(page, slug, false);
+  await expect(page.getByTestId('explain')).toBeVisible();
+  // The last heart ends the fight: no NEXT button, the hero falls, then the dialog opens.
+  if ((await page.getByRole('button', { name: '▶ NEXT' }).count()) === 0) return;
+  await page.getByRole('button', { name: '▶ NEXT' }).click();
+  await expect.poll(async () => (await endScreen(page).count()) > 0 || (await promptOrNull(page)) !== prompt).toBe(true);
+}
+
+/** Miss the first `misses` questions (each ends with NEXT), then answer every question right until the fight ends. */
 async function playRun(page: Page, slug: string, misses = 0) {
-  await currentQuestion(page);
-  for (let i = 0; i < misses; i++) await missQuestion(page);
-  while ((await page.locator('[data-testid="boss"] form[data-question]').count()) > 0) {
-    const id = await currentQuestion(page);
-    await submitAnswer(page, rightAnswer(slug, id));
-    await page.waitForFunction((prev) => {
-      const f = document.querySelector('[data-testid="boss"] form[data-question]');
-      return !f || f.getAttribute('data-question') !== prev;
-    }, id);
+  await expect(page.locator('.option')).toHaveCount(4);
+  for (let i = 0; i < misses; i++) await missQuestion(page, slug);
+  for (;;) {
+    if ((await endScreen(page).count()) > 0) return;
+    const prompt = await promptOrNull(page);
+    if (prompt === null) {
+      await expect(endScreen(page)).toBeVisible();
+      return;
+    }
+    await pick(page, slug, true);
+    // Waits out the 900 ms slash before the next question (or the boss's defeat and the dialog).
+    await expect.poll(async () => (await endScreen(page).count()) > 0 || (await promptOrNull(page)) !== prompt).toBe(true);
   }
 }
 
@@ -600,13 +610,15 @@ test('a clean boss fight clears the level with three stars', async ({ page }) =>
   const n = runSizeOf('xss');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Boss: Cross-Site Scripting (XSS)');
   await expect(page.getByTestId('boss')).toContainText(`Q 1/${n}`);
-  await expect(page.getByTestId('boss').getByRole('textbox')).not.toBeFocused(); // no focus steal on load
+  await expect(page.locator('.option').first()).not.toBeFocused(); // no focus steal on load
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
   const first = await currentQuestion(page);
-  await submitAnswer(page, rightAnswer('xss', first));
-  await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toHaveText(`Correct. Question 2 of ${n}.`);
-  // Wait out the ribbon so playRun starts on question 2, not on the answered one.
-  await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first);
+  await pick(page, 'xss', true);
+  await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toHaveText(
+    new RegExp(`^Correct\\. You slashed the .+\\. ${n - 1} HP left\\.$`),
+  );
+  // Wait out the slash so playRun starts on question 2, not on the answered one.
+  await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', first);
   await playRun(page, 'xss');
   const end = endScreen(page);
   await expect(end).toContainText('LEVEL CLEAR!');
@@ -625,14 +637,14 @@ test('wrong answers cost hearts and lower the stars', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/open-redirect/quiz/');
   await currentQuestion(page);
-  await submitAnswer(page, 'definitely-not-it');
+  await pick(page, 'open-redirect', false);
   const boss = page.getByTestId('boss');
   await expect(boss).toContainText('2 hearts left');
-  await expect(page.locator('[data-testid="boss"] form[data-question]').getByText('Answer:')).toBeVisible();
-  await expect(boss.getByText('✗ Not quite')).toBeVisible();
+  await expect(page.getByTestId('explain')).toBeVisible();
+  await expect(boss.locator('.option.is-right')).toHaveCount(1);
   await expect(boss.getByRole('button', { name: '▶ NEXT' })).toBeFocused();
   await boss.getByRole('button', { name: '▶ NEXT' }).click();
-  await missQuestion(page);
+  await missQuestion(page, 'open-redirect');
   await playRun(page, 'open-redirect');
   await expect(endScreen(page)).toContainText('1 of 3 stars');
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), BEST_KEY)).toEqual({ 'open-redirect': 1 });
@@ -642,7 +654,7 @@ test('a lost heart jolts once, then rests as an empty heart', async ({ page }) =
   await seed(page, {});
   await page.goto('/rooms/xss/quiz/');
   await currentQuestion(page);
-  await submitAnswer(page, 'definitely-not-it');
+  await pick(page, 'xss', false);
   await expect(page.locator('.heart.is-losing')).toHaveCount(1);
   await expect(page.locator('.heart.is-losing')).toHaveCount(0);
   await expect(page.locator('.heart.is-lost')).toHaveCount(1);
@@ -652,27 +664,26 @@ test('three misses end the run, and a retake starts a fresh one', async ({ page 
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
-  for (let i = 0; i < 3; i++) await missQuestion(page);
+  for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
   const end = endScreen(page);
   await expect(end).toContainText('GAME OVER');
-  // The question that ended the run stays on the page behind the dialog, with its answer.
-  const form = page.locator('[data-testid="boss"] form[data-question]');
-  await expect(form).toHaveCount(1);
-  await expect(form.getByText('Answer:')).toBeVisible();
-  await expect(form.getByRole('textbox')).toBeDisabled();
-  await expect(form.getByRole('textbox')).toHaveValue('definitely-not-it');
-  expect(await form.getByRole('button', { name: /Reveal answer|▶ NEXT/ }).count()).toBe(0);
+  // The question that ended the fight stays on the page behind the dialog, with its answer and the fallen hero.
+  const box = page.locator('[data-testid="boss"] .dialog-box[data-question]');
+  await expect(box).toHaveCount(1);
+  await expect(page.getByTestId('explain')).toBeVisible();
+  await expect(page.locator('.fighter--hero.is-defeated')).toHaveCount(1);
+  expect(await page.getByRole('button', { name: '▶ NEXT' }).count()).toBe(0);
   // The pop-up covers that line, so it repeats the answer.
-  const lostId = (await form.getAttribute('data-question'))!;
+  const lostId = (await box.getAttribute('data-question'))!;
   await expect(end.getByText('The answer was:')).toBeVisible();
-  await expect(end.locator('.run-answer code')).toHaveText(rightAnswer('sqli', lostId));
+  await expect(end.locator('.run-answer code')).toHaveText(rightText(bankQuestion('sqli', lostId)));
   await expect(end).toContainText(`You answered 0 of ${runSizeOf('sqli')}`);
   await expect(end.getByRole('link', { name: '◀ BACK TO CHAPTER' })).toHaveAttribute('href', '/rooms/sqli/');
   await end.getByRole('button', { name: '↻ RETAKE' }).click();
   await expect(end).toHaveCount(0);
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
   await expect(page.getByTestId('boss')).toContainText(`Q 1/${runSizeOf('sqli')}`);
-  await expect(page.getByTestId('boss').getByRole('textbox')).toBeFocused();
+  await expect(page.locator('.option').first()).toBeFocused();
 });
 
 test('the result pops up as a dialog that takes focus, and Esc leaves the results on the page', async ({ page }) => {
@@ -701,33 +712,32 @@ test('game over pops up with RETAKE focused', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
-  for (let i = 0; i < 3; i++) await missQuestion(page);
+  for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
   await expect(page.getByRole('dialog', { name: 'GAME OVER' })).toBeVisible();
   await expect(page.getByTestId('run-dialog').getByRole('button', { name: '↻ RETAKE' })).toBeFocused();
 });
 
-test('Reveal costs a heart and cannot be undone from DevTools', async ({ page }) => {
+test('a missed question cannot be answered again from DevTools', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/xss/quiz/');
   const id = await currentQuestion(page);
   const boss = page.getByTestId('boss');
-  await boss.getByRole('button', { name: /Reveal answer/ }).click();
-  await expect(boss.getByText('Answer:')).toBeVisible();
+  await pick(page, 'xss', false);
+  await expect(page.getByTestId('explain')).toBeVisible();
   await expect(boss).toContainText('2 hearts left');
   await expect(boss.getByRole('button', { name: '▶ NEXT' })).toBeFocused();
-  // Tamper: turn the box and button back on, as someone could in F12, then submit the right answer.
-  await page.evaluate(() => {
-    document.querySelectorAll('[data-testid="boss"] input, [data-testid="boss"] button[type="submit"]').forEach((el) => el.removeAttribute('disabled'));
-  });
-  await boss.getByRole('textbox').fill(rightAnswer('xss', id));
-  await boss.getByRole('button', { name: 'Enter' }).click();
-  await expect(boss.getByText('Answer:')).toBeVisible();
+  // Tamper: click the right option anyway, and another wrong one, as someone could from F12.
+  await page.evaluate(() => document.querySelectorAll('[data-testid="boss"] .option').forEach((el) => el.removeAttribute('aria-disabled')));
+  await pick(page, 'xss', true);
+  await pick(page, 'xss', false);
+  await expect(boss).toContainText('2 hearts left');
   await expect(boss).toContainText('+0 XP this run');
+  await expect(boss.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss')));
   await expect(page.getByTestId('hud')).toContainText('XP 00000');
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
   await boss.getByRole('button', { name: '▶ NEXT' }).click();
-  await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', id);
-  await expect(boss.getByRole('textbox')).toBeFocused();
+  await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', id);
+  await expect(page.locator('.option').first()).toBeFocused();
 });
 
 test('the top bar counts XP and cleared levels', async ({ page }) => {
@@ -736,8 +746,8 @@ test('the top bar counts XP and cleared levels', async ({ page }) => {
   const hud = page.getByTestId('hud');
   await expect(hud).toContainText('XP 00000');
   await expect(hud).toContainText('0/19 cleared');
-  const id = await currentQuestion(page);
-  await submitAnswer(page, rightAnswer('open-redirect', id));
+  await currentQuestion(page);
+  await pick(page, 'open-redirect', true);
   await expect(page.locator('.boss-ribbon')).toHaveText('CORRECT! +100 XP');
   await expect(hud).toContainText('XP 00100');
   const xpItem = hud.locator('.hud-item').first();
@@ -937,7 +947,7 @@ test('pressing RETAKE spins its arrow before the new run', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/sqli/quiz/');
   await currentQuestion(page);
-  for (let i = 0; i < 3; i++) await missQuestion(page);
+  for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
   const dialog = page.getByTestId('run-dialog');
   const retake = dialog.getByRole('button', { name: '↻ RETAKE' });
   // Let the hover spin finish first: the press spin must still play afterwards.
@@ -954,11 +964,11 @@ test('pressing RETAKE spins its arrow before the new run', async ({ page }) => {
   await page.clock.runFor(160); // the first press's retake fires at 250 ms
   await expect(dialog).toHaveCount(0);
   await expect(page.getByTestId('boss')).toContainText('3 hearts left');
-  await submitAnswer(page, 'definitely-not-it');
+  await pick(page, 'sqli', false);
   await expect(page.getByTestId('boss')).toContainText('2 hearts left');
   await page.clock.runFor(300); // an unguarded second press would fire its retake here, at 350 ms
   await expect(page.getByTestId('boss')).toContainText('2 hearts left');
-  await expect(page.locator('[data-testid="boss"] form[data-question]').getByText('Answer:')).toBeVisible();
+  await expect(page.getByTestId('explain')).toBeVisible();
 });
 
 test.describe('reduced motion', () => {
@@ -1006,13 +1016,13 @@ test.describe('reduced motion', () => {
     await seed(page, {});
     await page.goto('/rooms/xss/quiz/');
     const first = await currentQuestion(page);
-    await submitAnswer(page, rightAnswer('xss', first));
-    // Reduced motion skips the 900 ms ribbon: the next question is there at once and no ribbon ever shows.
-    await expect(page.locator('[data-testid="boss"] form[data-question]')).not.toHaveAttribute('data-question', first, { timeout: 300 });
+    await pick(page, 'xss', true);
+    // Reduced motion skips the 900 ms slash and ribbon: the next question is there at once and no ribbon ever shows.
+    await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', first, { timeout: 300 });
     // A one-shot check (no retry): right after the instant advance, no ribbon exists.
     expect(await page.locator('.boss-ribbon').count()).toBe(0);
-    await submitAnswer(page, 'definitely-not-it');
-    await expect(page.locator('[data-testid="boss"] form[data-question]').getByText('Answer:')).toBeVisible();
+    await pick(page, 'xss', false);
+    await expect(page.getByTestId('explain')).toBeVisible();
     expect(await page.locator('.heart.is-losing').count()).toBe(0);
     await page.getByTestId('boss').getByRole('button', { name: '▶ NEXT' }).click();
     expect(await page.locator('.heart.is-losing').count()).toBe(0);
@@ -1235,17 +1245,82 @@ test.describe('wandering bug', () => {
   });
 });
 
-test('the fight shows the bank hint and accepts an alternate spelling', async ({ page }) => {
-  await seed(page, {});
-  await page.goto('/rooms/xss/quiz/');
-  // Every xss question lists at least two accepted answers, so whichever one is drawn first works.
-  const id = await currentQuestion(page);
-  const q = bankOf(fileOf('xss')).find((x) => x.id === id)!;
-  const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
-  expect(answers.length).toBeGreaterThanOrEqual(2);
-  const boss = page.getByTestId('boss');
-  await boss.getByRole('button', { name: 'Hint' }).click();
-  await expect(boss.locator('.question-hint')).toHaveText(`Hint: ${q.hint}`);
-  await submitAnswer(page, answers[1]);
-  await expect(boss.locator('[aria-live="polite"]')).toHaveText(`Correct. Question 2 of ${runSizeOf('xss')}.`);
+test.describe('boss battle', () => {
+  test('a right answer slashes the boss', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    await expect(page.locator('.fighter--hero.is-attacking')).toHaveCount(1);
+    await expect(page.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss') - 1));
+  });
+  test('a wrong answer: the boss strikes, the right option and why are shown, then NEXT', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', false);
+    await expect(page.locator('.fighter--boss.is-attacking')).toHaveCount(1);
+    await expect(page.locator('.option.is-right')).toHaveCount(1);
+    await expect(page.locator('.option.is-wrong')).toHaveCount(1);
+    await expect(page.getByTestId('explain')).toBeVisible();
+    await expect(page.getByRole('button', { name: '▶ NEXT' })).toBeFocused();
+  });
+  test('50/50 strikes out two wrong options; a second item that question is refused', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 1, swap: 0, heal: 1 })));
+    await page.goto('/rooms/xss/quiz/');
+    await page.locator('[data-item="fifty"]').click();
+    await expect(page.locator('.option.is-removed')).toHaveCount(2);
+    await expect(page.locator('.option.is-removed').first()).toHaveAttribute('aria-disabled', 'true');
+    await page.locator('[data-item="heal"]').click();
+    await expect(page.locator('[aria-live="polite"]').first()).toContainText(/one item per question|hearts are full/i);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).fifty)).toBe(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).heal)).toBe(1);
+  });
+  test('an empty item announces itself and is never spent', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    await page.locator('[data-item="heal"]').click();
+    await expect(page.locator('[aria-live="polite"]').first()).toContainText('No Heal left');
+    await expect(page.locator('.option.is-removed')).toHaveCount(0);
+  });
+  test('Heal after a hit refills a heart, and a win after 3 hits gives 0 stars but clears the level', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 3 })));
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    for (let i = 0; i < 3; i++) {
+      await pick(page, 'xss', false);
+      await page.getByRole('button', { name: '▶ NEXT' }).click();
+      await page.locator('[data-item="heal"]').click();
+      await expect(page.getByTestId('boss')).toContainText('3 hearts left');
+    }
+    // Answer the last two right. Hits = 3, still alive thanks to the Heals.
+    await playRun(page, 'xss');
+    await expect(page.getByRole('dialog')).toContainText('LEVEL CLEAR');
+    await expect(page.getByRole('dialog')).toContainText('0 of 3 stars');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-cleared-v1')!))).toContain('xss');
+  });
+  test('Swap shows the skipped answer, then a new question', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    const before = await currentPrompt(page);
+    await page.locator('[data-item="swap"]').click();
+    await expect(page.locator('.dialog-box')).toContainText('Skipped');
+    await expect.poll(() => currentPrompt(page)).not.toBe(before);
+    await expect(page.locator('.dialog-box')).not.toContainText('Skipped');
+    await expect(page.locator('.option').first()).toBeFocused();
+  });
+  test('keys 1-4 answer from the keyboard', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('2');
+    await expect(page.locator('.option.is-right, .fighter--hero.is-attacking')).not.toHaveCount(0);
+  });
+});
+test.describe('boss battle, reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('answers apply at once with no attack animation', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    expect(await page.locator('.is-attacking').count()).toBe(0);
+    await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
+  });
 });

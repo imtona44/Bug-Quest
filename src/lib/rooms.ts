@@ -15,16 +15,6 @@ export async function getBanks(): Promise<Record<string, Question[]>> {
   );
 }
 
-/** The untouched typed-answer questions for the old fight (removed in Task 5). New-shape questions are skipped. */
-export async function getRawBanks(): Promise<Record<string, LegacyQuestion[]>> {
-  return Object.fromEntries(
-    (await getCollection('quizzes')).map((q) => [
-      q.id,
-      (q.data.questions as (Question | LegacyQuestion)[]).filter((x): x is LegacyQuestion => 'answer' in x),
-    ]),
-  );
-}
-
 export async function getLevels(): Promise<Level[]> {
   const banks = await getBanks();
   return buildLevels(await getRooms(), (id) => banks[id]?.length ?? 0, url);
