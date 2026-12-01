@@ -197,33 +197,73 @@ test('a world links to its neighbours', async ({ page }) => {
 test('neighbour buttons slide between worlds instead of zooming', async ({ page }) => {
   await page.goto('/#world-injection');
   const world = page.locator('section.world#world-injection');
+  const next = page.locator('section.world#world-server-side');
   await expect(world).toBeVisible();
   await world.locator('a.world-next').click();
-  await expect(page.locator('section.world#world-injection.is-leaving.to-left')).toHaveCount(1);
-  expect(await world.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-out-left');
-  const next = page.locator('section.world#world-server-side');
-  await expect(next).toBeVisible();
-  await expect(next).toHaveAttribute('data-enter', 'from-right');
-  expect(await next.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-in-right');
+  // Straight after the click: the hash has moved, the old world is still on screen leaving, the new one is entering.
+  const snap = await page.evaluate(() => {
+    const old = document.getElementById('world-injection')!;
+    const nw = document.getElementById('world-server-side')!;
+    return {
+      hash: location.hash,
+      oldLeaving: old.classList.contains('is-leaving') && old.classList.contains('to-left'),
+      oldShown: getComputedStyle(old).display !== 'none',
+      newShown: getComputedStyle(nw).display !== 'none',
+      enter: nw.getAttribute('data-enter'),
+    };
+  });
+  expect(snap).toEqual({ hash: '#world-server-side', oldLeaving: true, oldShown: true, newShown: true, enter: 'from-right' });
+  await expect(world).not.toHaveClass(/is-leaving/);
+  await expect(world).toBeHidden();
+  await expect(next.getByRole('heading', { level: 2 })).toBeFocused();
   await next.locator('a.world-prev').click();
-  await expect(page.locator('section.world#world-server-side.is-leaving.to-right')).toHaveCount(1);
-  await expect(world).toBeVisible();
-  await expect(world).toHaveAttribute('data-enter', 'from-left');
+  const back = await page.evaluate(() => {
+    const old = document.getElementById('world-server-side')!;
+    const nw = document.getElementById('world-injection')!;
+    return {
+      hash: location.hash,
+      oldLeaving: old.classList.contains('is-leaving') && old.classList.contains('to-right'),
+      oldShown: getComputedStyle(old).display !== 'none',
+      newShown: getComputedStyle(nw).display !== 'none',
+      enter: nw.getAttribute('data-enter'),
+    };
+  });
+  expect(back).toEqual({ hash: '#world-injection', oldLeaving: true, oldShown: true, newShown: true, enter: 'from-left' });
+  await expect(next).toBeHidden();
   // The world we left drops its slide direction, so Back zooms in as usual.
   await expect(next).not.toHaveAttribute('data-enter', /./);
 });
 
-test('ALL WORLDS zooms the world out before the map returns', async ({ page }) => {
+test('a fast second click during the slide still lands on the right world', async ({ page }) => {
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  await page.locator('#world-injection a.world-next').click();
+  await page.locator('#world-server-side a.world-next').click();
+  await expect(page).toHaveURL(/#world-logic$/);
+  const logic = page.locator('section.world#world-logic');
+  await expect(logic).toBeVisible();
+  await expect(logic.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(page.locator('.is-leaving')).toHaveCount(0);
+});
+
+test('ALL WORLDS zooms the world out over the returning map', async ({ page }) => {
   await page.goto('/#world-injection');
   const world = page.locator('section.world#world-injection');
   await expect(world).toBeVisible();
   await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
-  await expect(page.locator('section.world#world-injection.is-leaving')).toHaveCount(1);
-  // The zoom-out plays while the world is still the target, before the hash moves on.
-  await expect(page).toHaveURL(/#world-injection$/);
-  expect(await world.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-zoom-out');
+  const snap = await page.evaluate(() => {
+    const old = document.getElementById('world-injection')!;
+    const planets = document.querySelector('.planets')!;
+    return {
+      hash: location.hash,
+      planetsShown: getComputedStyle(planets).display !== 'none',
+      leaving: old.classList.contains('is-leaving') && old.classList.contains('to-zoom'),
+      anim: getComputedStyle(old).animationName,
+    };
+  });
+  expect(snap).toEqual({ hash: '#map', planetsShown: true, leaving: true, anim: 'world-zoom-out' });
+  await expect(page.locator('.is-leaving')).toHaveCount(0);
   await expect(page.locator('.planets')).toBeVisible();
-  await expect(page).toHaveURL(/#map$/);
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {

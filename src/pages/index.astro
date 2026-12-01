@@ -99,17 +99,18 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .planet-label { font-weight: 600; }
   .world { display: none; }
   .world:target { display: block; animation: world-zoom 500ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: var(--ox) var(--oy); }
-  .world.is-leaving { animation: world-zoom-out 360ms cubic-bezier(0.4, 0, 1, 1) forwards; transform-origin: var(--ox) var(--oy); }
-  @keyframes world-zoom-out { to { opacity: 0; transform: scale(0.25); } }
-  /* Neighbour buttons slide sideways instead: WORLD n+1 ▶ pushes this world off to the left, ◀ WORLD n-1 to the right. */
-  .world.is-leaving.to-left { animation: world-out-left 300ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-  .world.is-leaving.to-right { animation: world-out-right 300ms cubic-bezier(0.4, 0, 1, 1) forwards; }
   .world:target[data-enter='from-right'] { animation: world-in-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   .world:target[data-enter='from-left'] { animation: world-in-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  @keyframes world-out-left { to { opacity: 0; transform: translateX(-40%); } }
-  @keyframes world-out-right { to { opacity: 0; transform: translateX(40%); } }
-  @keyframes world-in-right { from { opacity: 0; transform: translateX(40%); } }
-  @keyframes world-in-left { from { opacity: 0; transform: translateX(-40%); } }
+  /* Leaving a world: the hash has already moved on, so the old world is lifted out of flow and animates away on top of the new view. */
+  .world.is-leaving { display: block; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; z-index: 1; }
+  .world.is-leaving.to-left { animation: world-out-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  .world.is-leaving.to-right { animation: world-out-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  .world.is-leaving.to-zoom { animation: world-zoom-out 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; transform-origin: var(--ox) var(--oy); }
+  @keyframes world-zoom-out { to { opacity: 0; transform: scale(0.25); } }
+  @keyframes world-out-left { to { opacity: 0; transform: translateX(-50%); } }
+  @keyframes world-out-right { to { opacity: 0; transform: translateX(50%); } }
+  @keyframes world-in-right { from { opacity: 0; transform: translateX(50%); } }
+  @keyframes world-in-left { from { opacity: 0; transform: translateX(-50%); } }
   .world:focus { outline: none; }
   .world-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.7rem; }
   .galaxy:has(.world:target) .planets { display: none; }
@@ -203,43 +204,43 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     focusTarget(true);
   });
   focusTarget(false);
-  // Leaving a world zooms it back toward its planet first. Plain clicks on the back / neighbour links only.
-  let leaving = false;
+  // Leaving a world: change the hash at once, and let the old world animate out on top of the new view.
+  let finishLeave: (() => void) | null = null;
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.world-back, .world-nav a');
     if (!a) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
-    if (leaving) return;
-    const world = a.closest<HTMLElement>('section.world');
+    finishLeave?.();
+    const old = a.closest<HTMLElement>('section.world');
     const hash = new URL(a.href).hash;
-    if (!world) {
+    if (!old) {
       location.hash = hash;
       return;
     }
-    leaving = true;
-    let done = false;
     // Neighbour buttons slide (next goes left, previous goes right); ALL WORLDS zooms out to the map.
     const dir = a.closest('.world-nav') ? (a.classList.contains('world-next') ? 'left' : 'right') : '';
     const out = dir ? `world-out-${dir}` : 'world-zoom-out';
+    let timer = 0;
     // Only the world's own exit counts: tile animations inside it bubble animationend too.
     const onEnd = (ev: AnimationEvent) => {
-      if (ev.target === world && ev.animationName === out) finish();
+      if (ev.target === old && ev.animationName === out) finish();
     };
     const finish = () => {
-      if (done) return;
-      done = true;
-      world.removeEventListener('animationend', onEnd);
-      world.classList.remove('is-leaving', 'to-left', 'to-right');
-      leaving = false;
-      if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');
-      location.hash = hash;
+      old.removeEventListener('animationend', onEnd);
+      clearTimeout(timer);
+      old.classList.remove('is-leaving', 'to-left', 'to-right', 'to-zoom');
+      old.inert = false;
+      if (finishLeave === finish) finishLeave = null;
     };
-    world.classList.add('is-leaving');
-    if (dir) world.classList.add(`to-${dir}`);
-    world.addEventListener('animationend', onEnd);
-    setTimeout(finish, 450);
+    if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');
+    old.classList.add('is-leaving', dir ? `to-${dir}` : 'to-zoom');
+    old.inert = true;
+    old.addEventListener('animationend', onEnd);
+    timer = window.setTimeout(finish, 500);
+    finishLeave = finish;
+    location.hash = hash;
   });
   // The skip link's #main hash would drop :target and close an open world, so focus main directly.
   document.querySelector('a.skip')?.addEventListener('click', (e) => {
