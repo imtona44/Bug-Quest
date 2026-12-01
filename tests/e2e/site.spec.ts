@@ -237,12 +237,41 @@ test('neighbour buttons slide between worlds instead of zooming', async ({ page 
 test('a fast second click during the slide still lands on the right world', async ({ page }) => {
   await page.goto('/#world-injection');
   await expect(page.locator('section.world#world-injection')).toBeVisible();
-  await page.locator('#world-injection a.world-next').click();
-  await page.locator('#world-server-side a.world-next').click();
+  // Both clicks in one task, so the second really lands mid-leave.
+  const snap = await page.evaluate(() => {
+    (document.querySelector('#world-injection a.world-next') as HTMLElement).click();
+    (document.querySelector('#world-server-side a.world-next') as HTMLElement).click();
+    const first = document.getElementById('world-injection')!;
+    const second = document.getElementById('world-server-side')!;
+    return {
+      firstLeaving: first.classList.contains('is-leaving'),
+      firstInert: first.inert,
+      secondLeaving: second.classList.contains('is-leaving') && second.classList.contains('to-left'),
+    };
+  });
+  expect(snap).toEqual({ firstLeaving: false, firstInert: false, secondLeaving: true });
   await expect(page).toHaveURL(/#world-logic$/);
   const logic = page.locator('section.world#world-logic');
   await expect(logic).toBeVisible();
   await expect(logic.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(page.locator('.is-leaving')).toHaveCount(0);
+});
+
+test('returning to a world that is still leaving keeps focus and layout', async ({ page }) => {
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  const height = await page.evaluate(async () => {
+    (document.querySelector('#world-injection a.world-back') as HTMLElement).click();
+    (document.querySelector('.planet-link[data-world="injection"]') as HTMLElement).click();
+    // Let hashchange run, still well inside the 360 ms leave.
+    await new Promise((r) => setTimeout(r, 50));
+    return document.querySelector('.galaxy')!.getBoundingClientRect().height;
+  });
+  expect(height).toBeGreaterThan(100);
+  await expect(page).toHaveURL(/#world-injection$/);
+  await expect(world).toBeVisible();
+  await expect(world.getByRole('heading', { level: 2 })).toBeFocused();
   await expect(page.locator('.is-leaving')).toHaveCount(0);
 });
 

@@ -198,6 +198,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   addEventListener('hashchange', () => {
     // A slide-in direction only belongs to the world it was set for; anything else (Back, the map) zooms as usual.
     const id = location.hash.slice(1);
+    // Coming back to a world that is still leaving: end that leave now, or it stays an inert overlay.
+    if (document.getElementById(id)?.classList.contains('is-leaving')) finishLeave?.();
     document.querySelectorAll('.world[data-enter]').forEach((s) => {
       if (s.id !== id) s.removeAttribute('data-enter');
     });
