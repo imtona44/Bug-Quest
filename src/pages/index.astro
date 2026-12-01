@@ -6,7 +6,7 @@ import Stars from '../components/Stars.tsx';
 import ContinueButton from '../components/ContinueButton.tsx';
 import { getLevels } from '../lib/rooms';
 import { TRACKS, WORLD_PALETTES, WORLD_FEATURES } from '../lib/tracks';
-import { BOOK, SITE_NAME } from '../lib/site';
+import { SITE_NAME } from '../lib/site';
 
 const levels = await getLevels();
 const worlds = TRACKS.map((t) => ({ ...t, levels: levels.filter((l) => l.track === t.id) })).filter(
@@ -24,10 +24,6 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     </p>
     <p class="lede">Your stars and XP are saved in this browser, and every level is open, so start anywhere.</p>
     <ContinueButton client:load levels={levels.map(({ id, total, n, href }) => ({ id, total, n, href }))} />
-    <p class="note">
-      Only test websites that invite you to, such as bug bounty programs. Levels follow the chapters of{' '}
-      <a href={BOOK.url}><cite>{BOOK.title}</cite></a>.
-    </p>
   </section>
 
   <div id="map" class="galaxy">
@@ -53,7 +49,7 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
         ))
       }
     </ul>
-    {worlds.map((w, i) => <WorldView world={w} index={i} refs={refs} />)}
+    {worlds.map((w, i) => <WorldView world={w} index={i} refs={refs} prev={worlds[i - 1]} next={worlds[i + 1]} />)}
   </div>
 </BaseLayout>
 
@@ -64,45 +60,47 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .tagline { font-size: 0.75rem; line-height: 1.8; color: var(--world); margin: 0 0 1rem; }
   .lede { max-width: 60ch; margin: 0 0 0.6rem; }
   .title-screen :global(.continue-btn) { margin: 1rem 0; }
-  .note { font-size: 0.9rem; color: var(--muted); }
 </style>
 
 <style is:global>
   /* The skip link focuses <main> on this page; don't outline the whole page for it. */
   #main:focus { outline: none; }
   .galaxy { position: relative; margin-top: 2.5rem; }
-  .planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .galaxy:not(:has(.world:target)) .planets { animation: planets-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes planets-in { from { opacity: 0; transform: scale(1.08); } }
   .planet-link {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 0.35rem;
-    padding: 0.75rem;
+    padding: 0.75rem 0.4rem;
     text-decoration: none;
     color: var(--ink);
     text-align: center;
-    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .planet-link:hover,
-  .planet-link:focus-visible { transform: translateY(-4px); }
   .planet-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
   /* A hard 2px outline (no blur) keeps pale planets visible on the day background. */
   .planet-img {
-    width: min(100%, 160px);
+    width: min(100%, 140px);
     height: auto;
     filter: drop-shadow(2px 0 0 var(--shadow)) drop-shadow(-2px 0 0 var(--shadow)) drop-shadow(0 2px 0 var(--shadow)) drop-shadow(0 -2px 0 var(--shadow)) drop-shadow(0 0 0 var(--shadow));
-    transition: filter 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 260ms ease-out;
   }
-  /* The lift grows a hard shadow under the planet (still no blur). */
+  /* The planet itself swells and gets a hard shadow under it (still no blur). */
   .planet-link:hover .planet-img,
   .planet-link:focus-visible .planet-img {
+    transform: scale(1.18);
     filter: drop-shadow(2px 0 0 var(--shadow)) drop-shadow(-2px 0 0 var(--shadow)) drop-shadow(0 2px 0 var(--shadow)) drop-shadow(0 -2px 0 var(--shadow)) drop-shadow(6px 8px 0 var(--shadow));
   }
   .planet-n { font-size: 0.7rem; color: var(--world); }
   .planet-label { font-weight: 600; }
   .world { display: none; }
   .world:target { display: block; animation: world-zoom 500ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: var(--ox) var(--oy); }
+  .world.is-leaving { animation: world-zoom-out 360ms cubic-bezier(0.4, 0, 1, 1) forwards; transform-origin: var(--ox) var(--oy); }
+  @keyframes world-zoom-out { to { opacity: 0; transform: scale(0.25); } }
   .world:focus { outline: none; }
+  .world-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.7rem; }
   .galaxy:has(.world:target) .planets { display: none; }
   @keyframes world-zoom { from { opacity: 0; transform: scale(0.25); } }
   .world-back { display: inline-block; font-size: 0.7rem; line-height: 1.8; padding: 0.4rem 0.2rem; color: var(--link); }
@@ -148,7 +146,11 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     .level-path h3 { font-size: 1.05rem; }
     .level-path .level-meta { font-size: 0.85rem; }
   }
-  @media (max-width: 640px) { .planets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 900px) {
+    /* position: relative makes the row the containing block for the sr-only labels, so they scroll with it instead of widening the page. */
+    .planets { position: relative; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 1rem; padding-bottom: 0.5rem; }
+    .planets > li { flex: 0 0 min(42%, 180px); scroll-snap-align: center; }
+  }
 </style>
 
 <script>
@@ -183,6 +185,34 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   addEventListener('hashchange', () => focusTarget(true));
   focusTarget(false);
   // The skip link's #main hash would drop :target and close an open world, so focus main directly.
+  // Leaving a world zooms it back toward its planet first. Plain clicks on the back / neighbour links only.
+  let leaving = false;
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a.world-back, .world-nav a');
+    if (!a) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    if (leaving) return;
+    const world = a.closest<HTMLElement>('section.world');
+    const hash = new URL(a.href).hash;
+    if (!world) {
+      location.hash = hash;
+      return;
+    }
+    leaving = true;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      world.classList.remove('is-leaving');
+      leaving = false;
+      location.hash = hash;
+    };
+    world.classList.add('is-leaving');
+    world.addEventListener('animationend', finish, { once: true });
+    setTimeout(finish, 450);
+  });
   document.querySelector('a.skip')?.addEventListener('click', (e) => {
     e.preventDefault();
     const m = document.getElementById('main');

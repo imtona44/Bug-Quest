@@ -132,7 +132,6 @@ test('home shows every level inside its world', async ({ page }) => {
     await expect(tile).toHaveCount(1);
     await expect(tile).toHaveAttribute('href', roomPaths[i]);
   }
-  await expect(page.locator('.note')).toContainText('chapters of Real-World Bug Hunting');
   await expect(page.locator('.site-footer')).toContainText('Peter Yaworski (No Starch Press, 2019)');
 });
 
@@ -152,6 +151,57 @@ test('the map is six planets; a planet zooms into its world and back', async ({ 
   await expect(page.getByRole('link', { name: /^World 3:/ })).toBeFocused();
   await page.goBack();
   await expect(world).toBeVisible();
+});
+
+test('the six planets sit on one row on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const boxes = await page.locator('.planet-link').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
+  expect(boxes).toHaveLength(6);
+  for (const y of boxes) expect(Math.abs(y - boxes[0]!)).toBeLessThanOrEqual(2);
+});
+
+test('hovering a planet grows it smoothly', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const link = page.getByRole('link', { name: /^World 2: / });
+  await link.hover();
+  const img = link.locator('.planet-img');
+  await expect
+    .poll(async () => {
+      const t = await img.evaluate((el) => getComputedStyle(el).transform);
+      const m = /^matrix\(([^,]+),/.exec(t);
+      return m ? Number(m[1]) : 1;
+    })
+    .toBeGreaterThan(1.1);
+  expect(await img.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain('0.26s');
+});
+
+test('a world links to its neighbours', async ({ page }) => {
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world.locator('a.world-prev')).toHaveAttribute('href', '#world-client-side');
+  await expect(world.locator('a.world-next')).toHaveAttribute('href', '#world-server-side');
+  await world.locator('a.world-next').click();
+  const next = page.locator('section.world#world-server-side');
+  await expect(next).toBeVisible();
+  await expect(next.getByRole('heading', { level: 2 })).toBeFocused();
+  await page.goto('/#world-basics');
+  await expect(page.locator('section.world#world-basics')).toBeVisible();
+  await expect(page.locator('#world-basics a.world-prev')).toHaveCount(0);
+  await page.goto('/#world-method');
+  await expect(page.locator('section.world#world-method')).toBeVisible();
+  await expect(page.locator('#world-method a.world-next')).toHaveCount(0);
+});
+
+test('ALL WORLDS zooms the world out before the map returns', async ({ page }) => {
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+  await expect(page.locator('section.world#world-injection.is-leaving')).toHaveCount(1);
+  await expect(page.locator('.planets')).toBeVisible();
+  await expect(page).toHaveURL(/#map$/);
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
@@ -607,6 +657,15 @@ test.describe('reduced motion', () => {
     await expect(world).toBeVisible();
     expect(await world.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   });
+  test('ALL WORLDS goes straight to the map, with no zoom-out', async ({ page }) => {
+    await page.goto('/#world-injection');
+    const world = page.locator('section.world#world-injection');
+    await expect(world).toBeVisible();
+    await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+    expect(await page.locator('.is-leaving').count()).toBe(0);
+    await expect(page.locator('.planets')).toBeVisible();
+    await expect(page).toHaveURL(/#map$/);
+  });
   test('the sky is a still picture', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('canvas.sky')).toHaveAttribute('data-still', '');
@@ -771,6 +830,15 @@ test.describe('phone width', () => {
       expect(overflow.body).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test.describe('planet row on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('the planets scroll sideways inside their own row', async ({ page }) => {
+    await page.goto('/');
+    const o = await page.locator('.planets').evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+    expect(o.sw).toBeGreaterThan(o.cw);
+  });
 });
 
 test.describe('attack diagram on a phone', () => {

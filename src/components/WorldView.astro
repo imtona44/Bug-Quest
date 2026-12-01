@@ -8,8 +8,10 @@ interface Props {
   world: { id: string; world: number; label: string; blurb: string; levels: Level[] };
   index: number;
   refs: LevelRef[];
+  prev?: { id: string; world: number; label: string };
+  next?: { id: string; world: number; label: string };
 }
-const { world: w, index: i, refs } = Astro.props;
+const { world: w, index: i, refs, prev, next } = Astro.props;
 const k = w.levels.length;
 const stops = w.levels.map((level, j) => ({
   level,
@@ -51,4 +53,8 @@ const dots = stops.map((s) => `${s.x},${s.y}`).join(' ');
       }
     </ol>
   </div>
+  <nav class="world-nav pixel" aria-label="Other worlds">
+    {prev ? <a class="btn btn-quiet world-prev" href={`#world-${prev.id}`}>◀ WORLD {prev.world}: {prev.label.toUpperCase()}</a> : <span />}
+    {next ? <a class="btn btn-quiet world-next" href={`#world-${next.id}`}>WORLD {next.world}: {next.label.toUpperCase()} ▶</a> : <span />}
+  </nav>
 </section>
