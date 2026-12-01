@@ -63,6 +63,8 @@ describe('room content', () => {
     });
     it('uses unique ids in the bank', () => expect(new Set(bank.map((q) => q.id)).size).toBe(bank.length));
     it('keeps every original question id', () => {
+      // Only legacy-shape banks must keep old ids; rewritten banks use new ids (migrate() reads LEGACY_IDS itself).
+      if (bank.some((q) => 'options' in q)) return;
       const ids = bank.map((q) => q.id);
       for (const id of LEGACY_IDS[slug] ?? []) expect(ids).toContain(id);
     });

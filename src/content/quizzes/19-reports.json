@@ -1,70 +1,70 @@
 {
   "questions": [
     {
-      "id": "rep-karlsson",
+      "id": "rep-karlsson-os",
       "prompt": "Karlsson's bug still worked on a coworker's computer after he updated Firefox. What had he failed to check before reporting?",
       "options": ["Whether Flash was installed on that computer", "Whether the operating system was up to date", "Whether his top-10,000 list was recent", "Whether Firefox's beta channel had a fix"],
       "correct": 1,
       "explain": "The operating system was out of date, and after updating it the bug vanished. It had been reported and fixed months earlier, so reconfirm on fully updated software."
     },
     {
-      "id": "rep-surface",
+      "id": "rep-find-what-others-miss",
       "prompt": "A popular program is tested daily by experienced hunters. Which habit best helps you find bugs others have not already reported?",
       "options": ["Follow new features, blogs and changing JS files", "Re-run the standard checklist on the main login page", "Wait for the program to publish its fixed bugs first", "Test the oldest features, since nobody remembers them"],
       "correct": 0,
       "explain": "New code means new bugs, and fewer people have looked at it. The main pages are the most crowded, so a standard checklist there mostly finds duplicates."
     },
     {
-      "id": "rep-duplicate",
+      "id": "rep-emek-disclosed-report",
       "prompt": "Tanner Emek earned $15,250 from a Shopify bug. What did he do with the earlier public report?",
       "options": ["Replayed its payload against every Shopify subdomain", "Waited for Shopify to retire the fix, then retried", "Found what it relied on, tested that one piece", "Bought a partner account to see how the page loaded"],
       "correct": 2,
       "explain": "He understood why the old bug worked and tested only how email verification behaved. That led to a new race condition, not a copy of the old one."
     },
     {
-      "id": "rep-steps",
+      "id": "rep-impact-statement",
       "prompt": "You found stored XSS in product reviews. Which impact line follows the advice for writing reports?",
       "options": ["This flaw is critical and could let an attacker take over the whole company", "This bug is severe because script execution is always the worst case", "This could expose everything stored in every database the shop uses", "Any shopper on the page runs my script, which could change their details"],
       "correct": 3,
       "explain": "Explain the real impact for this company, not the worst thing imaginable. The review page runs script as the visitor, which is the effect you actually showed."
     },
     {
-      "id": "rep-video",
+      "id": "rep-own-store-test",
       "prompt": "The sample report posts the XSS review in the hunter's own test store and views it from a second test account. Why?",
       "options": ["So no real shopper's browser runs the test script", "So the triager can log in without the hunter's help", "So the alert only fires inside a store you own", "So the report is never counted as a duplicate"],
       "correct": 0,
       "explain": "Proof means the smallest harmless demonstration. Using your own store and accounts keeps real shoppers from seeing the alert, and deleting the review afterwards cleans up."
     },
     {
-      "id": "rep-days",
+      "id": "rep-first-reply",
       "prompt": "You sent a clear report three business days ago and heard nothing. The program's policy says nothing about timelines. What fits the advice?",
       "options": ["Wait: a first reply can take about five business days", "Submit it again as a new report so it jumps the queue", "Post the details publicly so that the company notices", "Message the team asking them to raise the bounty in advance"],
       "correct": 0,
       "explain": "Expect a first reply within about five business days unless the policy says otherwise. Resubmitting creates a duplicate, and going public breaks responsible reporting."
     },
     {
-      "id": "rep-poc",
+      "id": "rep-bounty-disagree",
       "prompt": "A friend got $5,000 at another company for a similar bug, and your bounty is $500. What does the advice say to do?",
       "options": ["Quote the other company's payout back to them in your reply", "Post both amounts publicly to shame the program's team", "Ask politely how it was decided; compare only to this company", "Resubmit the same bug to get a second reviewer's opinion"],
       "correct": 2,
       "explain": "Ask politely how the bounty was decided, and compare only with that same company's reports. Companies set their own payouts, so another company's amount proves nothing."
     },
     {
-      "id": "rep-karlsson-percent",
+      "id": "rep-csrf-header-token",
       "prompt": "Your replayed request works in Burp with no CSRF token in the body. What should you check before reporting a CSRF bug?",
       "options": ["Whether the server returns a 200 status", "Whether the request is a GET and not a POST", "Whether a token in a header did the protecting", "Whether the cookie is longer than 32 characters"],
       "correct": 2,
       "explain": "A CSRF token sent in a header is easy to miss, and a cross-site page could not add it. Reconfirm with a fresh session so you do not report a bug that is protected."
     },
     {
-      "id": "rep-policy",
+      "id": "rep-yaworski-first-report",
       "prompt": "Peter Yaworski lost reputation on his very first report. What went wrong?",
       "options": ["He tested a site that was not listed in the program's scope", "He left out a proof of concept video the triager wanted", "He sent it to the wrong program on the same platform", "The bug was known and the policy asked hunters not to report it"],
       "correct": 3,
       "explain": "The bug was a known issue the policy had asked hunters not to report. Reading the policy first would have shown it, which is why it is step one."
     },
     {
-      "id": "rep-recon",
+      "id": "rep-method-order",
       "prompt": "Which order matches the hunting method taught in this room?",
       "options": ["Recon, read the policy, test, report, confirm", "Read the policy, recon, test, confirm, report", "Read the policy, test, recon, report, confirm", "Recon, test, read the policy, confirm, report"],
       "correct": 1,

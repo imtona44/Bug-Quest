@@ -1,70 +1,70 @@
 {
   "questions": [
     {
-      "id": "basics-fragment",
+      "id": "basics-fragment-not-sent",
       "prompt": "You open https://shop.example/search?q=shoes&page=2#reviews with a proxy running. Which part will you NOT see in the request?",
       "options": ["#reviews", "?page=2", "/search", "shop.example"],
       "correct": 0,
       "explain": "The fragment is kept by the browser and never sent. The path and parameters are in the request line, and the domain appears in the Host header."
     },
     {
-      "id": "basics-port-https",
+      "id": "basics-crlf-encoded",
       "prompt": "You need a line break inside a URL parameter. Which encoded value is a carriage return followed by a line feed?",
       "options": ["%23%0a", "%20%0d", "%0d%0a", "%2b%0a"],
       "correct": 2,
       "explain": "%0d is the carriage return and %0a is the line feed, so %0d%0a is a line break. %20 is a space and %23 is #."
     },
     {
-      "id": "status-200",
+      "id": "basics-302-location",
       "prompt": "A response has status 302 and the header Location: /home. What is the server telling your browser?",
       "options": ["The page you asked for does not exist", "Go to /home instead of this address", "The server crashed while answering", "You are not allowed to see this page"],
       "correct": 1,
       "explain": "3xx codes mean go somewhere else, and Location says where. A missing page is 404, a refusal is 403, and a server failure is 5xx."
     },
     {
-      "id": "stateless",
+      "id": "basics-stateless-cookie",
       "prompt": "HTTP is stateless, yet a shop still knows it is you on your tenth request. What makes that work?",
       "options": ["The server keeps your connection open between requests", "DNS tells the server who is asking each time", "The server stores your IP address and trusts it", "Your browser sends back the cookie it was given"],
       "correct": 3,
       "explain": "The server hands out a cookie after sign-in, and the browser shows it with every later request. The server remembers nothing between requests."
     },
     {
-      "id": "basics-proxy",
+      "id": "basics-cookie-is-you",
       "prompt": "An attacker copies your session cookie for shop.example. What can they do with it on that site?",
       "options": ["Act as you, since the cookie is what identifies you", "Nothing, until they also learn your password", "Read pages only, because GET is all a cookie allows", "Use it only until your browser sends its next request"],
       "correct": 0,
       "explain": "Whoever holds the cookie is you as far as the site can tell. That is why so many attacks try to steal it or get your browser to use it."
     },
     {
-      "id": "basics-scope",
+      "id": "basics-scope-unlisted-site",
       "prompt": "A program lists shop.example in scope. You notice admin.example, owned by the same company but not listed. What should you do?",
       "options": ["Send a few harmless requests, since the company owns it", "Test it with your own accounts only, which is safe", "Test it, but stop after proving one bug", "Leave it alone, because only listed sites are allowed"],
       "correct": 3,
       "explain": "You may test only what the program invites you to test. Ownership by the same company, your own accounts, and small proofs do not widen the scope."
     },
     {
-      "id": "basics-status-404",
+      "id": "basics-vdp-no-payment",
       "prompt": "A company's page invites anyone to report security problems safely, but promises no payment. What is this called?",
       "options": ["A bug bounty program run by the company", "A vulnerability disclosure program", "A scope statement listing the allowed sites", "A proof of concept sent to the team"],
       "correct": 1,
       "explain": "A VDP gives honest people a safe way to report and pays nothing. A bounty program pays rewards, and scope only lists which sites you may test."
     },
     {
-      "id": "get-method",
+      "id": "basics-get-changes-state",
       "prompt": "In your proxy, a plain link sends GET /account/delete?id=7 and the account disappears. What is wrong with this design?",
       "options": ["GET should only fetch, never change", "Delete requests must be sent on port 80", "GET requests cannot carry a query string", "A delete must come back with a 3xx status"],
       "correct": 0,
       "explain": "GET is meant only to fetch. Changes belong in POST, PUT, PATCH or DELETE. Query strings are allowed on GET, and ports have nothing to do with it."
     },
     {
-      "id": "basics-space-encoded",
+      "id": "basics-hash-encoded",
       "prompt": "You want a literal # inside a parameter value, not a fragment. How do you write it in the address?",
       "options": ["%26", "%20", "%0a", "%23"],
       "correct": 3,
       "explain": "# becomes %23. A raw # would start the fragment and cut off the rest of the value. %26 is the & that separates parameters."
     },
     {
-      "id": "dns",
+      "id": "basics-dns-first",
       "prompt": "Your browser has only the domain shop.example and has not sent anything yet. What does it need before it can connect?",
       "options": ["A cookie, from the site itself", "An IP address, from DNS", "A status code, from your proxy", "A Host header, from a DNS server"],
       "correct": 1,
