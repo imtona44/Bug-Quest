@@ -153,7 +153,31 @@ test('the map is six planets; a planet zooms into its world and back', async ({ 
   await expect(world).toBeVisible();
 });
 
-test('the six planets sit on one row on desktop', async ({ page }) => {
+test('opening a world hides the title screen, and the map brings it back', async ({ page }) => {
+  await page.goto('/');
+  const lede = page.locator('.title-screen .lede');
+  const cont = page.getByTestId('continue');
+  await expect(lede.first()).toBeVisible();
+  await expect(cont).toBeVisible();
+  await page.getByRole('link', { name: /^World 3: Injection/ }).click();
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await expect(lede.first()).toBeHidden();
+  await expect(lede.nth(1)).toBeHidden();
+  await expect(cont).toBeHidden();
+  await expect(page.locator('.title-screen .tagline')).toBeHidden();
+  await expect(page.locator('.title-screen h1')).toBeAttached();
+  await expect(page.locator('.title-screen h1')).toHaveText('BUG QUEST');
+  await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+  await expect(lede.first()).toBeVisible();
+  await expect(cont).toBeVisible();
+  // A direct load of a world hides it too.
+  await page.goto('/#world-method');
+  await expect(page.locator('section.world#world-method')).toBeVisible();
+  await expect(lede.first()).toBeHidden();
+});
+
+test('the six planets sit on one row on desktop',async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
   const boxes = await page.locator('.planet-link').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().y));
