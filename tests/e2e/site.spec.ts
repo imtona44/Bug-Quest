@@ -186,7 +186,8 @@ test.describe('opening a world lands at the top with its heading in view', () =>
       .poll(async () => (await page.locator(`#${id} h2`).boundingBox())?.y ?? -1)
       .toBeGreaterThanOrEqual(0);
   };
-  for (const size of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
+  const sizes = [{ width: 1280, height: 800 }, { width: 375, height: 812 }];
+  for (const size of sizes) {
     test(`at ${size.width}px: planet click, real load and neighbour slide`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('/');
@@ -204,28 +205,53 @@ test.describe('opening a world lands at the top with its heading in view', () =>
       await expect(page).toHaveURL(/#world-(?!injection)/);
       await atTop(page, new URL(page.url()).hash.slice(1));
     });
-    test(`at ${size.width}px: a planet click never scrolls, not even for a frame`, async ({ page }) => {
-      await page.setViewportSize(size);
-      await page.goto('/');
-      const samples = await page.evaluate(
-        () =>
-          new Promise<number[]>((resolve) => {
-            const out: number[] = [];
-            // The browser's own fragment scroll happens before hashchange handlers run; popstate sees it first.
-            addEventListener('popstate', () => out.push(scrollY), { once: true });
-            (document.querySelector('.planet-link[data-world="injection"]') as HTMLElement).click();
-            const tick = () => {
-              out.push(scrollY);
-              if (out.length < 7) requestAnimationFrame(tick);
-              else resolve(out);
-            };
-            requestAnimationFrame(tick);
-          }),
-      );
-      expect(samples.length).toBeGreaterThanOrEqual(7);
-      expect(samples.every((y) => y === 0)).toBe(true);
-    });
   }
+  // 1280 only: at 375 the planet row scrolls sideways and the click never scrolled the page, so it guards nothing there.
+  test('a planet click never scrolls, not even for a frame', async ({ page }) => {
+    await page.setViewportSize(sizes[0]);
+    await page.goto('/');
+    const samples = await page.evaluate(
+      () =>
+        new Promise<number[]>((resolve) => {
+          const out: number[] = [];
+          // The browser's own fragment scroll happens before hashchange handlers run; popstate sees it first.
+          addEventListener('popstate', () => out.push(scrollY), { once: true });
+          (document.querySelector('.planet-link[data-world="injection"]') as HTMLElement).click();
+          // Then 6 animation frames: 1 popstate sample + 6 frame samples = 7.
+          const tick = () => {
+            out.push(scrollY);
+            if (out.length < 7) requestAnimationFrame(tick);
+            else resolve(out);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    expect(samples).toHaveLength(7);
+    expect(samples.every((y) => y === 0)).toBe(true);
+  });
+});
+
+test('a slow load never steals focus the user already moved', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  let heldCount = 0;
+  await page.route('**/*.woff2', async (route) => {
+    heldCount++;
+    await held;
+    await route.continue();
+  });
+  await page.goto('about:blank');
+  await page.goto('/#world-injection', { waitUntil: 'domcontentloaded' });
+  const tile = page.locator('#world-injection .level-path a').first();
+  await expect(tile).toBeVisible();
+  await tile.focus();
+  await expect(tile).toBeFocused();
+  expect(heldCount).toBeGreaterThan(0);
+  const loaded = page.waitForEvent('load');
+  release();
+  await loaded;
+  await page.waitForTimeout(200);
+  await expect(tile).toBeFocused();
 });
 
 test('the six planets sit on one row on desktop', async ({ page }) => {

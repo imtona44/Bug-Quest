@@ -216,8 +216,18 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     focusTarget(true);
   });
   focusTarget(false);
-  // On a real load the browser's fragment focus lands on the section after this script; put it on the heading.
-  addEventListener('load', () => focusTarget(false), { once: true });
+  // The CSS scroll-margin already handles scroll; this only moves Chrome's fragment focus from the section to its h2,
+  // and only if the user has not moved focus elsewhere by the time load fires.
+  addEventListener(
+    'load',
+    () => {
+      const s = document.getElementById(location.hash.slice(1));
+      if (s?.classList.contains('world') && document.activeElement === s) {
+        s.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+      }
+    },
+    { once: true },
+  );
   // Leaving a world: change the hash at once, and let the old world animate out on top of the new view.
   let finishLeave: (() => void) | null = null;
   document.addEventListener('click', (e) => {
