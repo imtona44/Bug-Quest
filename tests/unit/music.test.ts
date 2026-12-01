@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 class FakeCtx {
   static made = 0;
   static starts = 0;
+  static lastAt = 0;
+  static resumes = 0;
+  static targets = 0;
+  static suspends = 0;
   state = 'running';
   currentTime = 0;
   sampleRate = 8000;
@@ -13,15 +17,22 @@ class FakeCtx {
     FakeCtx.made++;
   }
   private param() {
-    return { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    return {
+      value: 0,
+      setValueAtTime() {},
+      exponentialRampToValueAtTime() {},
+      cancelScheduledValues() {},
+      setTargetAtTime: () => { FakeCtx.targets++; },
+    };
   }
   createGain() {
     return { gain: this.param(), connect: (n: unknown) => n };
   }
   createOscillator() {
-    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start: () => { FakeCtx.starts++; }, stop() {} };
+    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start: (t: number) => { FakeCtx.starts++; FakeCtx.lastAt = t; }, stop() {} };
   }
   resume() {
+    FakeCtx.resumes++;
     return Promise.resolve();
   }
   suspend() {
@@ -47,6 +58,10 @@ afterEach(() => {
   sessionStorage.clear();
   FakeCtx.made = 0;
   FakeCtx.starts = 0;
+  FakeCtx.lastAt = 0;
+  FakeCtx.resumes = 0;
+  FakeCtx.targets = 0;
+  FakeCtx.suspends = 0;
 });
 
 describe('music switch', () => {
@@ -172,5 +187,79 @@ describe('scheduler', () => {
     }
     stopMusic();
     expect(Number(sessionStorage.getItem(TRACK_KEY))).toBeGreaterThanOrEqual(1);
+  });
+
+  it('resumes a suspended context when startMusic() is called again', async () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeCtx {
+        state = 'suspended';
+      },
+    );
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    const first = FakeCtx.resumes;
+    startMusic();
+    expect(FakeCtx.resumes).toBeGreaterThan(first);
+    stopMusic();
+  });
+
+  it('ramps the master gain down on stopMusic()', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    expect(FakeCtx.targets).toBe(0);
+    stopMusic();
+    expect(FakeCtx.targets).toBe(1);
+  });
+
+  it('schedules from the current time after a stop and restart', async () => {
+    let now = 0;
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeCtx {
+        constructor() {
+          super();
+          Object.defineProperty(this, 'currentTime', { get: () => now });
+        }
+      },
+    );
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    stopMusic();
+    now = 100;
+    startMusic();
+    vi.advanceTimersByTime(100);
+    expect(FakeCtx.lastAt).toBeGreaterThanOrEqual(100);
+    stopMusic();
+  });
+
+  it('pauses and resumes a playing context, but never wakes a stopped one', async () => {
+    vi.stubGlobal(
+      'AudioContext',
+      class extends FakeCtx {
+        suspend() {
+          FakeCtx.suspends++;
+          return Promise.resolve();
+        }
+      },
+    );
+    const { setMusicOn, startMusic, stopMusic, setMusicPaused } = await load();
+    setMusicPaused(true); // no context yet: nothing happens
+    expect(FakeCtx.suspends).toBe(0);
+    setMusicOn(true);
+    startMusic();
+    setMusicPaused(true);
+    expect(FakeCtx.suspends).toBe(1);
+    const before = FakeCtx.resumes;
+    setMusicPaused(false);
+    expect(FakeCtx.resumes).toBe(before + 1);
+    stopMusic();
+    setMusicPaused(false);
+    expect(FakeCtx.resumes).toBe(before + 1);
   });
 });

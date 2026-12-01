@@ -122,10 +122,21 @@ function note(a: AudioContext, f: number, t: number, dur: number, wave: Oscillat
 
 /** Start (or keep) the soundtrack if music is on. Safe to call repeatedly; never throws. */
 export function startMusic(): void {
-  if (!isMusicOn() || timer !== undefined) return;
+  if (!isMusicOn()) return;
+  if (timer !== undefined) {
+    // Already scheduled: just resume a context a first touch left suspended.
+    try {
+      audio();
+    } catch {
+      // Same.
+    }
+    return;
+  }
   try {
     const a = audio();
     if (!a) return;
+    master!.gain.cancelScheduledValues(a.currentTime);
+    master!.gain.setValueAtTime(MASTER, a.currentTime);
     let track = readTrack();
     let step = 0;
     let at = a.currentTime + 0.1;
@@ -133,6 +144,7 @@ export function startMusic(): void {
       try {
         const t = TRACKS[track];
         const len = 60 / t.bpm / 2; // an eighth note
+        if (at < a.currentTime) at = a.currentTime + 0.05; // after a stall, don't play catch-up
         while (at < a.currentTime + 0.3) {
           const k = step % 16;
           const lead = t.lead[k];
@@ -159,10 +171,17 @@ export function startMusic(): void {
 export function stopMusic(): void {
   if (timer !== undefined) clearInterval(timer);
   timer = undefined;
+  if (ctx && master) {
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+  }
 }
+
+export const musicRunning = (): boolean => ctx?.state === 'running';
 
 /** Pause while the tab is hidden; carry on when it's back. */
 export function setMusicPaused(paused: boolean): void {
   if (!ctx) return;
+  if (!paused && timer === undefined) return;
   void (paused ? ctx.suspend() : ctx.resume()).catch(() => {});
 }

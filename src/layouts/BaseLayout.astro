@@ -109,7 +109,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     {bug && <Bug />}
     <script>
       import { isMuted, play, setMuted } from '../lib/sound';
-      import { isMusicOn, setMusicOn, startMusic, stopMusic, setMusicPaused } from '../lib/music';
+      import { isMusicOn, setMusicOn, startMusic, stopMusic, setMusicPaused, musicRunning } from '../lib/music';
 
       const root = document.documentElement;
       const toggle = document.querySelector('.theme-toggle');
@@ -145,13 +145,20 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
         if (isMusicOn()) startMusic();
         else stopMusic();
       });
-      // Browsers only allow sound after a gesture on the page: start on the first one if music is on.
-      const kick = () => startMusic();
-      addEventListener('pointerdown', kick, { once: true });
-      addEventListener('keydown', kick, { once: true });
+      // Browsers only allow sound after a user activation (touch counts on pointerup, not pointerdown):
+      // keep trying on each gesture until audio is really running.
+      const kick = () => {
+        startMusic();
+        if (musicRunning()) ['pointerdown', 'pointerup', 'keydown'].forEach((t) => removeEventListener(t, kick));
+      };
+      ['pointerdown', 'pointerup', 'keydown'].forEach((t) => addEventListener(t, kick));
+      startMusic(); // at once if the browser already allows audio; otherwise it waits for a gesture
       document.addEventListener('visibilitychange', () => setMusicPaused(document.hidden));
       window.addEventListener('storage', (e) => {
-        if (e.key === 'bq-music') syncMusic();
+        if (e.key === 'bq-music') {
+          syncMusic();
+          if (!isMusicOn()) stopMusic();
+        }
       });
       // One listener for every click blip. It runs after the button's own listener, so turning sound on gives a blip.
       const CLICKY = '.btn, .theme-toggle, .sound-toggle, .music-toggle, .task > summary, .flow-controls button, .link-button';
