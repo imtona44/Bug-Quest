@@ -123,7 +123,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   @keyframes world-in-left { from { opacity: 0; transform: translateX(-50%); } }
   .world:focus { outline: none; }
   .world-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.7rem; }
-  .galaxy:has(.world:target) .planets { display: none; }
+  /* While a world leaves, only it shows over the held empty space; the map appears when the leave ends. */
+  .galaxy:is(:has(.world:target), :has(.world.is-leaving)) .planets { display: none; }
   @keyframes world-zoom { from { opacity: 0; transform: scale(0.25); } }
   .world-back { display: inline-block; font-size: 0.7rem; line-height: 1.8; padding: 0.4rem 0.2rem; color: var(--link); }
   .world h2 { margin: 0.5rem 0 0; width: fit-content; max-width: 100%; outline-offset: 4px; }
@@ -260,7 +261,11 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     const settle = (now: boolean) => {
       if (!hold) return;
       cancelSettle();
-      if (now) return;
+      if (now) {
+        hold.classList.remove('is-settling');
+        hold.style.minHeight = '';
+        return;
+      }
       const held = hold.style.minHeight;
       hold.style.minHeight = '';
       const natural = hold.offsetHeight;
@@ -295,6 +300,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
       old.inert = false;
       if (finishLeave === interrupt) finishLeave = null;
       settle(interrupted);
+      // The planets were hidden for the leave, so the hash-change refocus had nothing to land on.
+      if (!interrupted && ['', 'map'].includes(location.hash.slice(1))) focusTarget(true);
     };
     const interrupt = () => finish(true);
     if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');

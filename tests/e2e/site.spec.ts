@@ -398,7 +398,8 @@ test('ALL WORLDS zooms the world out over the returning map', async ({ page }) =
       anim: getComputedStyle(old).animationName,
     };
   });
-  expect(snap).toEqual({ hash: '#map', planetsShown: true, leaving: true, anim: 'world-zoom-out' });
+  // The map stays out of the way while the world leaves, and appears once the zoom-out is over (checked below).
+  expect(snap).toEqual({ hash: '#map', planetsShown: false, leaving: true, anim: 'world-zoom-out' });
   await expect(page.locator('.is-leaving')).toHaveCount(0);
   await expect(page.locator('.planets')).toBeVisible();
 });
@@ -450,27 +451,59 @@ test('a new slide keeps its height hold when a settle is still running', async (
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/#world-injection');
   await expect(page.locator('section.world#world-injection')).toBeVisible();
-  const { early, empty, leaving } = await page.evaluate(async () => {
+  const { during, after } = await page.evaluate(async () => {
     const main = document.querySelector('main') as HTMLElement;
     const next = () => document.querySelector('.world:target a.world-next') as HTMLElement;
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
     next().click();
-    await new Promise((r) => setTimeout(r, 500)); // first slide has ended and its settle is still running
+    // Wait until the first leave has finished and its settle is running, however long that takes.
+    while (!main.classList.contains('is-settling')) await sleep(5);
     next().click();
-    await new Promise((r) => setTimeout(r, 150));
-    const early = main.style.minHeight;
-    // The first settle's 400 ms timer fires while the second slide is still leaving: the hold must survive it.
-    let empty = 0;
-    let leaving = 0;
-    while (document.querySelector('.world.is-leaving')) {
-      leaving++;
-      if (main.style.minHeight === '') empty++;
-      await new Promise((r) => setTimeout(r, 5));
-    }
-    return { early, empty, leaving };
+    await sleep(150);
+    const during = main.style.minHeight; // second slide still leaving
+    // Past the first settle's 400 ms timer: a stale timer would have wiped the new hold by now.
+    await sleep(300);
+    return { during, after: main.style.minHeight };
   });
-  expect(early).not.toBe('');
-  expect(leaving).toBeGreaterThan(5);
-  expect(empty).toBe(0);
+  expect(during).not.toBe('');
+  expect(after).not.toBe('');
+});
+
+test('returning to a world mid-zoom-out leaves no height hold behind', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  const read = () =>
+    page.evaluate(() => {
+      const m = document.querySelector('main') as HTMLElement;
+      return { mh: m.style.minHeight, settling: m.classList.contains('is-settling') };
+    });
+  await page.evaluate(async () => {
+    (document.querySelector('#world-injection a.world-back') as HTMLElement).click();
+    await new Promise((r) => setTimeout(r, 150));
+    location.hash = '#world-injection';
+  });
+  expect(await read()).toEqual({ mh: '', settling: false });
+  await page.waitForTimeout(1000);
+  expect(await read()).toEqual({ mh: '', settling: false });
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+});
+
+test('the map appears after the zoom-out instead of jumping, with focus on the planet', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  await page.evaluate(() => (document.querySelector('#world-injection a.world-back') as HTMLElement).click());
+  await page.waitForTimeout(200);
+  // While the world zooms out, the planets stay out of the way.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.planets')!).display)).toBe('none');
+  await expect.poll(() => page.locator('.is-leaving').count()).toBe(0);
+  const top = () => page.evaluate(() => document.querySelector('.planets')!.getBoundingClientRect().top);
+  const first = await top();
+  await page.waitForTimeout(300);
+  expect(Math.abs((await top()) - first)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.planets')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^World 3: Injection/ })).toBeFocused();
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
