@@ -97,7 +97,7 @@
       "explain": "The extra parameter ended up in a link the page handed back to the browser, which is client-side HPP. Nothing ran as script, and the server's checks weren't involved."
     },
     {
-      "id": "hpp-checkout-amount",
+      "id": "hpp-transfer-limit",
       "prompt": "A bank's transfer-limit check runs on Tomcat and allows up to 100; the transfer itself runs on PHP. You send amount=50&amount=5000. What happens?",
       "options": [
         "The check sees 5000 and refuses the transfer",
