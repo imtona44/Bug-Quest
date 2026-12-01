@@ -411,24 +411,66 @@ test('ALL WORLDS zoom-out lasts 600 ms', async ({ page }) => {
   expect(await world.evaluate((e) => getComputedStyle(e).animationDuration)).toBe('0.6s');
 });
 
-test('the footer stays put while a world zooms out', async ({ page }) => {
+for (const [w, h, id] of [
+  [1280, 800, 'world-injection'],
+  [375, 812, 'world-basics'],
+  [375, 812, 'world-method'],
+] as const) {
+  test(`the footer stays put while ${id} zooms out at ${w}px`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`/#${id}`);
+    await expect(page.locator(`section.world#${id}`)).toBeVisible();
+    // Footer top in page coordinates (viewport top + scroll), before the click and ~100 / ~400 ms into the zoom.
+    const { before, samples, settling } = await page.evaluate(async (id) => {
+      const f = document.querySelector('footer')!;
+      const main = document.querySelector('main') as HTMLElement;
+      const top = () => f.getBoundingClientRect().top + scrollY;
+      const before = top();
+      const t0 = performance.now();
+      (document.querySelector(`#${id} a.world-back`) as HTMLElement).click();
+      const at = <T,>(ms: number, fn: () => T) =>
+        new Promise<T>((r) => setTimeout(() => r(fn()), Math.max(0, ms - (performance.now() - t0))));
+      const a = await at(100, top);
+      const b = await at(400, top);
+      const settling = await at(650, () => ({ cls: main.classList.contains('is-settling'), mh: main.style.minHeight }));
+      return { before, samples: [a, b], settling };
+    }, id);
+    for (const y of samples) expect(Math.abs(y - before)).toBeLessThanOrEqual(2);
+    // Right after the zoom the page settles to the map's height...
+    expect(settling.cls).toBe(true);
+    expect(settling.mh).not.toBe('');
+    await expect(page.locator('.planets')).toBeVisible();
+    // ...and then the hold is gone.
+    await expect.poll(() => page.evaluate(() => (document.querySelector('main') as HTMLElement).style.minHeight)).toBe('');
+    await expect(page.locator('main')).not.toHaveClass(/is-settling/);
+  });
+}
+
+test('a new slide keeps its height hold when a settle is still running', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/#world-injection');
   await expect(page.locator('section.world#world-injection')).toBeVisible();
-  // Footer top in page coordinates (viewport top + scroll), before the click and at 100 / 400 ms into the zoom.
-  const { before, samples } = await page.evaluate(async () => {
-    const f = document.querySelector('footer')!;
-    const top = () => f.getBoundingClientRect().top + scrollY;
-    const before = top();
-    (document.querySelector('#world-injection a.world-back') as HTMLElement).click();
-    const at = (ms: number) => new Promise<number>((r) => setTimeout(() => r(top()), ms));
-    return { before, samples: [await at(100), await at(400)] };
+  const { early, empty, leaving } = await page.evaluate(async () => {
+    const main = document.querySelector('main') as HTMLElement;
+    const next = () => document.querySelector('.world:target a.world-next') as HTMLElement;
+    next().click();
+    await new Promise((r) => setTimeout(r, 500)); // first slide has ended and its settle is still running
+    next().click();
+    await new Promise((r) => setTimeout(r, 150));
+    const early = main.style.minHeight;
+    // The first settle's 400 ms timer fires while the second slide is still leaving: the hold must survive it.
+    let empty = 0;
+    let leaving = 0;
+    while (document.querySelector('.world.is-leaving')) {
+      leaving++;
+      if (main.style.minHeight === '') empty++;
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    return { early, empty, leaving };
   });
-  for (const y of samples) expect(Math.abs(y - before)).toBeLessThanOrEqual(2);
-  await expect(page.locator('.planets')).toBeVisible();
-  // After the hold, the galaxy settles and the inline min-height is gone.
-  await expect.poll(() => page.evaluate(() => (document.querySelector('.galaxy') as HTMLElement).style.minHeight)).toBe('');
-  await expect.poll(() => page.evaluate(() => (document.querySelector('main') as HTMLElement).style.minHeight)).toBe('');
+  expect(early).not.toBe('');
+  expect(leaving).toBeGreaterThan(5);
+  expect(empty).toBe(0);
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
