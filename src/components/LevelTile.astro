@@ -14,7 +14,7 @@ const { level, levels, index } = Astro.props;
   <span class="sr-only">Level {level.n}:</span>
   <h3>{level.title}</h3>
   <span class="level-meta">{level.difficulty} · {level.minutes} min</span>
-  <Stars client:visible levels={levels} id={level.id} />
+  <Stars client:idle levels={levels} id={level.id} />
 </a>
 
 <style>

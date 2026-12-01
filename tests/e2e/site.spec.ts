@@ -144,10 +144,12 @@ test('the map is six planets; a planet zooms into its world and back', async ({ 
   const world = page.locator('section.world#world-injection');
   await expect(world).toBeVisible();
   await expect(world.getByRole('heading', { level: 2 })).toBeFocused();
+  expect(await world.evaluate((el) => getComputedStyle(el).animationName)).toBe('world-zoom');
   await expect(page.locator('.planets')).toBeHidden();
   await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
   await expect(page.locator('.planets')).toBeVisible();
   await expect(world).toBeHidden();
+  await expect(page.getByRole('link', { name: /^World 3:/ })).toBeFocused();
   await page.goBack();
   await expect(world).toBeVisible();
 });
@@ -494,13 +496,34 @@ test.describe('pixel transition', () => {
     expect(['dissolve', 'stairs', 'diamond']).toContain(await arrivedWith(page));
   });
 
+  test('the skip link keeps an open world open', async ({ page }) => {
+    await page.goto('/#world-injection');
+    const world = page.locator('section.world#world-injection');
+    await expect(world).toBeVisible();
+    // Opening a world moves focus to its heading, so Tab would not land on the skip link; focus it as a keyboard user shift-tabbing to it would.
+    await page.locator('a.skip').focus();
+    await page.keyboard.press('Enter');
+    await expect(world).toBeVisible();
+    expect(new URL(page.url()).hash).toBe('#world-injection');
+    await expect(page.locator('#main')).toBeFocused();
+  });
+
   test('same-page map links do not start a wipe', async ({ page }) => {
     await page.goto('/');
     for (const sel of ['.brand', '.planet-link']) {
       const prevented = await page.locator(sel).first().evaluate((a) => {
-        const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
-        a.dispatchEvent(e);
-        return e.defaultPrevented;
+        // Registered after the wipe's own listener: note whether the wipe prevented it, then stop the real navigation so the check can't race it.
+        let wipeStopped = false;
+        document.addEventListener(
+          'click',
+          (ev) => {
+            wipeStopped = ev.defaultPrevented;
+            ev.preventDefault();
+          },
+          { once: true },
+        );
+        a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
+        return wipeStopped;
       });
       expect(prevented, sel).toBe(false);
     }

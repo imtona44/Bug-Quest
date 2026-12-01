@@ -1,3 +1,5 @@
+import type { PlanetFeature } from './planet';
+
 export const TRACKS = [
   { id: 'basics', world: 1, label: 'Start Here', blurb: 'How the web works, in plain words.' },
   { id: 'client-side', world: 2, label: 'Client-Side Tricks', blurb: "Bugs that fool the victim's browser." },
@@ -19,3 +21,6 @@ export const WORLD_PALETTES: [string, string, string][] = [
   ['#8f8466', '#c9bfa3', '#f4efe1'],
   ['#2f5e1c', '#5a9e3a', '#9fe17a'],
 ];
+
+/** What marks each world's planet, indexed by `world - 1`. */
+export const WORLD_FEATURES: PlanetFeature[] = ['polar', 'gas', 'dense', 'ring', 'dunes', 'continents'];

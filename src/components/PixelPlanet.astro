@@ -1,29 +1,51 @@
 ---
-import { planetRuns } from '../lib/planet';
+import { planetRuns, type PlanetFeature, type Run } from '../lib/planet';
 
 interface Props {
   seed: number;
   radius: number;
   palette: [string, string, string];
-  ring?: boolean;
+  feature?: PlanetFeature;
   crop?: 'full' | 'top';
   cropRows?: number;
   class?: string;
 }
-const { seed, radius: r, palette, ring = false, crop = 'full', cropRows, class: cls } = Astro.props;
-const runs = planetRuns({ seed, radius: r, palette, crop, cropRows });
-const pad = ring ? 6 : 0;
+const { seed, radius: r, palette, feature, crop = 'full', cropRows, class: cls } = Astro.props;
+const runs = planetRuns({ seed, radius: r, palette, crop, cropRows, feature });
+// Every full planet gets the same side padding, so all the discs draw at the same size.
+const pad = crop === 'top' ? 0 : 6;
 const h = crop === 'top' ? (cropRows ?? r) : 2 * r + 1;
 const vb = `${-r - pad} ${-r} ${2 * r + 1 + 2 * pad} ${h}`;
-const ringRects: { x: number; y: number; c: string }[] = [];
-if (ring)
-  for (let x = -r - pad; x <= r + pad; x++) {
-    const y = Math.round(x * 0.25);
-    if (x * x + y * y > r * r || y > 0)
-      for (const dy of [0, 1]) ringRects.push({ x, y: y + dy, c: x * x + (y + dy) ** 2 > r * r ? palette[2] : palette[0] });
-  }
+
+// World 4's ring: a tilted ellipse. Its front half crosses over the disc, its back half hides behind it.
+const ringRects: Run[] = [];
+if (feature === 'ring' && crop !== 'top') {
+  const a = r + 6;
+  const b = 4;
+  const phi = (15 * Math.PI) / 180;
+  const cos = Math.cos(phi);
+  const sin = Math.sin(phi);
+  for (let y = -r; y <= r; y++)
+    for (let x = -r - pad; x <= r + pad; x++) {
+      const u = x * cos + y * sin;
+      const v = -x * sin + y * cos;
+      const q = (u / a) ** 2 + (v / b) ** 2;
+      if (q > 1 || q < 0.5) continue;
+      const onDisc = x * x + y * y <= r * r + r;
+      if (onDisc && v <= 0) continue;
+      ringRects.push({ x, y, w: 1, c: onDisc ? palette[0] : palette[2] });
+    }
+}
+// A small moon for the world that has one.
+const moon =
+  feature === 'continents' && crop !== 'top'
+    ? planetRuns({ seed: 99, radius: 4, palette: ['#6b6580', '#a39fb8', '#d8d4e6'] })
+    : [];
+const mx = r + 2;
+const my = -r + 6;
 ---
 <svg viewBox={vb} shape-rendering="crispEdges" aria-hidden="true" focusable="false" class={cls}>
   {runs.map((u) => <rect x={u.x} y={u.y} width={u.w} height="1" fill={u.c} />)}
   {ringRects.map((p) => <rect x={p.x} y={p.y} width="1" height="1" fill={p.c} />)}
+  {moon.map((u) => <rect x={u.x + mx} y={u.y + my} width={u.w} height="1" fill={u.c} />)}
 </svg>
