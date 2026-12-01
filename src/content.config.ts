@@ -24,9 +24,8 @@ const rooms = defineCollection({
 
 const s = z.string().min(1);
 const idRegex = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-const answer = z.union([z.string().min(1), z.array(z.string().min(1)).min(1)]);
 
-// The 4-option shape. Legacy typed-answer questions are still accepted until every bank is rewritten.
+// The 4-option multiple-choice shape.
 const newQ = z.object({
   id: idRegex,
   prompt: z.string().min(1),
@@ -34,7 +33,6 @@ const newQ = z.object({
   correct: z.number().int().min(0).max(3),
   explain: z.string().min(1).max(200),
 });
-const legacyQ = z.object({ id: idRegex, prompt: z.string().min(1), answer, hint: z.string().min(1) });
 
 const quizzes = defineCollection({
   loader: glob({
@@ -44,7 +42,7 @@ const quizzes = defineCollection({
     generateId: ({ entry }) => entry.replace(/\.json$/, '').replace(/^\d+-/, ''),
   }),
   schema: z.object({
-    questions: z.array(z.union([newQ, legacyQ])).length(10),
+    questions: z.array(newQ).length(10),
   }),
 });
 

@@ -37,7 +37,7 @@
       "explain": "The pin was an account number counting up by one, so another account's pin was easy to guess. It was not a date, part of an email or a random code."
     },
     {
-      "id": "idor-404-disguise",
+      "id": "idor-200-read-body",
       "prompt": "Replaying account A's order request as account B returns 200, the same status A gets. What should you check before reporting an IDOR?",
       "options": [
         "That a second replay as B returns 200 as well",

@@ -16,15 +16,14 @@ const roomTitles = roomFiles.map((f) =>
 const roomTracks = roomFiles.map((f) => /^track:\s*(\S+)/m.exec(readFileSync(roomsDir + f, 'utf8'))![1]);
 /** The map hash of the world that holds a level (its tile is only visible inside that world's view). */
 const worldHash = (slug: string) => `/#world-${roomTracks[roomFiles.findIndex((f) => slugOf(f) === slug)]}`;
-type BankQ = { id: string; prompt: string; options?: string[]; correct?: number; answer?: string | string[] };
+type BankQ = { id: string; prompt: string; options: string[]; correct: number };
 const BEST_KEY = 'bq-best-v1';
 const bankOf = (file: string): BankQ[] =>
   JSON.parse(readFileSync(quizDir + file.replace(/\.mdx$/, '.json'), 'utf8')).questions;
 const fileOf = (slug: string) => roomFiles.find((f) => slugOf(f) === slug)!;
 const questionIds = (file: string) => bankOf(file).map((q) => q.id);
 const runSizeOf = (slug: string) => Math.min(5, bankOf(fileOf(slug)).length);
-// Works for rewritten banks and, until Task 11, legacy banks converted by toQuestion (right answer = first answer).
-const rightText = (q: BankQ) => (q.options ? q.options[q.correct!] : Array.isArray(q.answer) ? q.answer[0] : q.answer!);
+const rightText = (q: BankQ) => q.options[q.correct];
 const bankQuestion = (slug: string, id: string) => bankOf(fileOf(slug)).find((q) => q.id === id)!;
 /** The end-of-run pop-up. */
 const endScreen = (page: Page) => page.getByTestId('run-dialog');

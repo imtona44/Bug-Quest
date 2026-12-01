@@ -1,23 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isCorrect } from '../../src/lib/answers';
 import { LEGACY_IDS } from '../../src/lib/legacy';
 
-interface LegacyBankQ {
-  id: string;
-  prompt: string;
-  answer: string | string[];
-  hint: string;
-}
-interface NewBankQ {
+interface BankQ {
   id: string;
   prompt: string;
   options: string[];
   correct: number;
   explain: string;
 }
-type BankQ = LegacyBankQ | NewBankQ;
 
 const dir = join(process.cwd(), 'src/content/rooms');
 const quizDir = join(process.cwd(), 'src/content/quizzes');
@@ -35,39 +27,30 @@ describe('room content', () => {
 
   describe.each(files)('%s', (file) => {
     const src = readFileSync(join(dir, file), 'utf8');
-    const slug = slugOf(file);
     const bank = bankOf(file);
 
     it('has a bank of exactly 10 questions', () => expect(bank).toHaveLength(BANK_SIZE));
     it('keeps every question out of the chapter room', () => expect(src).not.toMatch(/<Question\b/));
     it('has no questions count left in frontmatter', () => expect(src).not.toMatch(/^questions:/m));
-    it('gives every question an id and prompt, then a valid answer shape', () => {
+    it('gives every question an id, a prompt and four unique options with a valid answer', () => {
       for (const q of bank) {
         expect(q.id).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
         expect(q.prompt.trim()).not.toBe('');
-        if ('options' in q) {
-          expect(q.options).toHaveLength(4);
-          expect(new Set(q.options).size).toBe(4);
-          expect(q.options.every((o) => o.trim() !== '')).toBe(true);
-          expect([0, 1, 2, 3]).toContain(q.correct);
-          expect(q.explain.length).toBeGreaterThanOrEqual(1);
-          expect(q.explain.length).toBeLessThanOrEqual(200);
-        } else {
-          expect(q.hint.trim()).not.toBe('');
-          const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
-          expect(answers.length).toBeGreaterThan(0);
-          // Every accepted spelling must really be accepted by the checker.
-          for (const a of answers) expect(isCorrect(a, q.answer)).toBe(true);
-        }
+        expect(q.options).toHaveLength(4);
+        expect(new Set(q.options).size).toBe(4);
+        expect(q.options.every((o) => o.trim() !== '')).toBe(true);
+        expect([0, 1, 2, 3]).toContain(q.correct);
+        expect(q.explain.length).toBeGreaterThanOrEqual(1);
+        expect(q.explain.length).toBeLessThanOrEqual(200);
       }
     });
-    it('uses unique ids in the bank', () => expect(new Set(bank.map((q) => q.id)).size).toBe(bank.length));
-    it('keeps every original question id', () => {
-      // Only legacy-shape banks must keep old ids; rewritten banks use new ids (migrate() reads LEGACY_IDS itself).
-      if (bank.some((q) => 'options' in q)) return;
-      const ids = bank.map((q) => q.id);
-      for (const id of LEGACY_IDS[slug] ?? []) expect(ids).toContain(id);
+    it('has no all/none-of-the-above options', () => {
+      for (const q of bank) for (const o of q.options) expect(o).not.toMatch(/all of the above|none of the above/i);
     });
+    it('uses no correct position more than 4 times', () => {
+      for (let i = 0; i < 4; i++) expect(bank.filter((q) => q.correct === i).length).toBeLessThanOrEqual(4);
+    });
+    it('uses unique ids in the bank', () => expect(new Set(bank.map((q) => q.id)).size).toBe(bank.length));
     it('hydrates every <AttackFlow> with client:visible', () => {
       const islands = src.match(/<AttackFlow\b/g) ?? [];
       const hydrated = src.match(/<AttackFlow\b[^>]*?\bclient:visible\b/gs) ?? [];
