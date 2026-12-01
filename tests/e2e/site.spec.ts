@@ -839,10 +839,13 @@ test('saves from before question banks still show three stars', async ({ page })
 });
 
 test('the footer stays at the bottom of a short page', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 });
+  // Tall enough that the page is genuinely shorter than the window, so the footer has room to sink.
+  await page.setViewportSize({ width: 1280, height: 2200 });
   await page.goto('/rooms/basics/quiz/');
+  await expect(page.locator('.option')).toHaveCount(4);
+  expect(await page.evaluate(() => document.body.scrollHeight <= innerHeight)).toBe(true);
   const box = (await page.locator('.site-footer').boundingBox())!;
-  expect(Math.round(box.y + box.height)).toBe(1400);
+  expect(Math.round(box.y + box.height)).toBe(2200);
 });
 
 /** Records whether the page arrived covered by a pixel wipe (read before the uncover finishes). */
@@ -1173,6 +1176,34 @@ test.describe('phone width', () => {
       expect(overflow.body).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test.describe('long tokens on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  /** The longest run of non-space characters in any prompt, option or explanation of any bank. */
+  const longest = roomFiles
+    .flatMap((f) => bankOf(f) as (BankQ & { explain: string })[])
+    .flatMap((q) => [q.prompt, q.explain, ...q.options])
+    .flatMap((t) => t.split(/\s+/))
+    .reduce((a, b) => (b.length > a.length ? b : a), '');
+  test('the longest unbreakable token in any bank wraps inside the battle', async ({ page }) => {
+    await page.goto('/rooms/oauth/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'oauth', false);
+    await expect(page.getByTestId('explain')).toBeVisible();
+    await page.evaluate((token) => {
+      for (const sel of ['.option', '.prompt', '.explain']) {
+        for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+          const key = el.querySelector('.key');
+          el.textContent = token;
+          if (key) el.prepend(key);
+        }
+      }
+    }, longest);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(longest.length).toBeGreaterThan(40);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });
 
 test.describe('planet row on a phone', () => {
