@@ -1,118 +1,109 @@
 {
   "questions": [
     {
-      "id": "location-header",
-      "prompt": "Which header in the server's reply tells the browser where to go next?",
-      "answer": "Location",
-      "hint": "It's named after a place."
+      "id": "open-redirect-checkout-dot",
+      "prompt": "A store appends your checkout_url value to its own address, mystore.myshopify.com, then redirects there. Which value ends up on the attacker's domain?",
+      "options": ["/attacker.com", "?attacker.com", ".attacker.com", "#attacker.com"],
+      "correct": 2,
+      "explain": "Domains are read from the right, so mystore.myshopify.com.attacker.com belongs to attacker.com. A slash, ? or # keeps the host as the store's."
     },
     {
-      "id": "redirect-status",
-      "prompt": "Give one HTTP status code that makes the browser redirect.",
-      "answer": [
-        "302",
-        "301",
-        "303",
-        "307",
-        "308"
+      "id": "open-redirect-proxy-evidence",
+      "prompt": "In your proxy history you sent ?next=https://evil.example to a login page. Which reply shows an open redirect?",
+      "options": [
+        "A 302 reply with evil.example in its Location header",
+        "A 200 reply with evil.example printed in the page text",
+        "A 403 reply that quotes evil.example in its error message",
+        "A 200 reply with evil.example inside a Set-Cookie value"
       ],
-      "hint": "They are all in the 300s."
+      "correct": 0,
+      "explain": "An open redirect means the browser is told to go there: a 3xx status plus a Location header holding your value. Your value shown in a body is only reflection."
     },
     {
-      "id": "dot-trick",
-      "prompt": "In the Shopify case, which single character at the start of checkout_url sent people to the attacker's domain?",
-      "answer": [
-        ".",
-        "dot",
-        "period",
-        "full stop"
-      ],
-      "hint": "Look at the value the hacker gave checkout_url."
+      "id": "open-redirect-slash-check",
+      "prompt": "A developer only accepts next values that start with /. Which value still sends the browser to another site?",
+      "options": ["/evil.example", "/./evil.example", "/.evil.example", "//evil.example"],
+      "correct": 3,
+      "explain": "A leading // means same scheme, new host, so browsers treat //evil.example as a different site. The other values are plain paths on the original site."
     },
     {
-      "id": "interstitial",
-      "prompt": "What is the 'you are about to leave this site' warning page called?",
-      "answer": [
-        "interstitial",
-        "interstitial page"
+      "id": "open-redirect-zendesk-no-warning",
+      "prompt": "HackerOne warns visitors before sending them to outside sites, yet Mahmoud Jamal's redirect showed no warning. Why?",
+      "options": [
+        "Zendesk hosts each help desk on its own domain, so HackerOne's warning page never gets involved",
+        "The link began on trusted hackerone.com, then Jamal's own Zendesk script forwarded the browser",
+        "Jamal's script ran inside hackerone.com and switched the warning page off before it loaded",
+        "The redirect used a 307 status code, which browsers never show a warning for"
       ],
-      "hint": "It starts with 'inter'."
+      "correct": 1,
+      "explain": "zendesk_session links on hackerone.com counted as trusted, so no warning. Jamal's own Zendesk help desk then ran a script that forwarded the browser to the evil site."
     },
     {
-      "id": "redirect-read-direction",
-      "prompt": "Domain names are read from one side, and that side decides who owns the address. Which side?",
-      "answer": [
-        "right",
-        "the right",
-        "right side",
-        "the right side",
-        "right-hand side",
-        "right to left",
-        "end",
-        "the end"
+      "id": "open-redirect-when-serious",
+      "prompt": "Many programs pay little for an open redirect alone. Which situation makes one serious?",
+      "options": [
+        "The site sends a 301 permanent redirect instead of a 302 temporary one",
+        "The parameter is called next instead of the more common redirect_to",
+        "An OAuth login sends tokens to an address that your redirect can bounce on to you",
+        "The redirect only fires for logged-out visitors, so fewer people can be sent through it"
       ],
-      "hint": "Think of the Shopify case."
+      "correct": 2,
+      "explain": "Chained with OAuth, the redirect can carry a login token to the attacker, which is real account impact. The status code or parameter name changes nothing."
     },
     {
-      "id": "redirect-zendesk",
-      "prompt": "In the HackerOne case, which help-desk service let Mahmoud Jamal forward people to an evil site?",
-      "answer": [
-        "Zendesk",
-        "zendesk help desk"
-      ],
-      "hint": "Anyone can sign up and build their own help desk on it."
+      "id": "open-redirect-location-header",
+      "prompt": "A server replies 302 to send a browser elsewhere. Which header holds the destination?",
+      "options": ["Location", "Set-Cookie", "Content-Type", "Referer"],
+      "correct": 0,
+      "explain": "Location carries the new address in a 3xx reply. Set-Cookie stores cookies, Content-Type names the body format, and Referer says where a request came from."
     },
     {
-      "id": "redirect-zendesk-script",
-      "prompt": "In the HackerOne case, anyone could build their own help desk and add what to its design, which let Jamal forward the browser?",
-      "answer": [
-        "JavaScript",
-        "js",
-        "a script",
-        "script",
-        "scripts"
+      "id": "open-redirect-allowlist-fix",
+      "prompt": "A shop's next= parameter will forward visitors anywhere. Which fix holds up?",
+      "options": [
+        "Accept only values that start with a slash, since those stay on the site",
+        "HTML-encode the value before it is written into the Location header",
+        "Refuse values that contain the domain of a known attacker",
+        "Send people only to destinations on a list the shop keeps"
       ],
-      "hint": "It's code the browser runs."
+      "correct": 3,
+      "explain": "An allow-list refuses everything not named. A starts-with-/ check fails on //evil.example, HTML encoding is an XSS fix, and a blocklist can't name every attacker."
     },
     {
-      "id": "redirect-try-chars",
-      "prompt": "Besides the character from the Shopify case, which other character does the HackerOne lesson suggest trying when you only control part of an address?",
-      "answer": [
-        "@",
-        "at sign",
-        "the at sign",
-        "at symbol",
-        "an at sign",
-        "at",
-        "the at symbol",
-        "an at symbol"
+      "id": "open-redirect-hackerone-fix",
+      "prompt": "Zendesk first said this wasn't a bug, but HackerOne paid. What was HackerOne's fix?",
+      "options": [
+        "It stopped hosting its help desk on Zendesk and moved it to its own servers",
+        "It treated zendesk_session links as external, so the warning page appears",
+        "It asked Zendesk to ban JavaScript in the designs of customers' help desks",
+        "It stopped customers from creating their own Zendesk help desks"
       ],
-      "hint": "It's named in the Lessons line closing the HackerOne case."
+      "correct": 1,
+      "explain": "HackerOne marked zendesk_session links as external, so the warning page now shows. It didn't change Zendesk's rules about customer help desks or scripts."
     },
     {
-      "id": "redirect-allowlist",
-      "prompt": "Developers should only send people to destinations on a list they keep. What kind of list?",
-      "answer": [
-        "allow-list",
-        "allow list",
-        "allowlist",
-        "whitelist",
-        "white list",
-        "white-list"
+      "id": "open-redirect-trusted-start",
+      "prompt": "Why would an attacker send a victim shop.example/login?next=https://evil.example instead of a plain link to evil.example?",
+      "options": [
+        "The link starts with shop.example, which is the part people check before clicking",
+        "The shop's cookies are copied across to evil.example, so the attacker is logged in as the victim",
+        "Script from evil.example runs inside shop.example and can read the victim's page",
+        "Browsers treat shop.example redirects as trusted and hide the address change on evil.example"
       ],
-      "hint": "It names the permitted places and refuses the rest."
+      "correct": 0,
+      "explain": "Victims judge a link by how it starts. A redirect doesn't give the attacker script access to shop.example or its cookies."
     },
     {
-      "id": "redirect-oauth",
-      "prompt": "An open redirect alone often pays little. It gets serious when it helps steal login tokens, as in which later room?",
-      "answer": [
-        "OAuth",
-        "oauth vulnerabilities",
-        "oauth room",
-        "the oauth room",
-        "oauth vulnerability"
+      "id": "open-redirect-safe-proof",
+      "prompt": "You confirmed that a bounty target's ?next= value redirects off-site. Which destination is right for your proof?",
+      "options": [
+        "A look-alike of the login page that records what testers type",
+        "A public paste site where you can read who arrives",
+        "A harmless page you own that collects nothing",
+        "A competitor's website, to show how far the redirect reaches"
       ],
-      "hint": "It's a login system that lets you 'sign in with' another site."
+      "correct": 2,
+      "explain": "Prove the redirect with a harmless page you own. Anything that records visitors, or points at someone else's site, goes beyond proof."
     }
   ]
 }

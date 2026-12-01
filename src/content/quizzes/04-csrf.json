@@ -1,116 +1,124 @@
 {
   "questions": [
     {
-      "id": "csrf-cookie",
-      "prompt": "What does the browser attach automatically to requests to a site, which CSRF takes advantage of?",
-      "answer": [
-        "cookie",
-        "cookies",
-        "the cookie",
-        "session cookie",
-        "the session cookie"
+      "id": "csrf-samesite-lax-get",
+      "prompt": "A bank's session cookie is SameSite=Lax, and its /transfer also accepts GET requests that move money. Which forged request still arrives with Bob's cookie?",
+      "options": [
+        "A hidden form on evil.example that submits itself as a POST to /transfer on page load",
+        "A script on evil.example that calls fetch() to send a POST to /transfer with cookies included",
+        "A link on evil.example that Bob clicks, which opens /transfer?to=attacker&amount=500",
+        "An iframe on evil.example holding a form that sends a POST to /transfer"
       ],
-      "hint": "It's the note that proves you're logged in."
+      "correct": 2,
+      "explain": "Lax still sends the cookie on a click that opens a GET page. Cross-site POSTs from forms, scripts or iframes are held back."
     },
     {
-      "id": "csrf-get",
-      "prompt": "Which HTTP method should never change data, because even an <img> tag on another site can trigger it?",
-      "answer": [
-        "GET",
-        "get request",
-        "a get request"
+      "id": "csrf-token-vs-cookie-flags",
+      "prompt": "A bank's money transfer is forged by a hidden form on evil.example. Which change actually stops it?",
+      "options": [
+        "Reject transfers that lack a secret token the bank put in its own form",
+        "Add the Secure flag to the session cookie so it only travels over HTTPS",
+        "Serve every page over HTTPS and redirect all plain HTTP traffic to it",
+        "Rename the transfer endpoint to a long random address nobody can guess"
       ],
-      "hint": "Look at the Shopify case."
+      "correct": 0,
+      "explain": "A token another site can't read stops the forged form. Secure and HTTPS protect the cookie in transit, and the browser still sends it on cross-site requests."
     },
     {
-      "id": "csrf-token",
-      "prompt": "What is the secret, random value a site puts in its own forms to stop CSRF called?",
-      "answer": [
-        "csrf token",
-        "a csrf token",
-        "anti-csrf token",
-        "xsrf token",
-        "csrf-token",
-        "token"
+      "id": "csrf-token-removed-accepted",
+      "prompt": "A settings form sends csrf=9d2f… in a POST. You delete the csrf field and resend from your own logged-in session, and the change still goes through. What does that show?",
+      "options": [
+        "The token is optional, but other sites still can't forge it since they can't read it",
+        "The server must be relying on the SameSite cookie setting instead of the token",
+        "You have found XSS, because skipping the token check means script is running",
+        "The token isn't really checked, so another site could send the same request"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 3,
+      "explain": "If a missing token is accepted, the attacker simply leaves it out. Nothing here shows SameSite at work or script running."
     },
     {
-      "id": "samesite",
-      "prompt": "Which cookie setting lets a site tell the browser not to send the cookie on requests caused by other sites?",
-      "answer": [
-        "SameSite",
-        "same site",
-        "same-site",
-        "samesite cookie",
-        "samesite attribute"
+      "id": "csrf-instacart-api-lesson",
+      "prompt": "A grocery app's web pages all carry CSRF tokens. Where does the Instacart case say to keep looking?",
+      "options": [
+        "Only the pages you click through, since API endpoints refuse requests from other sites",
+        "The API addresses apps and admin tools call behind the scenes, which developers forget to protect",
+        "Only GET endpoints, since another site can't make a browser send a POST",
+        "Only endpoints that return HTML, since JSON responses can't be forged"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "Instacart's delivery-zone POST went to an admin-site address that nothing protected. Hidden API and admin endpoints are easy for developers to forget."
     },
     {
-      "id": "csrf-samesite-none",
-      "prompt": "Which cookie setting value means the cookie is sent even when another site causes the request?",
-      "answer": [
-        "None",
-        "SameSite=None",
-        "samesite none",
-        "samesite: none"
+      "id": "csrf-xss-reads-token",
+      "prompt": "A site checks a CSRF token on every POST that changes data, and it also has XSS on a profile page. Why can the attacker still change a victim's email?",
+      "options": [
+        "The script runs on the site itself, so it can read the token",
+        "The XSS payload switches the victim's cookie over to SameSite=None",
+        "Tokens only guard GET requests, so the POST was never protected at all",
+        "The token expires as soon as a script loads on the page"
       ],
-      "hint": "It's the value the bank in the demo used."
+      "correct": 0,
+      "explain": "A token only helps while the attacker can't read the page. With XSS the attacker's script runs inside the site and copies the token."
     },
     {
-      "id": "csrf-shopify-twitter",
-      "prompt": "In the Shopify CSRF case, which account did the hidden image request disconnect from the shop owner's app?",
-      "answer": [
-        "Twitter",
-        "their twitter account",
-        "twitter account",
-        "the twitter account"
+      "id": "csrf-img-tag-get",
+      "prompt": "Shopify's Twitter disconnect link changed data on a plain GET. A hacker's page held only an img tag pointing at it. Why did visiting that page disconnect the owner's Twitter?",
+      "options": [
+        "The img tag ran JavaScript that called the disconnect function",
+        "The page read the owner's cookie and replayed it from the attacker's server",
+        "The browser sent the GET with the owner's Shopify cookie while trying to load the picture",
+        "Shopify's server fetched the image and used its own admin session"
       ],
-      "hint": "The shop owners connected it so they could post about their products."
+      "correct": 2,
+      "explain": "Loading the image fires a GET and the browser attaches the owner's cookie. No script is needed, and the attacker never sees the cookie."
     },
     {
-      "id": "csrf-instacart-zone",
-      "prompt": "In the Instacart case, the hidden form changed which setting for a delivery shopper: their work ___?",
-      "answer": [
-        "zone",
-        "zones",
-        "work zone",
-        "delivery zone",
-        "work zones"
+      "id": "csrf-who-attaches-cookie",
+      "prompt": "In a CSRF attack on Bob's bank, how does the forged request get his session cookie?",
+      "options": [
+        "The attacker's page reads it from the bank's page and copies it into the form",
+        "Bob's browser attaches it by itself, as it does for any request to the bank",
+        "The attacker captures it earlier on the network and writes it into the form",
+        "The bank sends a fresh cookie to the attacker's page when it loads"
       ],
-      "hint": "It was set with a ZIP code."
+      "correct": 1,
+      "explain": "The browser adds the bank's cookie to every request headed to the bank, whoever caused it. The attacker never needs to see the cookie."
     },
     {
-      "id": "csrf-chrome-lax",
-      "prompt": "When a cookie doesn't choose a cross-site sending rule, Chrome quietly applies which value?",
-      "answer": [
-        "Lax",
-        "samesite=lax",
-        "samesite lax"
+      "id": "csrf-get-to-post-fix",
+      "prompt": "A developer changes a data-changing action from GET to POST and calls the CSRF problem solved. What did that really stop?",
+      "options": [
+        "Img-tag and link triggers; a self-submitting form still works",
+        "All CSRF, since another site can't make a browser send a POST request",
+        "All CSRF, since browsers leave cookies off every POST request",
+        "Forged forms, though an img tag can still send the same POST request"
       ],
-      "hint": "It's the gentler of the two settings that stop most cross-site requests."
+      "correct": 0,
+      "explain": "An img tag or link can only send a GET, but any page can auto-submit a POST form, as in the Instacart case. It needs a token or SameSite too."
     },
     {
-      "id": "csrf-xss-token",
-      "prompt": "If a site also has this bug, the attacker's script runs on the site itself and can read the secret value in the site's forms. What bug?",
-      "answer": [
-        "XSS",
-        "cross-site scripting",
-        "cross site scripting"
+      "id": "csrf-test-proof-safely",
+      "prompt": "You built a proof page for a CSRF bug on a bounty program. How should you test it?",
+      "options": [
+        "Send it to a colleague who is logged in, to see it work on a second account",
+        "Open it only while logged in as your own test account; show it to no one",
+        "Host it publicly and watch the logs to see who triggers it",
+        "Email it to the program's support team so they can watch it hit a real account"
       ],
-      "hint": "It's the bug where an attacker's JavaScript runs in the page."
+      "correct": 1,
+      "explain": "Your own test account proves the bug without touching anyone else's data. A proof page sent to real users is an attack on them."
     },
     {
-      "id": "csrf-password-again",
-      "prompt": "For the most important actions, like changing an email, what should the site ask you to enter again?",
-      "answer": [
-        "password",
-        "your password",
-        "the password",
-        "the user's password"
+      "id": "csrf-cookie-line-none",
+      "prompt": "A hunter checks the session cookie in dev tools. Which Set-Cookie line leaves a hidden form on evil.example able to work?",
+      "options": [
+        "session=8f3a…; SameSite=Strict; Secure",
+        "session=8f3a…; SameSite=Lax; Secure",
+        "session=8f3a…; SameSite=Lax",
+        "session=8f3a…; SameSite=None; Secure"
       ],
-      "hint": "It's the secret you use to log in."
+      "correct": 3,
+      "explain": "SameSite=None means the cookie is sent even when another site causes the request. Lax and Strict hold back a cross-site POST, and Secure only limits it to HTTPS."
     }
   ]
 }

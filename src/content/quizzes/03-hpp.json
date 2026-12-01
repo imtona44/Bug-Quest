@@ -1,124 +1,124 @@
 {
   "questions": [
     {
-      "id": "hpp-duplicate",
-      "prompt": "HPP is about sending the same ___ more than once in a request.",
-      "answer": [
-        "parameter",
-        "parameters",
-        "a parameter",
-        "the same parameter",
-        "param",
-        "params"
+      "id": "hpp-framework-defaults",
+      "prompt": "You send ?from=111&from=999 to three sites. Site A runs PHP, B runs Java on Tomcat, C runs ASP.NET. What does each one's code see for from?",
+      "options": [
+        "A: 999, B: 111, C: 111,999",
+        "A: 111, B: 999, C: 111,999",
+        "A: 999, B: 111, C: 999",
+        "A: 111,999, B: 111, C: 999"
       ],
-      "hint": "It's a name=value pair."
+      "correct": 0,
+      "explain": "PHP keeps the last value, Tomcat the first, and ASP.NET joins both with a comma."
     },
     {
-      "id": "hpp-php",
-      "prompt": "When PHP receives the same parameter twice, which value does it keep: the first or the last?",
-      "answer": [
-        "last",
-        "the last",
-        "the last one",
-        "the last value",
-        "last value",
-        "last one",
-        "last parameter",
-        "the last parameter"
+      "id": "hpp-twitter-mechanism",
+      "prompt": "Changing uid in a signed Twitter unsubscribe link gave an error, but sending uid twice worked. What was going on inside Twitter?",
+      "options": [
+        "Having two uid values made the server skip the signature check altogether",
+        "The signature was checked against one uid, but the unsubscribe used the other",
+        "The server joined both uid values with a comma and signed the combined text",
+        "The second uid value replaced the sig value, so the signature matched the victim"
       ],
-      "hint": "Look at the list of server rules in Task 1."
+      "correct": 1,
+      "explain": "The check and the action read different uid values, so a valid signature for one ID covered an unsubscribe of the other. Nothing skipped the check."
     },
     {
-      "id": "hpp-amp",
-      "prompt": "Which URL-encoded value stands for the & character?",
-      "answer": [
-        "%26"
+      "id": "hpp-duplicate-uid-order",
+      "prompt": "A site's signature check reads the first uid and its unsubscribe code reads the last. Your account is 111, and sig=ab12 is valid for it. Which request unsubscribes victim 222?",
+      "options": [
+        "?uid=222&uid=111&sig=ab12",
+        "?uid=222&sig=ab12",
+        "?uid=111&uid=222&sig=ab12",
+        "?uid=111&sig=ab12&sig=222"
       ],
-      "hint": "It's in the Where hunters look list."
+      "correct": 2,
+      "explain": "The check sees uid 111, which matches the signature, and the action uses the last uid, 222. Swapped, or with a single uid=222, the signature check fails."
     },
     {
-      "id": "hpp-twitter",
-      "prompt": "In the Twitter case, which parameter did Mert Tasci send twice?",
-      "answer": [
-        "uid",
-        "the uid",
-        "uid parameter",
-        "the uid parameter",
-        "user id",
-        "userid"
+      "id": "hpp-share-button-outcome",
+      "prompt": "A blog builds its Facebook share link from the page address, using a parameter u. You add &u= with a link of your own to the end of a post's address. What happens?",
+      "options": [
+        "The blog's server rejects the request because u already appears in its own link",
+        "Your script runs in visitors' browsers when they press the share button",
+        "The server swaps the post for your link, so the page itself shows another site's content",
+        "The share link holds two u values, and Facebook uses the last, so shares point at your link"
       ],
-      "hint": "It held the user's ID."
+      "correct": 3,
+      "explain": "The page copies its address into the share link, so u appears twice and Facebook takes the last. That's client-side HPP: the extra parameter lands in a link given back to the browser."
     },
     {
-      "id": "hpp-tomcat",
-      "prompt": "When a Java server on Tomcat gets the same parameter twice, which value does it keep: the first or the last?",
-      "answer": [
-        "first",
-        "the first",
-        "the first one",
-        "first one",
-        "the first value",
-        "first value",
-        "first parameter",
-        "the first parameter"
+      "id": "hpp-encoded-ampersand",
+      "prompt": "A page builds /view?page=VALUE&mode=read by decoding your input and gluing it in without encoding. You send page=2%26action=edit. What can happen?",
+      "options": [
+        "The generated link gains its own action=edit parameter next to page=2",
+        "The browser refuses to send page=2%26action=edit because %26 is reserved",
+        "The server reads the whole text as one page value and ignores the rest",
+        "The site strips the extra text, since an & can't appear inside a value"
       ],
-      "hint": "It's the opposite of PHP."
+      "correct": 0,
+      "explain": "Decoded and pasted raw, %26 becomes a real & and starts a new parameter. Encoding every value when building links is the fix."
     },
     {
-      "id": "hpp-aspnet",
-      "prompt": "ASP.NET joins repeated values into one. Which character does it put between them?",
-      "answer": [
-        ",",
-        "comma",
-        "a comma"
+      "id": "hpp-fix-single-read",
+      "prompt": "The Twitter unsubscribe flaw came from the check and the action reading different uid values. Which fix removes that whole class of bug?",
+      "options": [
+        "Add a second, longer signature that still covers only the uid value",
+        "Switch the unsubscribe link to a POST request so the values travel in the body",
+        "Read each parameter once and pass that single value to every part of the code",
+        "Make the sig value longer and random so an attacker can't guess it"
       ],
-      "hint": "It's the punctuation mark used in lists."
+      "correct": 2,
+      "explain": "If the checker and the doer share one value, they can't disagree. Longer signatures or POST don't change which of two uid values each part reads."
     },
     {
-      "id": "hpp-sig",
-      "prompt": "Twitter's unsubscribe links carried the user's ID plus one more parameter, built from that ID to spot changes. What was it called?",
-      "answer": [
-        "sig",
-        "the sig",
-        "sig parameter",
-        "the sig parameter",
-        "signature",
-        "the signature"
+      "id": "hpp-after-403",
+      "prompt": "Your first test, changing uid in a signed link, returned 403 Bad signature. What does the room suggest next?",
+      "options": [
+        "Treat the 403 as proof the signature check is sound and move on",
+        "Send uid twice with different values, in both orders, and watch which one wins",
+        "Brute-force sig values until one works for the victim's uid",
+        "Log out and back in so the server issues a fresh sig for the victim"
       ],
-      "hint": "It's in the Words to know list, as a short form of its own name."
+      "correct": 1,
+      "explain": "A failed change isn't the final answer. Duplicate the parameter in both orders to see whether the checker and the doer read different values."
     },
     {
-      "id": "hpp-share-param",
-      "prompt": "In the HackerOne share-button case, which one-letter parameter in Facebook's link did the hacker add a second time?",
-      "answer": [
-        "u",
-        "&u",
-        "the u parameter",
-        "u parameter",
-        "u="
+      "id": "hpp-client-side-kind",
+      "prompt": "A hunter adds &text=hello to a blog post's address and the ready-made tweet's text changes. What kind of bug is this?",
+      "options": [
+        "Server-side HPP: the check and the action on the server read different values",
+        "Reflected XSS: the added text runs as script in the visitor's browser",
+        "Open redirect: the blog forwards the visitor to the address in text",
+        "Client-side HPP: the extra parameter ends up in a link the page hands back"
       ],
-      "hint": "It's the one Facebook's link used to hold the address being shared."
+      "correct": 3,
+      "explain": "The extra parameter ended up in a link the page handed back to the browser, which is client-side HPP. Nothing ran as script, and the server's checks weren't involved."
     },
     {
-      "id": "hpp-client-side",
-      "prompt": "When the extra parameter ends up in a link the site hands back to the browser, it's called ___-side HPP.",
-      "answer": [
-        "client",
-        "client-side",
-        "client side",
-        "clientside"
+      "id": "hpp-checkout-amount",
+      "prompt": "A checkout checks amount=50 and a separate billing step charges. The check reads the first amount and billing reads the last. You send amount=50&amount=500. What happens?",
+      "options": [
+        "The request is rejected because the two amounts differ",
+        "The check and the billing both use 50, so you pay 50",
+        "The check passes on 50, but billing charges 500",
+        "The server adds the two amounts together and charges 550"
       ],
-      "hint": "The browser is the other half of the conversation from the server."
+      "correct": 2,
+      "explain": "Two parts of the site disagree about which value counts, the same split as the Twitter uid bug. Joining values is ASP.NET behaviour, and nothing here rejects duplicates."
     },
     {
-      "id": "hpp-url-builder",
-      "prompt": "To stop HPP in links, developers should build them with a proper ___ builder that encodes every value, instead of gluing strings together.",
-      "answer": [
-        "URL",
-        "url builder",
-        "a url builder"
+      "id": "hpp-url-builder-fix",
+      "prompt": "A blog builds share links by gluing the page address into a string. Which fix does the room recommend?",
+      "options": [
+        "Add a CSRF token to every share link the blog builds",
+        "Build links with a URL builder that encodes every value",
+        "Move the share buttons into forms that submit with POST",
+        "Lower-case every parameter name before the page reads it"
       ],
-      "hint": "Web addresses are called this for short."
+      "correct": 1,
+      "explain": "A URL builder encodes each value, so an & or a repeated u inside it can't turn into a new parameter. CSRF tokens and POST address other problems."
     }
   ]
 }

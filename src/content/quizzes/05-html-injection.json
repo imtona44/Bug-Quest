@@ -1,113 +1,124 @@
 {
   "questions": [
     {
-      "id": "html-vs-xss",
-      "prompt": "A site lets you add your own HTML tags to its page, but no JavaScript runs. Is that HTML injection or XSS?",
-      "answer": [
-        "HTML injection",
-        "html-injection",
-        "html",
-        "htmli",
-        "html injection."
+      "id": "html-injection-bold-probe",
+      "prompt": "You post <b>test</b> in a comment and the word test appears in bold. What have you found?",
+      "options": [
+        "HTML injection, since the site puts your text into its page as HTML",
+        "XSS, since the page has already run your tag as code",
+        "Content spoofing, since your words show up in a trusted place",
+        "Nothing reportable, since bold text can't mislead anyone"
       ],
-      "hint": "XSS needs code that runs."
+      "correct": 0,
+      "explain": "A working tag means your text is included as HTML. It isn't XSS until script runs, and content spoofing is the case where tags don't work."
     },
     {
-      "id": "html-phishing",
-      "prompt": "Tricking people into handing over passwords with a fake message or form is called ___.",
-      "answer": [
-        "phishing",
-        "phishing attack",
-        "a phishing attack"
+      "id": "html-injection-decode-order",
+      "prompt": "A site must decode HTML entities in visitors' text. Which order avoids the Coinbase mistake?",
+      "options": [
+        "Check the text first, then decode it just before it goes on the page",
+        "Encode the text first, then decode it just before it goes on the page",
+        "Skip the check and rely on the browser to refuse bad tags",
+        "Decode the text first, then encode or check it before putting it on the page"
       ],
-      "hint": "It sounds like a sport with a rod and a line."
+      "correct": 3,
+      "explain": "Coinbase cleaned the text, then decoded it, which turned entity-written tags back into real ones. Decoding first lets the check see what the browser will see."
     },
     {
-      "id": "html-entity",
-      "prompt": "Which HTML entity stands for the < character, as used in the Coinbase case?",
-      "answer": [
-        "&#60;",
-        "&#060;",
-        "&#60",
-        "&#x3c;",
-        "&lt;"
+      "id": "html-injection-error-param",
+      "prompt": "A login page shows the text of ?error= above its form. Putting your own sentence there works, but tags in it appear as plain text. Which bug is this?",
+      "options": [
+        "HTML injection, because your text is placed in the page",
+        "Cross-site scripting, because the address controls the page",
+        "Content spoofing, because the words appear but no tags work",
+        "Open redirect, because the address decides what the page shows"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 2,
+      "explain": "Your words show in a trusted spot, but tags are treated as text, so this is content spoofing. No script runs and nothing redirects."
     },
     {
-      "id": "html-error-param",
-      "prompt": "In the Within Security case, which address parameter's text appeared on the login page?",
-      "answer": [
-        "error",
-        "the error parameter",
-        "error parameter",
-        "error param",
-        "the error",
-        "?error",
-        "error=",
-        "?error="
+      "id": "html-injection-error-code-fix",
+      "prompt": "?error= text is printed on a login page. Which fix does the room recommend?",
+      "options": [
+        "Send a short code like error=1 and show a fixed message the site wrote itself",
+        "HTML-encode the text so any tags show as plain words",
+        "Strip the < and > characters from the text before printing it",
+        "Show the text only to visitors who are logged out"
       ],
-      "hint": "Its normal value was access_denied."
+      "correct": 0,
+      "explain": "Encoding or stripping tags still lets attackers print a fake sentence. A fixed message chosen by a code leaves nothing for them to write."
     },
     {
-      "id": "html-social-engineering",
-      "prompt": "Attacks that work by fooling people rather than breaking software are called ___ engineering.",
-      "answer": [
-        "social",
-        "social engineering"
+      "id": "html-injection-vs-spoofing-form",
+      "prompt": "You inject a fake log-in form into a review. It renders on the real site and no script runs. Which statement is right?",
+      "options": [
+        "It is XSS, since the form sends the typed password to a completely different site",
+        "It is content spoofing, since a form is just a trusted message to the visitor",
+        "It is CSRF, since the form posts the visitor's data to a different site",
+        "It is HTML injection, which usually pays less because a person must be fooled"
       ],
-      "hint": "It's about people, so think of society."
+      "correct": 3,
+      "explain": "Working tags make it HTML injection. It depends on someone typing a password, so programs usually pay less than for XSS."
     },
     {
-      "id": "html-cyberchef",
-      "prompt": "Which free tool does the Coinbase lesson suggest for converting text between many formats?",
-      "answer": [
-        "CyberChef",
-        "cyber chef"
+      "id": "html-injection-coinbase-payout",
+      "prompt": "Coinbase paid $200 for its entity bug. Why was that less than a bug needing no victim action?",
+      "options": [
+        "Entities only render properly in a few older browsers that no one still uses",
+        "It only works if someone is fooled into typing a password",
+        "The injected form only showed up in the attacker's own account, never anyone else's",
+        "The attack needed the hacker to read the victim's session cookie first"
       ],
-      "hint": "Its name sounds like a cook for the internet."
+      "correct": 1,
+      "explain": "The injected username and password boxes only matter if a visitor is fooled into using them. Bugs that need no victim action are worth more."
     },
     {
-      "id": "html-coinbase-decoded",
-      "prompt": "Coinbase cleaned the review text first, then did what to it afterwards, which brought the tags back to life?",
-      "answer": [
-        "decoded",
-        "decoded it",
-        "decode",
-        "decoding"
+      "id": "html-injection-test-responsibly",
+      "prompt": "You confirm HTML injection in product reviews on a bounty target. How do you prove it responsibly?",
+      "options": [
+        "Post it on a busy product page so that more visitors can see the real impact",
+        "Use obviously fake text, delete it afterwards, and collect no passwords",
+        "Build a working login form that collects passwords, to show the impact",
+        "Leave the test review up until the program replies, so they can see it for themselves"
       ],
-      "hint": "It turned the entity codes back into real characters."
+      "correct": 1,
+      "explain": "Fake text that only you see, cleaned up afterwards, proves the bug. A form that really collects passwords, or a review left in view, exposes real visitors."
     },
     {
-      "id": "html-spoofing-case",
-      "prompt": "The Within Security bug showed your own words on the login page with no HTML needed. What is this called: content ___?",
-      "answer": [
-        "spoofing",
-        "content spoofing"
+      "id": "html-injection-what-attacker-relies-on",
+      "prompt": "A spoofed error says \"Your account has been hacked, call this number\". What is the attacker relying on?",
+      "options": [
+        "A script that runs in the page and quietly reads the visitor's cookies",
+        "A forged request sent along with the visitor's own session cookie",
+        "The visitor believing a message that appears on the real site",
+        "A redirect that quietly sends the visitor on to a fake copy of the site"
       ],
-      "hint": "It means faking something to look official."
+      "correct": 2,
+      "explain": "Content spoofing is social engineering: it works by fooling a person, not by breaking software. No script, forged request or redirect is involved."
     },
     {
-      "id": "html-bold-test",
-      "prompt": "To test if a site includes your HTML, type <___>test</___>. Which one-letter tag shows 'test' in bold?",
-      "answer": [
-        "b",
-        "<b>",
-        "<b>test</b>",
-        "b tag",
-        "the b tag"
+      "id": "html-injection-without-script",
+      "prompt": "Your HTML injection works but the site blocks every script. Which attack is still out of reach?",
+      "options": [
+        "Reading the visitor's cookies with your own JavaScript",
+        "Showing a fake login box that sends passwords to your own site",
+        "Posting a banner that tells visitors to call a phone number",
+        "Adding a link that leads visitors to a site you control"
       ],
-      "hint": "It's the harmless tag in Where hunters look."
+      "correct": 0,
+      "explain": "HTML alone can show forms, banners and links, but reading cookies needs JavaScript, which would be XSS."
     },
     {
-      "id": "html-wordpress",
-      "prompt": "Within Security's site was built with which popular publishing software?",
-      "answer": [
-        "WordPress",
-        "word press",
-        "wp"
+      "id": "html-injection-form-action",
+      "prompt": "In the review attack, the fake login box sent the password to the attacker's site without any JavaScript. How?",
+      "options": [
+        "A script in the review copied the password as the visitor typed it",
+        "The form's action pointed at the attacker's site, so the button sent it there",
+        "The site's own login form was rewritten on the server to post to the attacker",
+        "The browser's autofill sent the saved password to the first form it found"
       ],
-      "hint": "Its name ends in 'Press'."
+      "correct": 1,
+      "explain": "A plain HTML form posts wherever its action says. The attacker wrote that action, so no script was needed."
     }
   ]
 }
