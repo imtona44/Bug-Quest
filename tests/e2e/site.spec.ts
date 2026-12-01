@@ -172,6 +172,7 @@ test('opening a world hides the title screen, and the map brings it back', async
   await expect(lede.first()).toBeVisible();
   await expect(cont).toBeVisible();
   // A direct load of a world hides it too.
+  await page.goto('about:blank');
   await page.goto('/#world-method');
   await expect(page.locator('section.world#world-method')).toBeVisible();
   await expect(lede.first()).toBeHidden();
@@ -186,19 +187,43 @@ test.describe('opening a world lands at the top with its heading in view', () =>
       .toBeGreaterThanOrEqual(0);
   };
   for (const size of [{ width: 1280, height: 800 }, { width: 375, height: 812 }]) {
-    test(`at ${size.width}px: planet click, direct load and neighbour slide`, async ({ page }) => {
+    test(`at ${size.width}px: planet click, real load and neighbour slide`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('/');
       await page.getByRole('link', { name: /^World 3: Injection/ }).click();
       await atTop(page, 'world-injection');
-      await page.goto('/#world-method');
-      await atTop(page, 'world-method');
-      await page.goto('/#world-injection');
-      await atTop(page, 'world-injection');
+      // about:blank first, so each goto below is a real document load and not a same-page hash change.
+      for (const id of ['world-method', 'world-injection']) {
+        await page.goto('about:blank');
+        await page.goto(`/#${id}`);
+        await atTop(page, id);
+        await expect(page.locator(`#${id} h2`)).toBeFocused();
+      }
       await page.evaluate(() => scrollTo(0, 300));
       await page.locator('#world-injection a.world-next').click();
       await expect(page).toHaveURL(/#world-(?!injection)/);
       await atTop(page, new URL(page.url()).hash.slice(1));
+    });
+    test(`at ${size.width}px: a planet click never scrolls, not even for a frame`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      const samples = await page.evaluate(
+        () =>
+          new Promise<number[]>((resolve) => {
+            const out: number[] = [];
+            // The browser's own fragment scroll happens before hashchange handlers run; popstate sees it first.
+            addEventListener('popstate', () => out.push(scrollY), { once: true });
+            (document.querySelector('.planet-link[data-world="injection"]') as HTMLElement).click();
+            const tick = () => {
+              out.push(scrollY);
+              if (out.length < 7) requestAnimationFrame(tick);
+              else resolve(out);
+            };
+            requestAnimationFrame(tick);
+          }),
+      );
+      expect(samples.length).toBeGreaterThanOrEqual(7);
+      expect(samples.every((y) => y === 0)).toBe(true);
     });
   }
 });
