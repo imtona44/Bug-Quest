@@ -124,8 +124,7 @@ export const BOSS_DESIGNS: Record<TrackId, BossDesign> = {
         c: { R: '#200805', t: '#d4537e' },
         rows: ['xxxxxxxxxxxx', 'xwwRRRRRRwwx', 'x.wRRRRRRw.x', 'x..RRRRRR..x', 'xw.RRttRR.wx', '.xwxxxxxxwx.'],
       },
-      // The fourth row starts with a space, kept as drawn in the approved art.
-      { x: 19, y: 25, c: { g: '#9fe17a' }, rows: ['g........g', 'g........g', '..........', ' ........g'] },
+      { x: 19, y: 25, c: { g: '#9fe17a' }, rows: ['g........g', 'g........g', '..........', '.........g'] },
       { x: 10, y: 14, c: { g: '#ffcf4a' }, rows: ['.gg.', 'gxxg', 'gxxg', '.gg.'] },
       { x: 34, y: 14, c: { g: '#ffcf4a' }, rows: ['.gg.', 'gxxg', 'gxxg', '.gg.'] },
       { x: 25, y: 28, c: { e: '#ef7d57' }, rows: ['eeee', '', 'eeee', '', 'eeee'] },
@@ -148,7 +147,7 @@ export const BOSS_DESIGNS: Record<TrackId, BossDesign> = {
       { f: R(14, 26, 33, 29), r: visor },
     ],
     stamps: [
-      { x: 15, y: 27, c: { g: '#ff6b5a', c: '#ffd0c8' }, rows: ['gggg..........gggg', '.gcgg........ggcg.'] },
+      { x: 15, y: 27, c: { g: '#ff6b5a', c: '#ffd0c8' }, rows: ['gggg..........gggg', '.gcgg........ggcg.'], eye: true },
       { x: 19, y: 31, rows: ['wxwxwxwxwx'] },
       { x: 16, y: 34, rows: ['x.x.x.x.x.x.x.x.x'] },
       { x: 20, y: 5, c: { r: '#ff6b5a' }, rows: ['r'] },
@@ -226,7 +225,7 @@ export const BOSS_DESIGNS: Record<TrackId, BossDesign> = {
           '....xxxx....',
         ],
       },
-      { x: 20, y: 23, rows: ['w'] },
+      { x: 20, y: 23, rows: ['w'], eye: true },
       {
         x: 14,
         y: 18,

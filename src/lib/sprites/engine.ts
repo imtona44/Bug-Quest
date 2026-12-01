@@ -74,7 +74,7 @@ const STAMP_DEFAULTS: Record<string, string> = { o: O, w: WHITE, x: O };
 export function make(W: number, parts: Part[], stamps?: Stamp[], opts?: { blink?: boolean; lid?: string }): (string | null)[] {
   const id: number[] = new Array(W * W).fill(-1);
   const col: (string | null)[] = new Array(W * W).fill(null);
-  const bb = parts.map((p) => {
+  const bb = parts.map((p): [number, number, number, number] => {
     let a = W;
     let b = W;
     let c = -1;
@@ -89,17 +89,18 @@ export function make(W: number, parts: Part[], stamps?: Stamp[], opts?: { blink?
         }
     return [a, b, c, d];
   });
+  const idAt = (i: number) => id[i] as number;
   parts.forEach((p, i) => {
     for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) if (p.f(x, y)) id[y * W + x] = i;
   });
   for (let y = 0; y < W; y++)
     for (let x = 0; x < W; x++) {
-      const i = id[y * W + x]!;
+      const i = idAt(y * W + x);
       if (i < 0) continue;
-      const p = parts[i]!;
+      const p = parts[i] as Part;
       const r = p.r;
-      const [a, b, c, d] = bb[i]!;
-      const k2 = Math.max(1, Math.round(Math.min(c! - a!, d! - b!) / 8));
+      const [a, b, c, d] = bb[i] as [number, number, number, number];
+      const k2 = Math.max(1, Math.round(Math.min(c - a, d - b) / 8));
       let k = r[2];
       if (!p.f(x + k2, y + k2) || !p.f(x + 1, y + 2)) k = r[1];
       else if (!p.f(x - k2, y - k2)) k = r[3];
@@ -113,7 +114,7 @@ export function make(W: number, parts: Part[], stamps?: Stamp[], opts?: { blink?
       ] as const) {
         const X = x + dx;
         const Y = y + dy;
-        if (X < 0 || Y < 0 || X >= W || Y >= W || id[Y * W + X]! < 0 || id[Y * W + X]! < i) {
+        if (X < 0 || Y < 0 || X >= W || Y >= W || idAt(Y * W + X) < 0 || idAt(Y * W + X) < i) {
           k = r[0];
           break;
         }
@@ -146,16 +147,17 @@ export function toSvg(col: (string | null)[], W: number, size: number, label?: s
     let x = 0;
     while (x < W) {
       const c = col[y * W + x];
-      if (!c) {
+      if (!c || !c.startsWith('#')) {
         x++;
         continue;
       }
       let e = x;
-      while (e + 1 < W && col[y * W + e + 1] === c) e++;
+      while (e + 1 < W && col[y * W + e + 1] === c) e++; // merge the run
       h += `<rect x="${x}" y="${y}" width="${e - x + 1}" height="1" fill="${c}"/>`;
       x = e + 1;
     }
   }
-  const a11y = label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"';
-  return `<svg width="${size}" height="${size}" viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" ${a11y}>${h}</svg>`;
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const a11y = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" ${a11y}>${h}</svg>`;
 }

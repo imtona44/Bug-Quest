@@ -36,7 +36,7 @@ BOSSES[2]={w:3,n:'Venom Cobra (v2)',d:'a rearing king cobra, fangs dripping veno
   {f:E(24,12,7.5,6),r:Z.red},{f:E(24,17,5.5,3.5),r:Z.red}],
  s:[angryL(16,9,'#ffcf4a','#fff4c4'),angryR(26,9,'#ffcf4a','#fff4c4'),
   {x:18,y:19,c:{R:'#200805',t:'#d4537e'},rows:["xxxxxxxxxxxx","xwwRRRRRRwwx","x.wRRRRRRw.x","x..RRRRRR..x","xw.RRttRR.wx",".xwxxxxxxwx."]},
-  {x:19,y:25,c:{g:'#9fe17a'},rows:["g........g","g........g",".........."," ........g"]},
+  {x:19,y:25,c:{g:'#9fe17a'},rows:["g........g","g........g","..........",".........g"]},
   {x:10,y:14,c:{g:'#ffcf4a'},rows:[".gg.","gxxg","gxxg",".gg."]},{x:34,y:14,c:{g:'#ffcf4a'},rows:[".gg.","gxxg","gxxg",".gg."]},
   {x:25,y:28,c:{e:'#ef7d57'},rows:["eeee","","eeee","","eeee"]},
   {x:8,y:40,c:{e:'#5a1a10'},rows:["e.e.e.e.e.e.e.e.e.e.e.e.e.e.e.e"]}]};
