@@ -301,7 +301,10 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
       if (finishLeave === interrupt) finishLeave = null;
       settle(interrupted);
       // The planets were hidden for the leave, so the hash-change refocus had nothing to land on.
-      if (!interrupted && ['', 'map'].includes(location.hash.slice(1))) focusTarget(true);
+      // Only if focus was lost with the world; a user who tabbed elsewhere during the zoom is left alone.
+      const active = document.activeElement;
+      const lost = !active || active === document.body || old.contains(active);
+      if (!interrupted && lost && ['', 'map'].includes(location.hash.slice(1))) focusTarget(true);
     };
     const interrupt = () => finish(true);
     if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');

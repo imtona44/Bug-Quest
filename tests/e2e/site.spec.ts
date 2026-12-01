@@ -211,8 +211,10 @@ test.describe('opening a world lands at the top with its heading in view', () =>
       await page.setViewportSize(size);
       await page.goto('/');
       await page.evaluate(() => {
-        const w = window as unknown as { __samples: number[] };
+        const w = window as unknown as { __samples: number[]; __baseline: number };
         w.__samples = [];
+        // The scroll position the click lands on, read in the page the moment the press arrives.
+        addEventListener('mousedown', () => (w.__baseline = scrollY), { capture: true, once: true });
         // The browser's own fragment scroll happens before hashchange handlers run, so popstate sees it first.
         // Then 6 animation frames: 1 popstate sample + 6 frame samples = 7.
         addEventListener(
@@ -233,7 +235,12 @@ test.describe('opening a world lands at the top with its heading in view', () =>
         .poll(() => page.evaluate(() => (window as unknown as { __samples: number[] }).__samples.length))
         .toBe(7);
       const samples = await page.evaluate(() => (window as unknown as { __samples: number[] }).__samples);
-      expect(samples).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      const baseline = await page.evaluate(() => (window as unknown as { __baseline: number }).__baseline);
+      // Playwright may scroll the planet into view first (at 375px the row sits below the fold), so the page can
+      // legitimately be scrolled when the click lands. What the click itself must do: the browser's fragment scroll
+      // leaves that position untouched (the first sample, taken at popstate), and from then on the world sits at 0.
+      expect(samples[0], `scrollY at popstate, baseline ${baseline}, samples ${samples}`).toBe(baseline);
+      expect(samples.slice(1), `samples ${samples}`).toEqual([0, 0, 0, 0, 0, 0]);
     });
   }
 });
@@ -504,6 +511,20 @@ test('the map appears after the zoom-out instead of jumping, with focus on the p
   expect(Math.abs((await top()) - first)).toBeLessThanOrEqual(2);
   await expect(page.locator('.planets')).toBeVisible();
   await expect(page.getByRole('link', { name: /^World 3: Injection/ })).toBeFocused();
+});
+
+test('a zoom-out does not pull focus back from where the user moved it mid-leave', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  await page.evaluate(() => (document.querySelector('#world-injection a.world-back') as HTMLElement).click());
+  await page.waitForTimeout(200);
+  await expect(page.locator('.is-leaving')).toHaveCount(1); // still zooming out
+  await page.locator('a.brand').focus();
+  await expect.poll(() => page.locator('.is-leaving').count()).toBe(0);
+  await expect(page.locator('a.brand')).toBeFocused();
+  await page.waitForTimeout(200); // and it stays there once the settle ends
+  await expect(page.locator('a.brand')).toBeFocused();
 });
 
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
