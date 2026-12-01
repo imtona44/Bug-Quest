@@ -1,121 +1,124 @@
 {
   "questions": [
     {
-      "id": "tpl-49",
-      "prompt": "You enter {{7*7}} and the page shows a number instead. Which number?",
-      "answer": [
-        "49",
-        "forty-nine",
-        "forty nine"
+      "id": "template-injection-string-multiply-probe",
+      "prompt": "Orange Tsai set a profile name to {{ '7'*7 }} rather than {{7*7}}, and an email greeted them as 7777777. What does that show about the engine?",
+      "options": [
+        "It runs on the server, because only servers repeat text when multiplying",
+        "It is Smarty, because Smarty prints quoted numbers unchanged",
+        "It is Python-based, because Python repeats text when it is multiplied",
+        "It is AngularJS, because AngularJS treats quoted numbers as text"
       ],
-      "hint": "Seven times seven."
+      "correct": 2,
+      "explain": "Python repeats a piece of text when you multiply it, so 7777777 points to a Python engine such as Jinja2. A plain 7*7 would give 49 in many engines."
     },
     {
-      "id": "tpl-ssti",
-      "prompt": "What is the short name for template injection that runs on the website's server?",
-      "answer": [
-        "SSTI",
-        "ssti.",
-        "server-side template injection",
-        "server side template injection",
-        "serverside template injection",
-        "server-side template injection (ssti)"
+      "id": "template-injection-page-vs-email",
+      "prompt": "A profile name {{7*7}} shows as literal text on the profile page, but the profile-changed email greets you with 49. What explains the difference?",
+      "options": [
+        "The profile page is vulnerable too, but it hides the result from users",
+        "The email code glues the name into its template, while the page treats it as data",
+        "The email client works out the sum, so it is client-side template injection",
+        "The mail provider runs maths in every message, which is normal behaviour"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "Only the code that builds the email pastes your name into the template text. The page passes it in as plain data, so check every place your input is used later."
     },
     {
-      "id": "tpl-email",
-      "prompt": "In the Uber case, where did Orange Tsai's injected name actually get run?",
-      "answer": [
-        "email",
-        "an email",
-        "the email",
-        "in an email",
-        "in the email",
-        "emails",
-        "email template",
-        "the email template",
-        "uber's email template",
-        "the profile email",
-        "profile changed email",
-        "profile change email",
-        "in the profile change email",
-        "notification email"
+      "id": "template-injection-dollar-brace-engine",
+      "prompt": "In a name field, ${7*7} comes back as 49, while {{7*7}} and {7*7} come back unchanged. Which kind of engine fits best?",
+      "options": [
+        "One that uses ${...} brackets, such as FreeMarker",
+        "One that uses {{...}} brackets, such as Jinja2 or Twig",
+        "One that uses {...} brackets, such as Smarty",
+        "One that runs in the browser, such as AngularJS"
       ],
-      "hint": "The profile page only showed plain text."
+      "correct": 0,
+      "explain": "Only the ${...} style was evaluated. Jinja2, Twig and AngularJS use {{...}}, and Smarty uses {...}, and neither of those ran."
     },
     {
-      "id": "tpl-smarty",
-      "prompt": "Which template engine did the Unikrn error message reveal?",
-      "answer": [
-        "Smarty",
-        "smarty engine",
-        "the smarty engine",
-        "smarty template engine"
+      "id": "template-injection-angular-csti",
+      "prompt": "A page with ng-app in its source shows 49 when your search is {{7*7}}. Which bug is this?",
+      "options": [
+        "Server-side template injection, which can lead to commands on the server",
+        "HTML injection, since the page just displays your text as markup",
+        "SQL injection, since the maths was worked out by the database",
+        "Client-side template injection, which can often become XSS"
       ],
-      "hint": "It's a PHP engine that uses single braces."
+      "correct": 3,
+      "explain": "AngularJS evaluates the brackets in the visitor's browser, so this is client-side template injection, which often leads to XSS. It is not the server running your text."
     },
     {
-      "id": "tpl-csti",
-      "prompt": "Template injection can also run in the visitor's browser instead of on the website. What is its short name?",
-      "answer": [
-        "CSTI",
-        "client-side template injection",
-        "client side template injection",
-        "clientside template injection"
+      "id": "template-injection-fix-pass-as-data",
+      "prompt": "A site builds its email with template = 'Hi ' + name + ', your profile changed.' Which change fixes the root cause?",
+      "options": [
+        "Turn on the engine's sandbox mode and keep building the string",
+        "Keep the template fixed and pass the name in as data",
+        "HTML-encode the name before it is added to the template string",
+        "Reject names that contain curly brackets such as { and }"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "Passing the name as data means the engine reads it as words, not instructions. Sandboxes can be escaped, and encoding or bracket filters do not change what gets built."
     },
     {
-      "id": "tpl-jinja2",
-      "prompt": "In the Uber case, which Python template engine handled Orange Tsai's name?",
-      "answer": [
-        "Jinja2",
-        "jinja",
-        "jinja 2",
-        "jinja-2"
+      "id": "template-injection-erb-brackets",
+      "prompt": "An invoice PDF turns your name <%= 7*7 %> into 49. Which language's template engine is most likely behind it?",
+      "options": [
+        "PHP, as with Smarty",
+        "Python, as with Jinja2",
+        "JavaScript, as with AngularJS",
+        "Ruby, as with ERB"
       ],
-      "hint": "It's in the engine table, in the row with Twig."
+      "correct": 3,
+      "explain": "The <%= ... %> brackets belong to ERB, a Ruby engine. Jinja2 and AngularJS use {{...}}, and Smarty uses {...}."
     },
     {
-      "id": "tpl-7777777",
-      "prompt": "Orange Tsai set their name to {{ '7'*7 }} and the greeting they got back showed which text?",
-      "answer": [
-        "7777777"
+      "id": "template-injection-best-first-target",
+      "prompt": "You can test only one input first for template injection. Which is the best candidate?",
+      "options": [
+        "A password field that is hashed straight after you submit it",
+        "A numeric ID in an address that the site uses for a database lookup",
+        "A display name later pasted into emails, PDFs and notifications",
+        "A theme setting that is stored in a cookie to choose page colours"
       ],
-      "hint": "Python repeats text when you multiply it."
+      "correct": 2,
+      "explain": "Text that comes back in emails, PDFs, invoices or notifications may be put into a template later. The others are hashed, used as a database value or just a setting."
     },
     {
-      "id": "tpl-smarty-version",
-      "prompt": "At Unikrn, asking the template engine to print its own version made the next invitation show which version number?",
-      "answer": [
-        "2.6.18",
-        "smarty 2.6.18",
-        "version 2.6.18"
+      "id": "template-injection-detection-tool-gap",
+      "prompt": "A detection tool lists a site as built with Node.js, yet its emails greet you as 7777777 for {{ '7'*7 }}. What is the sensible conclusion?",
+      "options": [
+        "The detection tool is wrong, and the site itself renders pages with Python",
+        "A separate service that builds the emails probably uses a Python engine",
+        "The site has client-side template injection that runs inside the email",
+        "Node.js engines also repeat quoted numbers, so nothing is unusual"
       ],
-      "hint": "It's three numbers separated by dots."
+      "correct": 1,
+      "explain": "Tools see the site, not whatever builds its emails behind the scenes. At Uber a separate Jinja2 service sent the emails, just as the treasure map hinted."
     },
     {
-      "id": "tpl-pass-as-data",
-      "prompt": "To fix template injection, never glue a visitor's text into a template. Pass it to the template as ___ instead.",
-      "answer": [
-        "data",
-        "as data",
-        "plain data",
-        "as plain data"
+      "id": "template-injection-error-clue",
+      "prompt": "You set your name to {7*7} and invite yourself. The email arrives with a template error where your name should be. What does that tell you?",
+      "options": [
+        "Your text reached a template engine, and the error may name which one",
+        "The email system is simply broken, so no injection is possible here",
+        "The name was HTML-encoded, so the error is only a display bug",
+        "The invite feature caches names, so the error comes from an old copy"
       ],
-      "hint": "The engine should treat it as words, not instructions."
+      "correct": 0,
+      "explain": "An error from a template engine means your text was parsed as part of a template. Yaworski's named Smarty, which told him which documentation to read."
     },
     {
-      "id": "tpl-angularjs",
-      "prompt": "Pages with ng- attributes in the source may use which JavaScript framework, where a {{7*7}} test can reveal an attack that runs in the browser?",
-      "answer": [
-        "AngularJS",
-        "angular",
-        "angular js",
-        "angular.js"
+      "id": "template-injection-version-value",
+      "prompt": "Yaworski's name {$smarty.version} produced 2.6.18 in the next email. Why was that number useful?",
+      "options": [
+        "It proved Smarty's sandbox was on, so only maths could be run",
+        "It showed Smarty runs in the browser, so XSS was the next step",
+        "It showed Smarty had no length limit, so long payloads could be sent",
+        "It showed an old Smarty, which allows {php} tags that run PHP code"
       ],
-      "hint": "It's the engine in the Task 1 table that runs in the browser."
+      "correct": 3,
+      "explain": "Old Smarty versions allow {php} tags, so the version told Yaworski what to try next. It said nothing about a sandbox, the browser or a length limit."
     }
   ]
 }

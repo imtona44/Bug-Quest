@@ -1,117 +1,124 @@
 {
   "questions": [
     {
-      "id": "sqli-quote",
-      "prompt": "Which single character do hunters usually type first to end the text early in a SQL query?",
-      "answer": [
-        "'",
-        "single quote",
-        "single quotes",
-        "apostrophe",
-        "quote",
-        "a quote",
-        "a single quote",
-        "quotation mark",
-        "single quotation mark"
+      "id": "sqli-numeric-safe-pair",
+      "prompt": "A delete-order link uses ?id=5, a number with no quotes. Which pair can you compare without risk of wiping rows?",
+      "options": [
+        "5 AND 1=1 and 5 AND 1=2",
+        "5' AND '1'='1 and 5' AND '1'='2",
+        "5 OR 1=1 and 5 OR 1=2",
+        "5# and 5--"
       ],
-      "hint": "It's the character that marks where text starts and ends."
+      "correct": 0,
+      "explain": "A number needs no quote, and AND can only narrow results. The quoted pair breaks a numeric query, OR 1=1 can match every row, and # never reaches the server."
     },
     {
-      "id": "sqli-comment",
-      "prompt": "In MySQL, which two characters (followed by a space) start a comment that hides the rest of the query?",
-      "answer": [
-        "--",
-        "double dash",
-        "two dashes",
-        "2 dashes",
-        "dash dash",
-        "two hyphens",
-        "double hyphen"
+      "id": "sqli-base64-blind-test",
+      "prompt": "An unsubscribe link carries p=<base64>, which decodes to a user ID and email. The page shows nothing about queries. Which test fits?",
+      "options": [
+        "Append and sleep(12)=1 to the base64 text as it appears in the link",
+        "Decode it, add a single quote to the ID, and wait for a database error page",
+        "Decode it, add OR 1=1 to the ID, re-encode, and see who is unsubscribed",
+        "Decode it, add and sleep(12)=1 to the ID, re-encode, and time the reply"
       ],
-      "hint": "Two of the same symbol."
+      "correct": 3,
+      "explain": "Tsai decoded the value, put the delay in the ID, and re-encoded it the same way. Text added to the base64 itself is just garbage, and nothing on the page shows errors."
     },
     {
-      "id": "sqli-blind",
-      "prompt": "SQL injection where the page never shows the query's results is called ___ SQL injection.",
-      "answer": [
-        "blind",
-        "blind sql injection",
-        "blind sqli"
+      "id": "sqli-blind-safe-proof",
+      "prompt": "A time delay has confirmed a blind SQLi in a live program. Which next step respects safe testing?",
+      "options": [
+        "Pull the email column letter by letter to show real data is reachable",
+        "Ask yes/no questions that recover only the database's version or name",
+        "Run sqlmap with its default options to map every table quickly",
+        "Repeat a long sleep many times to measure the exact server timing"
       ],
-      "hint": "You can't see the results."
+      "correct": 1,
+      "explain": "Keep the proof small, such as the database name or version, as Tsai did. Never copy customer data, and automated tools or many slow requests need the program's permission."
     },
     {
-      "id": "sqli-fix",
-      "prompt": "What is the standard fix, where the command and the data are sent to the database separately?",
-      "answer": [
-        "prepared statements",
-        "prepared statement",
-        "parameterized queries",
-        "parameterized query",
-        "parameterised queries",
-        "parameterised query",
-        "parameterised statements",
-        "parameterized statements"
+      "id": "sqli-comment-in-address",
+      "prompt": "A MySQL query is WHERE name = '...' and your input goes in the address as ?name=. Which value cuts off the rest of the query?",
+      "options": [
+        "peter'#",
+        "peter'--",
+        "peter'--+",
+        "peter\"--+"
       ],
-      "hint": "Prepared …"
+      "correct": 2,
+      "explain": "In an address, # starts a fragment and never reaches the server, and -- needs a space after it. The + becomes that space, and the double quote does not close the string."
     },
     {
-      "id": "sqli-base64",
-      "prompt": "In the Uber case, the p parameter looked like random letters. Which encoding was it?",
-      "answer": [
-        "base64",
-        "base 64",
-        "base-64"
+      "id": "sqli-or-true-risk",
+      "prompt": "Which of these test inputs is risky on a form that updates or deletes rows?",
+      "options": [
+        "x' AND '1'='2",
+        "x' OR '1'='1",
+        "x' AND '1'='1",
+        "x'"
       ],
-      "hint": "The name contains a number."
+      "correct": 1,
+      "explain": "OR '1'='1' matches every row, so an update or delete could hit the whole table. An AND condition can only narrow the rows, and a lone quote changes none."
     },
     {
-      "id": "sqli-sleep",
-      "prompt": "Orange Tsai's page paused for 12 seconds. Which SQL function made the database wait?",
-      "answer": [
-        "sleep",
-        "sleep()",
-        "sleep(12)"
+      "id": "sqli-drupal-placeholder-keys",
+      "prompt": "Drupal 7 used prepared statements everywhere, yet a visitor could add their own SQL through the login form. What went wrong?",
+      "options": [
+        "Placeholder names for lists came from user-controlled keys before the query was prepared",
+        "Prepared statements only guard text values, so the other values in the list still carried SQL",
+        "Passwords went to the database unhashed, so anyone could log in as an administrator",
+        "The query template was prepared once, then reused with a different user's data"
       ],
-      "hint": "What you do when you're tired."
+      "correct": 0,
+      "explain": "The key became part of the query template itself, so SQL in it slipped in before preparing. The fix is no help if the template is built from user data."
     },
     {
-      "id": "sqli-drupal",
-      "prompt": "Which popular website software had the $3,000 bug in how it built database queries for lists of values?",
-      "answer": [
-        "Drupal",
-        "drupal 7"
+      "id": "sqli-unexpected-shape",
+      "prompt": "A login sends name=peter. Which change fits the lesson of the Drupal list bug?",
+      "options": [
+        "name=peter&name=peter",
+        "name=peter%00",
+        "name=PETER",
+        "name[key]=peter"
       ],
-      "hint": "Stefan Horst found it."
+      "correct": 3,
+      "explain": "Drupal's flaw lived in how it handled lists, so send the value as an array with a key you control. Repeating, null-ending or upper-casing the value keeps it a plain string."
     },
     {
-      "id": "sqli-hash-encoded",
-      "prompt": "In an address, # starts a fragment. How do you send a # URL-encoded?",
-      "answer": [
-        "%23",
-        "23"
+      "id": "sqli-fix-root-cause",
+      "prompt": "A site escapes quotes by hand but still glues strings into SQL, and a numeric ID is injectable. Which change stops the injection itself?",
+      "options": [
+        "Give the database account only the permissions it needs",
+        "Replace raw database errors with a generic error page",
+        "Use prepared statements, so command and data travel separately",
+        "Remove every single quote from all input before it reaches the query"
       ],
-      "hint": "A % and two digits."
+      "correct": 2,
+      "explain": "Prepared statements keep data from ever becoming command. Fewer permissions limit damage, hiding errors hides clues, and a numeric ID needs no quote to inject."
     },
     {
-      "id": "sqli-sqlmap",
-      "prompt": "Which tool automates SQL injection testing, but sends many requests, so use it only if the program allows?",
-      "answer": [
-        "sqlmap",
-        "sql map"
+      "id": "sqli-unclosed-quote",
+      "prompt": "You type x' OR '1'='1 with no closing quote into a search the site glues into WHERE name = '...'. Why is the query still valid?",
+      "options": [
+        "The database ignores any quote that has no partner to close it",
+        "The site's own closing quote ends the last '1'='1 comparison",
+        "OR makes the database skip syntax checks on what follows",
+        "The site trims the final quote before it runs the query"
       ],
-      "hint": "It's in Where hunters look: the language's name plus a word for a chart."
+      "correct": 1,
+      "explain": "The quote the site adds after your text completes '1'='1'. Databases do not ignore stray quotes; a missing one would give a syntax error."
     },
     {
-      "id": "sqli-rows",
-      "prompt": "Never use always-true tests like OR '1'='1 on forms that change data. The condition can match every ___.",
-      "answer": [
-        "row",
-        "rows",
-        "every row",
-        "all rows"
+      "id": "sqli-drupal-impact",
+      "prompt": "In the Drupal bug, what could an anonymous visitor do through the login form?",
+      "options": [
+        "Only read rows, since the injected SQL sat inside a SELECT condition",
+        "Only delay the reply, as with a sleep() blind test",
+        "Add commands of their own, such as creating a new administrator",
+        "Reach just the accounts of users who had clicked a crafted link"
       ],
-      "hint": "Tables are made of columns and these."
+      "correct": 2,
+      "explain": "Stefan Horst's SQL became part of the query template, so an attacker could add commands of their own, such as a new administrator. No account or click was needed."
     }
   ]
 }

@@ -1,128 +1,124 @@
 {
   "questions": [
     {
-      "id": "crlf-cr",
-      "prompt": "Which URL-encoded value is the carriage return (CR)?",
-      "answer": [
-        "%0d",
-        "0d"
+      "id": "crlf-twitter-multibyte-bypass",
+      "prompt": "A site decodes a cookie value once, turns any LF into a space, refuses any request containing CR, then squeezes each character into one byte by dropping its high part. Which input still ends up as a real line feed?",
+      "options": [
+        "%0d%0a",
+        "%250a",
+        "%E5%98%8A",
+        "%E5%98%8B"
       ],
-      "hint": "It's the first of the pair in the Words to know list."
+      "correct": 2,
+      "explain": "U+560A ends in 0A, so dropping its high part after the filter leaves a line feed. U+560B leaves 0B instead, and %250a stays literal text."
     },
     {
-      "id": "crlf-lf",
-      "prompt": "Which URL-encoded value is the line feed (LF)?",
-      "answer": [
-        "%0a",
-        "0a"
+      "id": "crlf-check-placement",
+      "prompt": "Twitter's CR/LF filter was in place but still failed. At which point must a developer check for CR and LF so that this kind of failure cannot happen?",
+      "options": [
+        "Just before the value is written into the header, after all decoding",
+        "On the raw query string, before the application decodes anything",
+        "In the link's own JavaScript, before the request is sent to the server",
+        "On the cookie, when the browser sends it back on later visits"
       ],
-      "hint": "It's the second of the pair in the Words to know list."
+      "correct": 0,
+      "explain": "Only a check at the last moment sees what the header will really hold. A check on raw input or in the browser misses line breaks that later steps create."
     },
     {
-      "id": "crlf-cookie",
-      "prompt": "In the Shopify case, the store name was copied into which kind of header?",
-      "answer": [
-        "cookie",
-        "cookies",
-        "a cookie",
-        "the cookie header",
-        "set-cookie",
-        "set cookie",
-        "cookie header",
-        "set-cookie header",
-        "set cookie header",
-        "a cookie header",
-        "a set-cookie header"
+      "id": "crlf-confirm-injection",
+      "prompt": "You send ?lang=en%0d%0aX-Test:%20hello and read the raw reply in your proxy. Which finding confirms header injection?",
+      "options": [
+        "The page body shows X-Test: hello in its visible text",
+        "A Set-Cookie header holds lang=en%0d%0aX-Test:%20hello with the escapes unchanged",
+        "The reply is a 400 Bad Request page that quotes X-Test back",
+        "X-Test: hello appears as its own line among the response headers"
       ],
-      "hint": "It's the header that stores a small note in your browser."
+      "correct": 3,
+      "explain": "Injection is proven only when your text becomes a separate header line. Echo in the body, or a value that is still encoded, means the line break never took effect."
     },
     {
-      "id": "crlf-bypass",
-      "prompt": "Twitter blocked CR and LF. What kind of characters did FileDescriptor use to sneak them through?",
-      "answer": [
-        "multi-byte characters",
-        "multi-byte character",
-        "multibyte characters",
-        "multibyte character",
-        "multi byte characters",
-        "multi-byte",
-        "multibyte",
-        "unicode characters",
-        "unicode character",
-        "unicode",
-        "chinese characters",
-        "chinese character",
-        "utf-8 characters",
-        "utf-8",
-        "non-ascii characters"
+      "id": "crlf-response-splitting",
+      "prompt": "You can already inject one extra header through a redirect. Which addition to your input makes the browser see a whole second reply that you wrote?",
+      "options": [
+        "More than ten extra headers in a row, each ending in its own CRLF",
+        "A blank line after the headers, then the page you want shown",
+        "A bare %0a in place of %0d%0a, which some servers accept",
+        "The same line break double encoded as %250d%250a"
       ],
-      "hint": "Characters that take several bytes to store."
+      "correct": 1,
+      "explain": "A blank line ends the headers, so what follows is read as a body. More headers, a bare LF or double encoding only add headers or help get past a filter."
     },
     {
-      "id": "crlf-header-injection",
-      "prompt": "Sneaking a line break into a value so the reply gets an extra labelled line of your own is called ___ injection.",
-      "answer": [
-        "header",
-        "header injection",
-        "crlf",
-        "crlf injection"
+      "id": "crlf-planted-cookie-gain",
+      "prompt": "An attacker's link makes a shop reply to the victim with an extra Set-Cookie: session=attacker123. If the shop accepts that session, what does the attacker gain?",
+      "options": [
+        "The victim's saved card or address goes into the attacker's account",
+        "A copy of the victim's own session cookie, sent to the attacker's server",
+        "A script that runs inside the shop's pages each time the victim logs in",
+        "A shell on the shop's server, reached through the cookie parser"
       ],
-      "hint": "That extra line sits at the top of the reply, before the page."
+      "correct": 0,
+      "explain": "The cookie belongs to the attacker, so the victim works inside the attacker's session and what they save lands there. The injection plants a cookie; it does not read theirs."
     },
     {
-      "id": "crlf-splitting",
-      "prompt": "Using line breaks to make one reply look like two, the second written by the attacker, is called response ___.",
-      "answer": [
-        "splitting",
-        "response splitting",
-        "http response splitting"
+      "id": "crlf-header-sink-feature",
+      "prompt": "Which feature is most likely to copy your input into a reply's headers, making it worth a CRLF test?",
+      "options": [
+        "A comment form that shows saved comments on the post page",
+        "A search box that prints Results for: followed by your words",
+        "A language switcher that remembers your choice in a cookie",
+        "A profile page that lists your username in its HTML"
       ],
-      "hint": "One thing becomes two."
+      "correct": 2,
+      "explain": "Cookies, redirects and download names are set in headers, so values behind them are CRLF candidates. Text printed in the page body goes through HTML, not headers."
     },
     {
-      "id": "crlf-blocklist",
-      "prompt": "A filter that refuses known bad characters, which encoding tricks can often slip past, is called a ___.",
-      "answer": [
-        "blocklist",
-        "block list",
-        "block-list",
-        "a blocklist",
-        "blacklist",
-        "black list",
-        "deny list",
-        "denylist"
+      "id": "crlf-twitter-impact",
+      "prompt": "After planting a Set-Cookie header on Twitter, what did FileDescriptor show the same line-break trick could do?",
+      "options": [
+        "Replace the page with <html>deface</html>, as in the Shopify case",
+        "Redirect every visitor of the login page to a server of the attacker's",
+        "Save a script in every user's timeline so it runs for their followers",
+        "Run a script on the login redirect that displayed a logged-in user's cookies"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 3,
+      "explain": "The trick reached script execution on Twitter's login redirect, showing a user's cookies. The deface page was the Shopify bug, and no stored timeline script was involved."
     },
     {
-      "id": "crlf-twitter-code",
-      "prompt": "In the Twitter case, which code number did FileDescriptor's line-feed character have (it starts with U+)?",
-      "answer": [
-        "U+560A",
-        "560a",
-        "u560a"
+      "id": "crlf-allowlist-defence",
+      "prompt": "A store picker copies ?store= into a cookie. Which defence works without anyone having to list every dangerous character or encoding?",
+      "options": [
+        "Reject values containing %0d or %0a in the raw query string",
+        "Accept only store names that appear on the site's own list",
+        "Wrap the value in quotes inside the Set-Cookie header",
+        "Replace every line feed with a space after decoding"
       ],
-      "hint": "Its first two hex digits are the part Twitter dropped."
+      "correct": 1,
+      "explain": "An allow-list needs no guesses about bad characters or encodings. The raw-string and LF-to-space checks are blocklists, and quotes do not stop a line break."
     },
     {
-      "id": "crlf-x-test",
-      "prompt": "What is the name of the harmless test header the lesson suggests injecting, written as ___: hello right after the line break?",
-      "answer": [
-        "X-Test",
-        "x test",
-        "xtest"
+      "id": "crlf-safe-proof",
+      "prompt": "A CRLF bug works on a page that sits behind a shared cache. Which proof stays within safe testing?",
+      "options": [
+        "A Set-Cookie header with a long lifetime, so triage can reproduce it later",
+        "A second reply that shows <html>deface</html>, to demonstrate the impact",
+        "A harmless X-Test header that shows up only in your own raw reply",
+        "A Location header that points at a page on your own server"
       ],
-      "hint": "It starts with X and says what you're doing."
+      "correct": 2,
+      "explain": "A harmless extra header proves the bug without touching other users. Cookies, page content and redirects could be stored in the cache and served to real visitors."
     },
     {
-      "id": "crlf-content-disposition",
-      "prompt": "Which header, used for file downloads, is one place where a site may copy your input into a reply?",
-      "answer": [
-        "Content-Disposition",
-        "content disposition",
-        "contentdisposition"
+      "id": "crlf-framework-fix",
+      "prompt": "A developer builds the line 'Set-Cookie: last_store=' + store by hand. Which change fixes the root cause rather than one payload?",
+      "options": [
+        "Create the cookie with the framework's cookie function, which refuses CR and LF",
+        "Encode <, > and quotes in the store value as HTML entities",
+        "Delete the text %0d%0a from the raw query before it is decoded",
+        "Add the HttpOnly and Secure flags to the cookie being set"
       ],
-      "hint": "Its name starts with 'Content-'."
+      "correct": 0,
+      "explain": "Framework functions refuse line breaks however they were encoded. HTML entities are for pages, deleting one string is easy to dodge, and cookie flags do not touch the header text."
     }
   ]
 }

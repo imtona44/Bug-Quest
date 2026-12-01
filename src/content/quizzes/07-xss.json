@@ -1,107 +1,124 @@
 {
   "questions": [
     {
-      "id": "entity-lt",
-      "prompt": "A safe site turns the < character into a harmless HTML entity. What is that entity?",
-      "answer": [
-        "&lt;",
-        "&#60;",
-        "&#x3c;",
-        "&#060;"
+      "id": "xss-js-string-breakout",
+      "prompt": "A search page puts your word inside <script>var term = 'WORD';</script> and encodes only < and >. Which input runs your code?",
+      "options": [
+        "<script>alert(document.domain)</script>",
+        "x';alert(document.domain);'",
+        "x\";alert(document.domain);\"",
+        "javascript:alert(document.domain)"
       ],
-      "hint": "It starts with & and ends with ;"
+      "correct": 1,
+      "explain": "You are inside a single-quoted string, so closing it with ' is enough and no tags are needed. The double-quote version never closes the string, and tags are encoded."
     },
     {
-      "id": "stored-name",
-      "prompt": "XSS that a site saves and then shows to everyone who views the page is called ___ XSS.",
-      "answer": [
-        "stored",
-        "persistent"
+      "id": "xss-attribute-breakout",
+      "prompt": "A page prints your input as <input value=\"WORD\"> and does not encode < > or quotes. Which input gives you a working tag with an event handler?",
+      "options": [
+        "<img src=x onerror=alert(document.domain)>",
+        "'><img src=x onerror=alert(document.domain)>",
+        "x onerror=alert(document.domain)",
+        "\"><img src=x onerror=alert(document.domain)>"
       ],
-      "hint": "The site keeps it."
+      "correct": 3,
+      "explain": "The \" closes the attribute and > closes the input tag, so the img becomes a new tag. Without it the tag stays as text, and ' is the wrong quote for this attribute."
     },
     {
-      "id": "js-breakout",
-      "prompt": "In the Shopify Wholesale bug, which character closed the JavaScript text so new code could run?",
-      "answer": [
-        "'",
-        "single quote",
-        "apostrophe"
+      "id": "xss-stored-other-page",
+      "prompt": "You save an XSS payload in a store setting, and the settings page shows it as harmless text. What is the right next move?",
+      "options": [
+        "Open every other page that shows the setting, including ones other admins use",
+        "Conclude the setting is safe, because encoding on one page covers the whole site",
+        "Retry on the same page with the quote and angle brackets double encoded",
+        "Report it as self XSS, because only you saw the settings page"
       ],
-      "hint": "Look at what comes right after test in the payload."
+      "correct": 0,
+      "explain": "Encoding is applied page by page. The Shopify value ran, unencoded, on a sales channel page that another admin opened, so check every place the value appears."
     },
     {
-      "id": "httponly",
-      "prompt": "Which cookie flag stops JavaScript from reading a cookie through document.cookie?",
-      "answer": [
-        "httponly",
-        "http only",
-        "http-only",
-        "httponly flag"
+      "id": "xss-httponly-limits",
+      "prompt": "A stored XSS fires for logged-in visitors, and the session cookie is HttpOnly. What can the script still do?",
+      "options": [
+        "Read document.cookie and send the session to the attacker's server",
+        "Nothing, because HttpOnly stops scripts from running on the page",
+        "Click buttons and read the page as the logged-in victim",
+        "Run only in the attacker's own account, as self XSS"
       ],
-      "hint": "It's in the fixes list, on the line about session cookies."
+      "correct": 2,
+      "explain": "HttpOnly hides the cookie from JavaScript but not the page. The script can still act as the victim, so encoding output is the real fix."
     },
     {
-      "id": "xss-reflected",
-      "prompt": "A search page prints 'Results for: …' using text from the link. Which kind of XSS is that?",
-      "answer": [
-        "reflected",
-        "reflected xss"
+      "id": "xss-dom-fragment",
+      "prompt": "You open /welcome#<img src=x onerror=alert(1)> and the alert fires. Which kind of XSS is this?",
+      "options": [
+        "Reflected XSS, because the link carries the payload and the site echoes it",
+        "DOM-based XSS, because the page's own script puts the text on the page",
+        "Stored XSS, because the browser keeps the payload in the address bar",
+        "Blind XSS, because it fires on a page you cannot see"
       ],
-      "hint": "The page echoes it back, like a mirror."
+      "correct": 1,
+      "explain": "Text after # is never sent to the server. The page's own JavaScript copies it in, which is DOM-based XSS, not a reflection from the site."
     },
     {
-      "id": "xss-dom",
-      "prompt": "XSS where the page's own JavaScript copies text, like what follows #, into the page is called ___-based XSS.",
-      "answer": [
-        "DOM",
-        "dom-based",
-        "dom based",
-        "dom xss",
-        "dom-based xss",
-        "dom based xss"
+      "id": "xss-blind-callback",
+      "prompt": "A signup name shows encoded on every page you can reach. Days later your callback server logs a hit from an unknown browser. Which kind of XSS fired?",
+      "options": [
+        "Reflected XSS, because the site echoed it straight back to the browser",
+        "DOM-based XSS, because the page's own script copied it into the page",
+        "Self XSS, because only your own browser ran the payload you typed in",
+        "Blind XSS, because it was saved and ran on a page you cannot see"
       ],
-      "hint": "It's the browser's live model of the page."
+      "correct": 3,
+      "explain": "A saved payload that fires for someone else, such as an admin viewing new users, is blind XSS. Your callback hit came from another browser, so it is not self or reflected."
     },
     {
-      "id": "xss-blind",
-      "prompt": "XSS that fires on a page you can't see, like an admin page listing new users, is called ___ XSS.",
-      "answer": [
-        "blind",
-        "blind xss"
+      "id": "xss-html-injection-only",
+      "prompt": "You inject <h1>test</h1> into a profile page and it renders as a big heading. Every script tag and event handler you try is stopped. What do you have?",
+      "options": [
+        "Stored XSS, since the saved tag is shown to every visitor of the page",
+        "HTML injection, often still reportable but usually rated lower",
+        "DOM-based XSS, since the browser parsed your tag",
+        "No finding at all, since not one script was able to run in the page"
       ],
-      "hint": "You can't see where it fires."
+      "correct": 1,
+      "explain": "Tags render but no script runs, so this is HTML injection, which is often reportable but rated lower. Calling it XSS overstates it, and calling it nothing misses it."
     },
     {
-      "id": "xss-prove-domain",
-      "prompt": "Which code does the lesson use to prove XSS and show which site the code ran on? Write alert(___).",
-      "answer": [
-        "document.domain",
-        "alert(document.domain)"
+      "id": "xss-encode-for-context",
+      "prompt": "Your word lands inside a JavaScript string in a script block. Which output defence matches where it lands?",
+      "options": [
+        "Encode it for JavaScript, so quotes cannot close the string",
+        "Encode it for HTML, so that < and > become harmless entities",
+        "Delete words like script and onerror from the submitted input",
+        "Mark the session cookie HttpOnly before the page is sent out"
       ],
-      "hint": "Look at the payload in the Shopify currency case."
+      "correct": 0,
+      "explain": "Shopify encoded < and > yet the string still broke, so encoding must fit the context. Deleting words can be fooled, and HttpOnly protects the cookie, not the page."
     },
     {
-      "id": "xss-view-source",
-      "prompt": "Which text do you type before an address in the browser to see the page's source code?",
-      "answer": [
-        "view-source:",
-        "view-source",
-        "view source"
+      "id": "xss-self-only",
+      "prompt": "A saved field runs your script, but only when you view your own settings page while logged in as yourself. How do programs usually treat it?",
+      "options": [
+        "As stored XSS at the full rate, because the site saves the payload",
+        "As blind XSS, once a callback reaches your server",
+        "As self XSS, which is usually not paid on its own",
+        "As HTML injection, rated lower than other XSS"
       ],
-      "hint": "Two words joined by a hyphen, then a colon."
+      "correct": 2,
+      "explain": "Only the person who typed it is hit, which is self XSS and usually unpaid alone. Stored XSS needs other users to view the payload, and no callback is involved."
     },
     {
-      "id": "xss-csp",
-      "prompt": "Besides encoding output, what can a site add so the browser refuses unexpected scripts? Three words.",
-      "answer": [
-        "Content Security Policy",
-        "csp",
-        "a content security policy",
-        "content-security-policy",
-        "a csp"
+      "id": "xss-unencoded-quote-clue",
+      "prompt": "You test xss123, then <, then ' one at a time. The < and > come back as entities, but ' comes back unchanged. What is the best next step?",
+      "options": [
+        "Stop, since XSS cannot work when angle brackets are encoded",
+        "View the source to see whether your text sits inside a script string or attribute",
+        "Report HTML injection, since a character came back unchanged",
+        "Switch to blind payloads, since the page clearly filters input"
       ],
-      "hint": "It's the last fix in the list, and its three words shorten to three letters."
+      "correct": 1,
+      "explain": "An unencoded ' can break out of a single-quoted JavaScript string or attribute, as in Shopify Wholesale. Check where the text lands before giving up on a bug that needs no tags."
     }
   ]
 }
