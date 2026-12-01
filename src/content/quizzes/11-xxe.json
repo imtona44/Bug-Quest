@@ -14,27 +14,27 @@
     },
     {
       "id": "xxe-reference-position",
-      "prompt": "A trail site prints each trail's name from your uploaded .gpx file. You have defined &xxe; in the DOCTYPE. Where must you use it to see the file on the page?",
+      "prompt": "A trail page shows the name from your uploaded .gpx file. You have defined &xxe; in the DOCTYPE. Where should you use it to see the file?",
       "options": [
-        "In an XML comment placed above the opening root tag",
-        "On a second line inside the DOCTYPE, below the entity",
-        "In the <?xml version?> line at the very top of the file",
-        "Inside the <name> element, where the site prints text"
+        "In the creator attribute of the <gpx> root tag",
+        "On its own line between the DOCTYPE and <gpx>",
+        "Inside the DOCTYPE, on the line after the ENTITY",
+        "As the text inside the trail's <name> tag"
       ],
       "correct": 3,
-      "explain": "The page can only show text that ends up in a field it prints. Comments, the XML declaration and the DOCTYPE are not shown."
+      "explain": "Only text in a field the page prints shows up. The creator attribute is not shown, text outside the root breaks the file, and the DOCTYPE only defines things."
     },
     {
       "id": "xxe-json-endpoint-switch",
       "prompt": "An API takes JSON with Content-Type: application/json. What is the usual first XXE test against it?",
       "options": [
-        "Switch Content-Type to application/xml and send the same data as XML",
-        "Put a <!DOCTYPE> line inside one of the JSON string values",
-        "Rename the request body to end in .xml before sending",
-        "Wrap the JSON in an XML comment and send it unchanged"
+        "Change Content-Type to application/xml and resend the data as XML",
+        "Keep Content-Type as JSON and put a DOCTYPE inside a string value",
+        "Change Content-Type to text/plain and resend the same JSON body",
+        "Keep Content-Type as JSON and add Accept: application/xml to it"
       ],
       "correct": 0,
-      "explain": "Some servers accept XML on the same endpoint. A DOCTYPE inside a JSON string is only text, and a file name or comment does not start an XML parser."
+      "explain": "Some servers parse XML on the same endpoint once you label it XML. A DOCTYPE in a JSON string is just text, text/plain sends no XML, and Accept only asks for an XML reply."
     },
     {
       "id": "xxe-callback-first-proof",
@@ -50,15 +50,15 @@
     },
     {
       "id": "xxe-wikiloc-real-file",
-      "prompt": "Sopas first downloaded a real trail file from Wikiloc before editing it. What did that give him?",
+      "prompt": "Why did Sopas start from a real trail file downloaded from Wikiloc?",
       "options": [
-        "Wikiloc rejects any file that was not downloaded from its own button",
-        "A genuine file keeps the expected format, with only the entity added",
-        "The downloaded file already carried the DTD needed for the attack",
-        "Wikiloc rejects every file that does not carry a valid signature"
+        "Wikiloc's parser expanded entities only in files with real GPS points",
+        "A real file kept the structure the site expected, plus his entity",
+        "The downloaded file already held the DTD needed for the attack",
+        "Wikiloc checked a signature that only its own files carried"
       ],
       "correct": 1,
-      "explain": "Keeping the normal structure and adding your entity where text is shown helps the upload pass. Nothing in the file was signed or prepared for the attack."
+      "explain": "Keeping the normal structure and adding the entity where text is used helps the upload pass. Nothing was signed, and the DTD came from his own server."
     },
     {
       "id": "xxe-oob-delivery",

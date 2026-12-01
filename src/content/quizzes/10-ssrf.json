@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "ssrf-redirect-past-host-check",
-      "prompt": "A preview feature rejects any url whose host is 169.254.169.254, but it checks only the text you submit and its fetcher follows redirects. Which url still reaches metadata?",
+      "prompt": "A preview feature rejects any url whose host is 169.254.169.254. It checks only the url you submit, never where the fetch ends up. Which url still reaches metadata?",
       "options": [
         "http://169.254.169.254:80@attacker.example/latest/meta-data/hostname",
         "http://attacker.example/#169.254.169.254/latest/meta-data/hostname",
@@ -64,25 +64,25 @@
       "id": "ssrf-blind-port-signal",
       "prompt": "A webhook setting fetches any url you give it but shows you no reply. How can you still learn which internal ports are open?",
       "options": [
-        "Compare reply times and error messages across different ports",
-        "Read the fetched page in the HTML source of your own page",
-        "Wait for the server to email you the page it fetched",
-        "Check whether the saved webhook url changes after the request"
+        "Compare how long each fetch takes and which error comes back",
+        "Scan the internal addresses from your own machine with a port tool",
+        "Point it at your server and note which source port the request used",
+        "Look up each internal name in public DNS to see which ports it lists"
       ],
       "correct": 0,
-      "explain": "A blind SSRF leaks through timing and errors. The reply is never shown, mailed or saved back to you."
+      "explain": "Blind SSRF leaks through timing and errors. Your machine cannot reach inside, a request's source port is random, and DNS does not list ports."
     },
     {
       "id": "ssrf-resolve-twice",
-      "prompt": "A filter looks up a hostname, sees a public IP, then hands the hostname to the HTTP client, which looks it up again. What is the weakness?",
+      "prompt": "A fetcher looks up your url's host and refuses private or 169.254.x.x answers, then passes the url to an HTTP client that never follows redirects. Which input still reaches inside?",
       "options": [
-        "HTTP clients cannot fetch a public address given by name",
-        "Public addresses cannot be compared with the private ranges",
-        "Looking up names first makes the server skip every redirect",
-        "The second lookup can return a different, internal address"
+        "A url using 2130706433, the number form of 127.0.0.1",
+        "A url with 127.0.0.1@ placed before your own host name",
+        "A url to 127.0.0.1 on port 8080, since the check never reads the port",
+        "A name your own DNS resolves to a public IP, then a private one"
       ],
       "correct": 3,
-      "explain": "Attacker-run DNS can answer differently each time. Connect to the exact address you checked, and check again after every redirect."
+      "explain": "The client looks the name up again, and your DNS can answer differently. The number form and port 8080 still resolve to 127.0.0.1, and with @ the host is yours."
     },
     {
       "id": "ssrf-browser-redirect-not-ssrf",

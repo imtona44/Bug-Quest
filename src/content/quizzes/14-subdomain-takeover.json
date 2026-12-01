@@ -5,7 +5,7 @@
       "prompt": "assets.shop.example has a CNAME to assets.shop.example.s3.amazonaws.com and answers NoSuchBucket. What must you create to claim it?",
       "options": [
         "A bucket named shop.example",
-        "A bucket named exactly assets.shop.example",
+        "A bucket named assets.shop.example",
         "A bucket named assets.shop.example.s3.amazonaws.com",
         "A bucket named assets, in the default region"
       ],
@@ -18,11 +18,11 @@
       "options": [
         "An account with shop.example's DNS provider",
         "An account with the registrar that holds shop.example",
-        "An employee login at shop.example",
-        "Your own account at the service the record points to"
+        "An account at the service with a company email address",
+        "An account of your own at the service it points to"
       ],
       "correct": 3,
-      "explain": "The company's DNS already points at the service, so you only need to claim the name there. Its DNS provider, registrar and staff logins are never involved."
+      "explain": "The company's DNS already points at the service, so you only need to claim the name there. No company email, DNS provider or registrar is involved."
     },
     {
       "id": "subdomain-not-found-check",
@@ -76,25 +76,25 @@
       "id": "subdomain-best-candidate",
       "prompt": "Which finding gives you the best takeover case?",
       "options": [
-        "blog CNAME to a hosting name that serves the company's current blog",
-        "www CNAME to the company's own live main site",
+        "blog CNAME to a host that returns 404 for one old post",
+        "www CNAME to a CDN showing the company's maintenance page",
         "api A record to an IP that returns the company's login page",
-        "assets CNAME to a storage bucket name that answers NoSuchBucket"
+        "assets CNAME to a bucket name that answers NoSuchBucket"
       ],
       "correct": 3,
-      "explain": "A CNAME to a name that nobody owns is dangling. The other three point at things that still answer and belong to the company."
+      "explain": "NoSuchBucket says nobody owns that bucket name, so the record dangles. A 404 for one post, a maintenance page or a login page come from things the company still holds."
     },
     {
       "id": "subdomain-find-forgotten-names",
       "prompt": "You want a company's forgotten subdomains without sending traffic to its servers. Which source helps?",
       "options": [
-        "A port scan of its main web server",
-        "The company's robots.txt file",
+        "The WHOIS record for the company's main domain",
+        "A zone transfer request to its own DNS server",
         "Public certificate logs, such as crt.sh",
         "Reverse DNS on the company's main IP address"
       ],
       "correct": 2,
-      "explain": "Certificate logs list names that have had https certificates, including forgotten ones. robots.txt, scans and reverse DNS do not list subdomains."
+      "explain": "Certificate logs keep names that ever had an https certificate, forgotten ones too. WHOIS names the owner, a zone transfer queries their server, and reverse DNS gives one name."
     },
     {
       "id": "subdomain-snapchat-real-risk",

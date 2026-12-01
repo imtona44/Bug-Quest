@@ -38,15 +38,15 @@
     },
     {
       "id": "memory-curl-no-null-byte",
-      "prompt": "libcurl copied POST data as text that ends at a null byte. Which input made curl_easy_duphandle() read past the buffer?",
+      "prompt": "libcurl's curl_easy_duphandle() read past the end of a buffer while copying a request's POST data. Which data caused it?",
       "options": [
-        "POST data with a null byte near the start",
-        "POST data that contained no null byte",
-        "POST data larger than 4 GB",
-        "A url longer than the buffer"
+        "Data over 4 GB, since its size counter wrapped around",
+        "Data with no null byte, since the copy looked for one",
+        "Data with an early null byte, since the copy cut it short",
+        "Data with a negative length, so the size check was skipped"
       ],
       "correct": 1,
-      "explain": "With no null byte to stop at, the copy kept reading into whatever came next. An early null byte would end the text sooner, and size or url length was not the trigger."
+      "explain": "libcurl treated the data as text ending at a null byte, so without one it kept reading. An early null byte stops the copy, and the 4 GB wrap was PHP's bug."
     },
     {
       "id": "memory-fuzz-where",
@@ -76,13 +76,13 @@
       "id": "memory-asan-pinpoint",
       "prompt": "A fuzzer found a crash in a C image library. Which tool then shows exactly which read or write went out of bounds?",
       "options": [
-        "AFL, by feeding the library even more odd inputs",
-        "Burp Intruder, by repeating the same request many times",
-        "AddressSanitizer, which checks every memory access",
-        "Gitrob, by scanning the code for leaked secrets"
+        "AFL, run again on the input that crashed it",
+        "libFuzzer, which saves every crashing input",
+        "AddressSanitizer, built into the library",
+        "The compiler's own overflow protections"
       ],
       "correct": 2,
-      "explain": "AddressSanitizer reports the exact out-of-bounds access. Fuzzers such as AFL find crashes but do not explain them, and the others do not test memory."
+      "explain": "AddressSanitizer reports each out-of-bounds access and where it happened. Fuzzers find and save crashes, and compiler protections stop a program without saying where."
     },
     {
       "id": "memory-where-to-report",
@@ -110,15 +110,15 @@
     },
     {
       "id": "memory-test-inputs",
-      "prompt": "You are testing a C function that calculates a buffer size from a number in a request. Which inputs are most likely to expose a bug?",
+      "prompt": "A C function works out a buffer size from a count sent in a request. Which values are most likely to expose a bug?",
       "options": [
-        "Short values that look like ordinary customer data",
-        "Only values that fit the buffer exactly, to see them accepted",
-        "Values made only of null bytes, so the function stops early",
-        "Huge and negative numbers, and text with no end marker"
+        "Quotes and angle brackets, as in an XSS or SQL probe",
+        "Ordinary counts, sent thousands of times a second",
+        "Counts written as words, such as ten instead of 10",
+        "Huge and negative counts, near the number's limits"
       ],
       "correct": 3,
-      "explain": "Extremes make size arithmetic wrap and make copying run past the end. Ordinary or exactly-fitting values are what the code was written to handle."
+      "explain": "Extreme counts can make size arithmetic wrap and leave the buffer too small. Web probes, heavy load and odd spellings do not test that arithmetic."
     }
   ]
 }

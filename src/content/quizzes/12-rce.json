@@ -5,12 +5,12 @@
       "prompt": "A ping tool strips ; and & from the host value before building its command. Which host value in the url still runs id?",
       "options": [
         "shop.example# id",
-        "shop.example 'id'",
+        "shop.example%26%26id",
         "shop.example%0aid",
         "shop.example id"
       ],
       "correct": 2,
-      "explain": "A line break ends the first command, so id runs as a second one. A # starts a comment, and quotes or a space just make id an argument to ping."
+      "explain": "A line break ends the first command, so id runs next. %26 is decoded to & before the filter strips it, # starts a comment, and a space makes id a ping argument."
     },
     {
       "id": "rce-blind-proof",
@@ -74,15 +74,15 @@
     },
     {
       "id": "rce-and-and-needs-success",
-      "prompt": "The host name you send does not exist, so ping fails. Which input still does not run id?",
+      "prompt": "The host name you send does not exist, so ping fails. Which host value in the url does not run id?",
       "options": [
-        "nosuchname.invalid || id",
+        "nosuchname.invalid`id`",
         "nosuchname.invalid | id",
         "nosuchname.invalid%0aid",
-        "nosuchname.invalid && id"
+        "nosuchname.invalid&&id"
       ],
       "correct": 3,
-      "explain": "&& runs the next command only if the first succeeds, and the failed ping stops it. ||, | and a line break all run id even though ping failed."
+      "explain": "&& runs id only if ping succeeds, and here it fails. Backticks, a pipe and a line break all run id whatever ping does."
     },
     {
       "id": "rce-imagetragick-root-flaw",
