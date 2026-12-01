@@ -13,15 +13,15 @@ interface Props {
 const { seed, radius: r, palette, feature, crop = 'full', cropRows, class: cls } = Astro.props;
 const runs = planetRuns({ seed, radius: r, palette, crop, cropRows, feature });
 // Every full planet gets the same side padding, so all the discs draw at the same size.
-const pad = crop === 'top' ? 0 : 6;
+const pad = crop === 'top' ? 0 : 10;
 const h = crop === 'top' ? (cropRows ?? r) : 2 * r + 1;
 const vb = `${-r - pad} ${-r} ${2 * r + 1 + 2 * pad} ${h}`;
 
 // World 4's ring: a tilted ellipse. Its front half crosses over the disc, its back half hides behind it.
 const ringRects: Run[] = [];
 if (feature === 'ring' && crop !== 'top') {
-  const a = r + 6;
-  const b = 4;
+  const a = r + 9;
+  const b = 5;
   const phi = (15 * Math.PI) / 180;
   const cos = Math.cos(phi);
   const sin = Math.sin(phi);
@@ -33,7 +33,8 @@ if (feature === 'ring' && crop !== 'top') {
       if (q > 1 || q < 0.5) continue;
       const onDisc = x * x + y * y <= r * r + r;
       if (onDisc && v <= 0) continue;
-      ringRects.push({ x, y, w: 1, c: onDisc ? palette[0] : palette[2] });
+      // Light all the way round, so the front arc reads as a ring crossing the planet.
+      ringRects.push({ x, y, w: 1, c: palette[2] });
     }
 }
 // A small moon for the world that has one.

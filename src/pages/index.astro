@@ -68,6 +68,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
 </style>
 
 <style is:global>
+  /* The skip link focuses <main> on this page; don't outline the whole page for it. */
+  #main:focus { outline: none; }
   .galaxy { position: relative; margin-top: 2.5rem; }
   .planets { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .planet-link {
