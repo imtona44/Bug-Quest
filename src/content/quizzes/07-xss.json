@@ -86,7 +86,7 @@
     },
     {
       "id": "xss-encode-for-context",
-      "prompt": "Your word lands inside a JavaScript string in a script block. Which output defence matches where it lands?",
+      "prompt": "Your word is printed as var q = '…'; inside a <script> block. Which output defence matches that spot?",
       "options": [
         "Encode it for JavaScript, so quotes cannot close the string",
         "Encode it for HTML, so that < and > become harmless entities",
@@ -98,22 +98,22 @@
     },
     {
       "id": "xss-self-only",
-      "prompt": "A saved field runs your script, but only when you view your own settings page while logged in as yourself. How do programs usually treat it?",
+      "prompt": "A saved field runs your script, but the only page that shows it is the settings page of the account that saved it. How do programs usually treat it?",
       "options": [
         "As stored XSS at the full rate, because the site saves the payload",
-        "As blind XSS, once a callback reaches your server",
+        "As reflected XSS, since the page echoes the field back to you",
         "As self XSS, which is usually not paid on its own",
-        "As HTML injection, rated lower than other XSS"
+        "As stored XSS rated medium, since only logged-in users are hit"
       ],
       "correct": 2,
-      "explain": "Only the person who typed it is hit, which is self XSS and usually unpaid alone. Stored XSS needs other users to view the payload, and no callback is involved."
+      "explain": "Only the person who saved it is hit, which is self XSS and usually unpaid alone. Stored XSS needs other users to view it; nothing here echoes from a link."
     },
     {
       "id": "xss-unencoded-quote-clue",
-      "prompt": "You test xss123, then <, then ' one at a time. The < and > come back as entities, but ' comes back unchanged. What is the best next step?",
+      "prompt": "You test xss123, then <, then ' one at a time. The < comes back as &lt;, but ' comes back unchanged. What is the best next step?",
       "options": [
         "Stop, since XSS cannot work when angle brackets are encoded",
-        "View the source to see whether your text sits inside a script string or attribute",
+        "View the source and find where your text lands on the page",
         "Report HTML injection, since a character came back unchanged",
         "Switch to blind payloads, since the page clearly filters input"
       ],

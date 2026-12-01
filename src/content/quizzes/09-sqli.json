@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "sqli-numeric-safe-pair",
-      "prompt": "A delete-order link uses ?id=5, a number with no quotes. Which pair can you compare without risk of wiping rows?",
+      "prompt": "A link that deletes your own order uses ?id=5, a number with no quotes. Which pair can you compare without touching anyone else's rows?",
       "options": [
         "5 AND 1=1 and 5 AND 1=2",
         "5' AND '1'='1 and 5' AND '1'='2",
@@ -76,13 +76,13 @@
       "id": "sqli-unexpected-shape",
       "prompt": "A login sends name=peter. Which change fits the lesson of the Drupal list bug?",
       "options": [
-        "name=peter&name=peter",
+        "name={\"key\":\"peter\"}",
         "name=peter%00",
         "name=PETER",
         "name[key]=peter"
       ],
       "correct": 3,
-      "explain": "Drupal's flaw lived in how it handled lists, so send the value as an array with a key you control. Repeating, null-ending or upper-casing the value keeps it a plain string."
+      "explain": "Drupal's flaw was in how it built names from list keys, so send an array with a key you control. JSON text, a null byte or capitals still arrive as one string."
     },
     {
       "id": "sqli-fix-root-cause",
@@ -112,10 +112,10 @@
       "id": "sqli-drupal-impact",
       "prompt": "In the Drupal bug, what could an anonymous visitor do through the login form?",
       "options": [
-        "Only read rows, since the injected SQL sat inside a SELECT condition",
-        "Only delay the reply, as with a sleep() blind test",
+        "Read rows, but not change them, since the SQL sat in a SELECT",
+        "Delay the reply, as a sleep() test does, but not read any data",
         "Add commands of their own, such as creating a new administrator",
-        "Reach just the accounts of users who had clicked a crafted link"
+        "Run SQL as users who had first clicked a crafted link"
       ],
       "correct": 2,
       "explain": "Stefan Horst's SQL became part of the query template, so an attacker could add commands of their own, such as a new administrator. No account or click was needed."

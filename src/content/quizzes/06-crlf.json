@@ -2,7 +2,7 @@
   "questions": [
     {
       "id": "crlf-twitter-multibyte-bypass",
-      "prompt": "A site decodes a cookie value once, turns any LF into a space, refuses any request containing CR, then squeezes each character into one byte by dropping its high part. Which input still ends up as a real line feed?",
+      "prompt": "A site copies a parameter into a cookie. It decodes it once, turns any LF into a space, refuses any request containing CR, then squeezes each character into one byte by dropping its high part. Which input still ends up as a real line feed?",
       "options": [
         "%0d%0a",
         "%250a",
@@ -43,10 +43,10 @@
         "More than ten extra headers in a row, each ending in its own CRLF",
         "A blank line after the headers, then the page you want shown",
         "A bare %0a in place of %0d%0a, which some servers accept",
-        "The same line break double encoded as %250d%250a"
+        "A Content-Type: text/html header, so the reply is shown as a page"
       ],
       "correct": 1,
-      "explain": "A blank line ends the headers, so what follows is read as a body. More headers, a bare LF or double encoding only add headers or help get past a filter."
+      "explain": "A blank line ends the headers, so what follows is read as a body. Extra headers such as Content-Type, or a bare LF, only add header lines."
     },
     {
       "id": "crlf-planted-cookie-gain",
@@ -64,25 +64,25 @@
       "id": "crlf-header-sink-feature",
       "prompt": "Which feature is most likely to copy your input into a reply's headers, making it worth a CRLF test?",
       "options": [
-        "A comment form that shows saved comments on the post page",
-        "A search box that prints Results for: followed by your words",
+        "A profile name that is printed in the page's <title> tag",
+        "A search term that is placed in a <meta> tag in the page's head",
         "A language switcher that remembers your choice in a cookie",
-        "A profile page that lists your username in its HTML"
+        "A comment that is saved and shown under the blog post"
       ],
       "correct": 2,
-      "explain": "Cookies, redirects and download names are set in headers, so values behind them are CRLF candidates. Text printed in the page body goes through HTML, not headers."
+      "explain": "Cookies, redirects and download names are set in HTTP headers. The <title> and <meta> tags sit in the HTML head, which is still the page body to HTTP."
     },
     {
       "id": "crlf-twitter-impact",
       "prompt": "After planting a Set-Cookie header on Twitter, what did FileDescriptor show the same line-break trick could do?",
       "options": [
-        "Replace the page with <html>deface</html>, as in the Shopify case",
+        "Serve a fake login page that asked users for their password",
         "Redirect every visitor of the login page to a server of the attacker's",
         "Save a script in every user's timeline so it runs for their followers",
-        "Run a script on the login redirect that displayed a logged-in user's cookies"
+        "Run a script on the login redirect that showed the user's cookies"
       ],
       "correct": 3,
-      "explain": "The trick reached script execution on Twitter's login redirect, showing a user's cookies. The deface page was the Shopify bug, and no stored timeline script was involved."
+      "explain": "The trick reached script execution on Twitter's login redirect, showing a user's cookies. No fake login page or stored timeline script was involved."
     },
     {
       "id": "crlf-allowlist-defence",
@@ -102,7 +102,7 @@
       "options": [
         "A Set-Cookie header with a long lifetime, so triage can reproduce it later",
         "A second reply that shows <html>deface</html>, to demonstrate the impact",
-        "A harmless X-Test header that shows up only in your own raw reply",
+        "An X-Test: hello header that shows up only in your own raw reply",
         "A Location header that points at a page on your own server"
       ],
       "correct": 2,
@@ -112,7 +112,7 @@
       "id": "crlf-framework-fix",
       "prompt": "A developer builds the line 'Set-Cookie: last_store=' + store by hand. Which change fixes the root cause rather than one payload?",
       "options": [
-        "Create the cookie with the framework's cookie function, which refuses CR and LF",
+        "Set the cookie with the framework's cookie function instead",
         "Encode <, > and quotes in the store value as HTML entities",
         "Delete the text %0d%0a from the raw query before it is decoded",
         "Add the HttpOnly and Secure flags to the cookie being set"

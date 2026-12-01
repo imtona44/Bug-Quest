@@ -4,13 +4,13 @@
       "id": "template-injection-string-multiply-probe",
       "prompt": "Orange Tsai set a profile name to {{ '7'*7 }} rather than {{7*7}}, and an email greeted them as 7777777. What does that show about the engine?",
       "options": [
-        "It runs on the server, because only servers repeat text when multiplying",
+        "It is Twig, because Twig uses the very same {{...}} brackets as Jinja2",
         "It is Smarty, because Smarty prints quoted numbers unchanged",
         "It is Python-based, because Python repeats text when it is multiplied",
         "It is AngularJS, because AngularJS treats quoted numbers as text"
       ],
       "correct": 2,
-      "explain": "Python repeats a piece of text when you multiply it, so 7777777 points to a Python engine such as Jinja2. A plain 7*7 would give 49 in many engines."
+      "explain": "Python repeats text when it is multiplied, so 7777777 points to a Python engine such as Jinja2. Twig shares the {{...}} brackets but runs on PHP."
     },
     {
       "id": "template-injection-page-vs-email",
@@ -26,19 +26,19 @@
     },
     {
       "id": "template-injection-dollar-brace-engine",
-      "prompt": "In a name field, ${7*7} comes back as 49, while {{7*7}} and {7*7} come back unchanged. Which kind of engine fits best?",
+      "prompt": "{{7*7}} and {7*7} come back unchanged, but ${7*7} gives 49. No engine in the room's table uses that style. What should you conclude?",
       "options": [
-        "One that uses ${...} brackets, such as FreeMarker",
-        "One that uses {{...}} brackets, such as Jinja2 or Twig",
-        "One that uses {...} brackets, such as Smarty",
-        "One that runs in the browser, such as AngularJS"
+        "An engine outside the table, such as FreeMarker, runs your text",
+        "It is Jinja2, because ${...} is how Jinja2 prints out its values",
+        "It is Smarty, since your ${7*7} probe contains a {7*7}",
+        "It is client-side, since only browsers understand ${...}"
       ],
       "correct": 0,
-      "explain": "Only the ${...} style was evaluated. Jinja2, Twig and AngularJS use {{...}}, and Smarty uses {...}, and neither of those ran."
+      "explain": "${...} suits engines such as FreeMarker, which are not in the table. Smarty would have run the {7*7} probe too, and that came back unchanged."
     },
     {
       "id": "template-injection-angular-csti",
-      "prompt": "A page with ng-app in its source shows 49 when your search is {{7*7}}. Which bug is this?",
+      "prompt": "A page with ng-app shows 49 for your search {{7*7}}, yet view-source still shows {{7*7}}. Which bug is this?",
       "options": [
         "Server-side template injection, which can lead to commands on the server",
         "HTML injection, since the page just displays your text as markup",
@@ -46,7 +46,7 @@
         "Client-side template injection, which can often become XSS"
       ],
       "correct": 3,
-      "explain": "AngularJS evaluates the brackets in the visitor's browser, so this is client-side template injection, which often leads to XSS. It is not the server running your text."
+      "explain": "The server sent {{7*7}} untouched, and AngularJS worked it out in your browser. That is client-side template injection, which often leads to XSS."
     },
     {
       "id": "template-injection-fix-pass-as-data",
@@ -79,7 +79,7 @@
         "A password field that is hashed straight after you submit it",
         "A numeric ID in an address that the site uses for a database lookup",
         "A display name later pasted into emails, PDFs and notifications",
-        "A theme setting that is stored in a cookie to choose page colours"
+        "A display name that is shown back on your own profile page"
       ],
       "correct": 2,
       "explain": "Text that comes back in emails, PDFs, invoices or notifications may be put into a template later. The others are hashed, used as a database value or just a setting."
@@ -106,7 +106,7 @@
         "The invite feature caches names, so the error comes from an old copy"
       ],
       "correct": 0,
-      "explain": "An error from a template engine means your text was parsed as part of a template. Yaworski's named Smarty, which told him which documentation to read."
+      "explain": "An error from a template engine means your text was parsed as part of a template. Yaworski's error named Smarty, which told him which documentation to read."
     },
     {
       "id": "template-injection-version-value",
