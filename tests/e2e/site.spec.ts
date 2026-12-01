@@ -403,6 +403,34 @@ test('ALL WORLDS zooms the world out over the returning map', async ({ page }) =
   await expect(page.locator('.planets')).toBeVisible();
 });
 
+test('ALL WORLDS zoom-out lasts 600 ms', async ({ page }) => {
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+  expect(await world.evaluate((e) => getComputedStyle(e).animationDuration)).toBe('0.6s');
+});
+
+test('the footer stays put while a world zooms out', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  // Footer top in page coordinates (viewport top + scroll), before the click and at 100 / 400 ms into the zoom.
+  const { before, samples } = await page.evaluate(async () => {
+    const f = document.querySelector('footer')!;
+    const top = () => f.getBoundingClientRect().top + scrollY;
+    const before = top();
+    (document.querySelector('#world-injection a.world-back') as HTMLElement).click();
+    const at = (ms: number) => new Promise<number>((r) => setTimeout(() => r(top()), ms));
+    return { before, samples: [await at(100), await at(400)] };
+  });
+  for (const y of samples) expect(Math.abs(y - before)).toBeLessThanOrEqual(2);
+  await expect(page.locator('.planets')).toBeVisible();
+  // After the hold, the galaxy settles and the inline min-height is gone.
+  await expect.poll(() => page.evaluate(() => (document.querySelector('.galaxy') as HTMLElement).style.minHeight)).toBe('');
+  await expect.poll(() => page.evaluate(() => (document.querySelector('main') as HTMLElement).style.minHeight)).toBe('');
+});
+
 test('the continue button starts at level 1 and moves on once it is cleared', async ({ page }) => {
   await page.goto('/');
   const cont = page.getByTestId('continue');

@@ -113,7 +113,8 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .world.is-leaving { display: block; position: absolute; top: 0; left: 0; right: 0; pointer-events: none; z-index: 1; }
   .world.is-leaving.to-left { animation: world-out-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
   .world.is-leaving.to-right { animation: world-out-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
-  .world.is-leaving.to-zoom { animation: world-zoom-out 360ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; transform-origin: var(--ox) var(--oy); }
+  .world.is-leaving.to-zoom { animation: world-zoom-out 600ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards; transform-origin: var(--ox) var(--oy); }
+  main.is-settling { transition: min-height 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes world-zoom-out { to { opacity: 0; transform: scale(0.25); } }
   @keyframes world-out-left { to { opacity: 0; transform: translateX(-50%); } }
   @keyframes world-out-right { to { opacity: 0; transform: translateX(50%); } }
@@ -246,24 +247,55 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     // Neighbour buttons slide (next goes left, previous goes right); ALL WORLDS zooms out to the map.
     const dir = a.closest('.world-nav') ? (a.classList.contains('world-next') ? 'left' : 'right') : '';
     const out = dir ? `world-out-${dir}` : 'world-zoom-out';
+    // Held on <main>, not .galaxy: the title screen above the galaxy reappears when the world closes and would push the footer down.
+    const galaxy = old.closest<HTMLElement>('main');
+    // Hold the page's height while the world (an absolute overlay) animates out, so the footer doesn't jump.
+    if (galaxy) {
+      galaxy.classList.remove('is-settling');
+      galaxy.style.minHeight = `${galaxy.offsetHeight}px`;
+    }
+    const settle = (now: boolean) => {
+      if (!galaxy) return;
+      if (now) {
+        galaxy.classList.remove('is-settling');
+        galaxy.style.minHeight = '';
+        return;
+      }
+      const held = galaxy.style.minHeight;
+      galaxy.style.minHeight = '';
+      const natural = galaxy.offsetHeight;
+      galaxy.style.minHeight = held;
+      void galaxy.offsetHeight; // commit the held height before transitioning
+      galaxy.classList.add('is-settling');
+      galaxy.style.minHeight = `${natural}px`;
+      const done = () => {
+        galaxy.removeEventListener('transitionend', done);
+        galaxy.classList.remove('is-settling');
+        galaxy.style.minHeight = '';
+      };
+      galaxy.addEventListener('transitionend', done);
+      window.setTimeout(done, 400);
+    };
     let timer = 0;
     // Only the world's own exit counts: tile animations inside it bubble animationend too.
     const onEnd = (ev: AnimationEvent) => {
       if (ev.target === old && ev.animationName === out) finish();
     };
-    const finish = () => {
+    const finish = (interrupted = false) => {
       old.removeEventListener('animationend', onEnd);
       clearTimeout(timer);
       old.classList.remove('is-leaving', 'to-left', 'to-right', 'to-zoom');
       old.inert = false;
-      if (finishLeave === finish) finishLeave = null;
+      if (finishLeave === interrupt) finishLeave = null;
+      settle(interrupted);
     };
+    const interrupt = () => finish(true);
     if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');
     old.classList.add('is-leaving', dir ? `to-${dir}` : 'to-zoom');
     old.inert = true;
     old.addEventListener('animationend', onEnd);
-    timer = window.setTimeout(finish, 500);
-    finishLeave = finish;
+    timer = window.setTimeout(() => finish(), dir ? 500 : 750);
+    finishLeave = interrupt;
     location.hash = hash;
   });
   // The skip link's #main hash would drop :target and close an open world, so focus main directly.
