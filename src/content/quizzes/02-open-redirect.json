@@ -51,11 +51,16 @@
       "explain": "Chained with OAuth, the redirect can carry a login token to the attacker, which is real account impact. The status code or parameter name changes nothing."
     },
     {
-      "id": "open-redirect-location-header",
-      "prompt": "A server replies 302 to send a browser elsewhere. Which header holds the destination?",
-      "options": ["Location", "Set-Cookie", "Content-Type", "Referer"],
+      "id": "open-redirect-307-still-redirects",
+      "prompt": "Your next value lands in a reply's Location header, but the status is 307, not 302. Is it still an open redirect?",
+      "options": [
+        "Yes: 301, 303, 307 and 308 redirect too",
+        "No: only a 302 makes the browser move",
+        "Only if the reply also sets a cookie",
+        "No: a 307 only reloads the same address"
+      ],
       "correct": 0,
-      "explain": "Location carries the new address in a 3xx reply. Set-Cookie stores cookies, Content-Type names the body format, and Referer says where a request came from."
+      "explain": "Every 3xx with a Location header sends the browser on; 302 is just the most common. The status number doesn't change the bug."
     },
     {
       "id": "open-redirect-allowlist-fix",

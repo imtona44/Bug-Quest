@@ -41,9 +41,9 @@
       "prompt": "A blog builds its Facebook share link from the page address, using a parameter u. You add &u= with a link of your own to the end of a post's address. What happens?",
       "options": [
         "The blog's server rejects the request because u already appears in its own link",
-        "Your script runs in visitors' browsers when they press the share button",
+        "Facebook takes the first u, so shares still point at the post",
         "The server swaps the post for your link, so the page itself shows another site's content",
-        "The share link holds two u values, and Facebook uses the last, so shares point at your link"
+        "Shares point at your link, since Facebook takes the last u"
       ],
       "correct": 3,
       "explain": "The page copies its address into the share link, so u appears twice and Facebook takes the last. That's client-side HPP: the extra parameter lands in a link given back to the browser."
@@ -67,17 +67,17 @@
         "Add a second, longer signature that still covers only the uid value",
         "Switch the unsubscribe link to a POST request so the values travel in the body",
         "Read each parameter once and pass that single value to every part of the code",
-        "Make the sig value longer and random so an attacker can't guess it"
+        "Rename uid to a long random name attackers can't guess"
       ],
       "correct": 2,
-      "explain": "If the checker and the doer share one value, they can't disagree. Longer signatures or POST don't change which of two uid values each part reads."
+      "explain": "If the checker and the doer share one value, they can't disagree. Longer signatures, POST or a new name don't change which of two uid values each part reads."
     },
     {
       "id": "hpp-after-403",
       "prompt": "Your first test, changing uid in a signed link, returned 403 Bad signature. What does the room suggest next?",
       "options": [
         "Treat the 403 as proof the signature check is sound and move on",
-        "Send uid twice with different values, in both orders, and watch which one wins",
+        "Send uid twice, in both orders, and see which one wins",
         "Brute-force sig values until one works for the victim's uid",
         "Log out and back in so the server issues a fresh sig for the victim"
       ],
@@ -98,15 +98,15 @@
     },
     {
       "id": "hpp-checkout-amount",
-      "prompt": "A checkout checks amount=50 and a separate billing step charges. The check reads the first amount and billing reads the last. You send amount=50&amount=500. What happens?",
+      "prompt": "A bank's transfer-limit check runs on Tomcat and allows up to 100; the transfer itself runs on PHP. You send amount=50&amount=5000. What happens?",
       "options": [
-        "The request is rejected because the two amounts differ",
-        "The check and the billing both use 50, so you pay 50",
-        "The check passes on 50, but billing charges 500",
-        "The server adds the two amounts together and charges 550"
+        "The check sees 5000 and refuses the transfer",
+        "Both parts read 50, so only 50 is moved",
+        "The check passes on 50, then 5000 is moved",
+        "Both parts see 50,5000 and the request fails"
       ],
       "correct": 2,
-      "explain": "Two parts of the site disagree about which value counts, the same split as the Twitter uid bug. Joining values is ASP.NET behaviour, and nothing here rejects duplicates."
+      "explain": "Tomcat keeps the first value and PHP the last, so the check sees 50 and the transfer uses 5000. It is the same split as the Twitter uid bug."
     },
     {
       "id": "hpp-url-builder-fix",
@@ -115,7 +115,7 @@
         "Add a CSRF token to every share link the blog builds",
         "Build links with a URL builder that encodes every value",
         "Move the share buttons into forms that submit with POST",
-        "Lower-case every parameter name before the page reads it"
+        "Strip % signs from the address before building the link"
       ],
       "correct": 1,
       "explain": "A URL builder encodes each value, so an & or a repeated u inside it can't turn into a new parameter. CSRF tokens and POST address other problems."

@@ -4,7 +4,7 @@
       "id": "html-injection-bold-probe",
       "prompt": "You post <b>test</b> in a comment and the word test appears in bold. What have you found?",
       "options": [
-        "HTML injection, since the site puts your text into its page as HTML",
+        "HTML injection, since your text becomes part of the page",
         "XSS, since the page has already run your tag as code",
         "Content spoofing, since your words show up in a trusted place",
         "Nothing reportable, since bold text can't mislead anyone"
@@ -18,7 +18,7 @@
       "options": [
         "Check the text first, then decode it just before it goes on the page",
         "Encode the text first, then decode it just before it goes on the page",
-        "Skip the check and rely on the browser to refuse bad tags",
+        "Check the text, encode it, then decode it again for display",
         "Decode the text first, then encode or check it before putting it on the page"
       ],
       "correct": 3,
@@ -38,9 +38,9 @@
     },
     {
       "id": "html-injection-error-code-fix",
-      "prompt": "?error= text is printed on a login page. Which fix does the room recommend?",
+      "prompt": "?error= text is printed on a login page. Which fix also stops someone printing a fake sentence there?",
       "options": [
-        "Send a short code like error=1 and show a fixed message the site wrote itself",
+        "Send a short code like error=1 and show a fixed message",
         "HTML-encode the text so any tags show as plain words",
         "Strip the < and > characters from the text before printing it",
         "Show the text only to visitors who are logged out"

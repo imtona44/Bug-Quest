@@ -18,11 +18,11 @@
       "options": [
         "Reject transfers that lack a secret token the bank put in its own form",
         "Add the Secure flag to the session cookie so it only travels over HTTPS",
-        "Serve every page over HTTPS and redirect all plain HTTP traffic to it",
+        "Refuse transfers unless a valid session cookie is present",
         "Rename the transfer endpoint to a long random address nobody can guess"
       ],
       "correct": 0,
-      "explain": "A token another site can't read stops the forged form. Secure and HTTPS protect the cookie in transit, and the browser still sends it on cross-site requests."
+      "explain": "A token another site can't read stops the forged form. The forged request carries a valid cookie, and Secure only limits the cookie to HTTPS."
     },
     {
       "id": "csrf-token-removed-accepted",
@@ -40,10 +40,10 @@
       "id": "csrf-instacart-api-lesson",
       "prompt": "A grocery app's web pages all carry CSRF tokens. Where does the Instacart case say to keep looking?",
       "options": [
-        "Only the pages you click through, since API endpoints refuse requests from other sites",
-        "The API addresses apps and admin tools call behind the scenes, which developers forget to protect",
-        "Only GET endpoints, since another site can't make a browser send a POST",
-        "Only endpoints that return HTML, since JSON responses can't be forged"
+        "The pages you click through, since API endpoints refuse other sites",
+        "The API and admin addresses apps call, which developers forget to protect",
+        "GET endpoints, since another site can't make a browser send a POST",
+        "Endpoints that return HTML, since JSON responses can't be forged"
       ],
       "correct": 1,
       "explain": "Instacart's delivery-zone POST went to an admin-site address that nothing protected. Hidden API and admin endpoints are easy for developers to forget."
@@ -66,7 +66,7 @@
       "options": [
         "The img tag ran JavaScript that called the disconnect function",
         "The page read the owner's cookie and replayed it from the attacker's server",
-        "The browser sent the GET with the owner's Shopify cookie while trying to load the picture",
+        "The browser sent the GET with the owner's cookie to load the image",
         "Shopify's server fetched the image and used its own admin session"
       ],
       "correct": 2,
