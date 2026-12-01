@@ -1,126 +1,124 @@
 {
   "questions": [
     {
-      "id": "idor-check",
-      "prompt": "IDOR happens when a site checks who you are, but not whether you're allowed to see this object. What is that missing check called?",
-      "answer": [
-        "authorization",
-        "authorisation",
-        "access control",
-        "authorization check",
-        "an authorization check"
+      "id": "idor-ui-hides-only",
+      "prompt": "Alice's invoice list links only to her own invoices. Typing /invoice?id=1042 into her address bar opens Bob's invoice. Where is the real bug?",
+      "options": [
+        "Invoice numbers are short enough to be counted through",
+        "The list page sends every user's invoice numbers to the browser",
+        "The server never checks that the invoice belongs to the user",
+        "The session cookie is not tied to the browser that sent it"
       ],
-      "hint": "Not authentication, the other one."
+      "correct": 2,
+      "explain": "The list only hides other invoices, so the server has to check ownership on every request. Short numbers and cookie binding are not what exposed Bob."
     },
     {
-      "id": "idor-accounts",
-      "prompt": "How many accounts of your own should you create to test for IDOR safely?",
-      "answer": [
-        "2",
-        "two",
-        "2 accounts",
-        "two accounts"
+      "id": "idor-moneybird-id-source",
+      "prompt": "Moneybird's app-creation request named the business with a long random administration_id. How did the tester get account A's value?",
+      "options": [
+        "Account B opened A's business, and the id showed in the URL",
+        "They counted up from the administration_id of B's own business",
+        "They tried random values until the server accepted one",
+        "It was in the app-creation response for B's own business"
       ],
-      "hint": "Account A and account B."
+      "correct": 0,
+      "explain": "B was an invited user, so opening A's business put its id in the address bar. Random ids can't be counted or guessed, and B's own id says nothing about A's."
     },
     {
-      "id": "idor-random",
-      "prompt": "Does switching to long, random IDs fix an IDOR on its own? Answer yes or no.",
-      "answer": [
-        "no",
-        "no.",
-        "no it does not",
-        "no, it doesn't",
-        "no it doesn't",
-        "no it doesnt",
-        "nope"
+      "id": "idor-pin-guessable",
+      "prompt": "In Binary.com's cashier frame, a pin in the page address picked the account. What made it so easy to abuse?",
+      "options": [
+        "It was the account's creation date, shown on the cashier page",
+        "It was an account number that went up by one per account",
+        "It was the first digits of the account's email address",
+        "It was a short random code that repeated every few weeks"
       ],
-      "hint": "Look at the Moneybird case and the fixes in Task 4."
+      "correct": 1,
+      "explain": "The pin was an account number counting up by one, so another account's pin was easy to guess. It was not a date, part of an email or a random code."
     },
     {
-      "id": "idor-pin",
-      "prompt": "In the Binary.com case, what was the name of the value that identified the account?",
-      "answer": [
-        "pin",
-        "the pin",
-        "pin parameter"
+      "id": "idor-404-disguise",
+      "prompt": "Replaying account A's order requests as account B returns the same short 404 for every id, including ids you know exist. What is the best reading?",
+      "options": [
+        "The orders are safe, since 404 always means the object is missing",
+        "The ids are stale, so guess new ones by counting up",
+        "The server is down, so wait and resend the same requests",
+        "A denial can hide as a 404, so compare the content too"
       ],
-      "hint": "It sounds like the code for a bank card."
+      "correct": 3,
+      "explain": "Some sites hide a denial as a 404 or a 200 error page, so read the content, not just the number. Your ids are known to exist, so stale ids and downtime do not fit."
     },
     {
-      "id": "idor-fix-time",
-      "prompt": "How quickly did Binary.com fix the bug Mahmoud Gamal found?",
-      "answer": [
-        "within a day",
-        "a day",
-        "one day",
-        "1 day",
-        "in a day",
-        "within one day",
-        "within 1 day",
-        "in one day",
-        "in 1 day",
-        "24 hours",
-        "within 24 hours"
+      "id": "idor-uuid-not-fix",
+      "prompt": "A team swaps invoice ids 1041 and 1042 for random UUIDs and changes nothing else. What is still true?",
+      "options": [
+        "Anyone who finds a UUID in a response can read that invoice",
+        "Other users' invoices are now safe, since a UUID cannot be guessed",
+        "Reads are blocked, but editing and deleting invoices are still open",
+        "The endpoint now checks ownership of each UUID on its own"
       ],
-      "hint": "Look at the end of the Binary.com case."
+      "correct": 0,
+      "explain": "Random ids make guessing harder but add no authorization check, so a leaked UUID still opens the invoice. Nothing makes reads safe or adds an ownership check."
     },
     {
-      "id": "idor-uuid",
-      "prompt": "A long, usually random ID like 3f2b8c1e-… is called a ___.",
-      "answer": [
-        "UUID",
-        "a uuid",
-        "uuids"
+      "id": "idor-lookup-through-user",
+      "prompt": "Which lookup in an invoice endpoint removes the IDOR?",
+      "options": [
+        "Find the invoice by id, then check the user is logged in",
+        "Find the invoice by id and the logged-in user together",
+        "Find the invoice by id, then hide the id in the page",
+        "Find the invoice by id after checking it is a number"
       ],
-      "hint": "Four letters."
+      "correct": 1,
+      "explain": "Looking the invoice up through the user means another user's invoice is never found. Checking login, hiding the id or checking its format leaves ownership unasked."
     },
     {
-      "id": "idor-administration-id",
-      "prompt": "In the Moneybird case, which long, random ID named the business in the app-creation request?",
-      "answer": [
-        "administration_id",
-        "administration id",
-        "the administration_id",
-        "administrationid",
-        "administration_id parameter",
-        "the administration id"
+      "id": "idor-delete-test-safe",
+      "prompt": "An endpoint deletes a message by id. Which test of it fits the room's safety advice?",
+      "options": [
+        "As B, read message ids only, since deleting is never allowed",
+        "As B, delete messages 1 to 100 and note which return 200",
+        "As B, delete a test message owned by your own account A",
+        "As B, delete a stranger's message once and then report it"
       ],
-      "hint": "It showed up in the address bar when B opened A's business."
+      "correct": 2,
+      "explain": "Editing and deleting are fair tests, but only on data you created. Reads alone miss the bug, a range hits strangers' data, and one stranger's message is still theirs."
     },
     {
-      "id": "idor-burp",
-      "prompt": "Which proxy tool did Peter Yaworski use to catch the app-creation request in the Moneybird case?",
-      "answer": [
-        "Burp",
-        "burp suite",
-        "burpsuite"
+      "id": "idor-moneybird-missing-check",
+      "prompt": "User B with limited rights sends an app-creation request naming A's administration_id, and an app with full access to A's business is created. Which check was missing?",
+      "options": [
+        "That the administration_id is long and random enough",
+        "That the request came from the browser that logged in",
+        "That the business is shared with only a few invited users",
+        "That this user has full rights on the business named"
       ],
-      "hint": "It's the proxy named in this lesson's tips."
+      "correct": 3,
+      "explain": "The server accepted any administration_id without asking whether B had full rights there. The id's length, the browser and the number of invitees are not the missing check."
     },
     {
-      "id": "idor-200",
-      "prompt": "A 403 of the same size usually means access denied. Which status code with different content may mean you got in?",
-      "answer": [
-        "200",
-        "a 200",
-        "status 200",
-        "200 ok"
+      "id": "idor-safe-next-step",
+      "prompt": "You find that invoice ids count up by one. Which next step fits the room's safety advice?",
+      "options": [
+        "Send A's invoice request from your account B, then stop",
+        "Script requests over every id to measure how many leak",
+        "Check ids just below A's, which may belong to real customers",
+        "Ask a friend to share their invoice id so you can try it"
       ],
-      "hint": "The 'all fine' code."
+      "correct": 0,
+      "explain": "Two accounts you own show the problem without touching strangers. Scripting every id, probing neighbouring ids and borrowing a friend's data all go past your own test data."
     },
     {
-      "id": "idor-lookup",
-      "prompt": "Developers should look objects up through the ___, not by ID alone.",
-      "answer": [
-        "user",
-        "the user",
-        "logged-in user",
-        "the logged-in user",
-        "the logged in user",
-        "logged in user"
+      "id": "idor-moneybird-swap-result",
+      "prompt": "Yaworski started creating an app in B's own business, caught the request, and swapped in A's administration_id. What came out?",
+      "options": [
+        "A read-only copy of A's data inside B's business",
+        "An app with full access to A's business",
+        "An error, since B had only limited rights on A",
+        "An invitation sent to A that A must approve"
       ],
-      "hint": "'This ___'s invoice 1042'."
+      "correct": 1,
+      "explain": "B had full rights in B's own business, so the server accepted the request and created an app with full access to A's. It was not a copy, an error or an invitation."
     }
   ]
 }

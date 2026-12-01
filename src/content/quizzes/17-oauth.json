@@ -1,147 +1,124 @@
 {
   "questions": [
     {
-      "id": "oauth-redirect",
-      "prompt": "Which OAuth parameter tells the sign-in provider where to send the browser, with the code or token, afterwards?",
-      "answer": [
-        "redirect_uri",
-        "redirect uri",
-        "redirect_url",
-        "redirect url",
-        "the redirect_uri",
-        "the redirect uri",
-        "redirecturi",
-        "redirect_uri parameter",
-        "the redirect_uri parameter",
-        "redirect parameter"
+      "id": "oauth-prefix-redirect",
+      "prompt": "Your test app is registered with https://shop.example. The provider rejects https://attacker.example/ but accepts https://shop.example/x. Which value is most likely to deliver tokens to your own server?",
+      "options": [
+        "https://attacker.example/?next=https://shop.example",
+        "https://shop.example.attacker.example/",
+        "https://shop.example/../../callback",
+        "https://shop.example:443/"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "The provider only compared how the address starts, so a name under your own domain that begins with the shop address passes. The other values stay on the shop or fail."
     },
     {
-      "id": "oauth-state",
-      "prompt": "Which OAuth parameter carries a random value that protects against CSRF?",
-      "answer": [
-        "state",
-        "the state parameter",
-        "state parameter",
-        "state value",
-        "the state value"
+      "id": "oauth-fragment-token",
+      "prompt": "In the demo, the provider redirects Bob to https://shop.example.attacker.example/#access_token=AbC123. What must the attacker do to get that token?",
+      "options": [
+        "Read it from the address in the attacker's page",
+        "Swap it for a token using the shop's client secret",
+        "Request it from the provider using only the shop's client ID",
+        "Wait until Bob approves a prompt on the attacker's page"
       ],
-      "hint": "Five letters."
+      "correct": 0,
+      "explain": "With response_type=token the token itself arrives in the address, so the attacker's page just reads it. A client secret is for swapping codes, and Bob had already approved the shop."
     },
     {
-      "id": "oauth-slack",
-      "prompt": "In the Slack case, which part of the redirect address did Slack actually check?",
-      "answer": [
-        "the start",
-        "start",
-        "the beginning",
-        "beginning",
-        "the prefix",
-        "prefix",
-        "only the start",
-        "only the beginning",
-        "the first part",
-        "how it started",
-        "how it starts",
-        "the start of the address",
-        "the beginning of the address",
-        "start of the url",
-        "the start of the url",
-        "only checked the start",
-        "how the address started"
+      "id": "oauth-code-pkce",
+      "prompt": "A redirect_uri flaw leaks Bob's authorization code rather than an access token. What does the attacker still lack?",
+      "options": [
+        "It is valid only from the browser that started sign-in",
+        "It is hidden from the address bar, so it cannot be read",
+        "The app's client secret, or the one-time PKCE secret",
+        "It carries no scope, so it grants nothing even when swapped"
       ],
-      "hint": "google.com.mx was accepted."
+      "correct": 2,
+      "explain": "A code has to be swapped for a token, which needs the client secret or the PKCE secret the app made up for that sign-in. A thief with only the code is stuck."
     },
     {
-      "id": "oauth-at",
-      "prompt": "In the Microsoft case, which character made everything before it count as a username, so the real destination became example.com?",
-      "answer": [
-        "@",
-        "at sign",
-        "the at sign",
-        "at symbol",
-        "the at symbol",
-        "@ sign",
-        "the @ sign",
-        "@ symbol",
-        "at",
-        "the @ character",
-        "@ character",
-        "at character"
+      "id": "oauth-missing-state",
+      "prompt": "A shop's callback accepts any code it is sent and never checks a state value. What does that allow?",
+      "options": [
+        "Reading Bob's access token from the callback address",
+        "Sending Bob's token to an attacker-owned host",
+        "Widening the token's scope beyond what Bob approved",
+        "Making Bob's browser finish the attacker's sign-in"
       ],
-      "hint": "It appears in every email address."
+      "correct": 3,
+      "explain": "state ties the callback to the sign-in Bob started. Without it an attacker can force his browser to finish one they started. Token theft needs a loose redirect_uri."
     },
     {
-      "id": "oauth-scope",
-      "prompt": "In OAuth, what is the word for what a token allows, such as 'read your email address'?",
-      "answer": [
-        "scope",
-        "scopes",
-        "oauth scope",
-        "oauth scopes",
-        "the scope"
+      "id": "oauth-whitton-double-decode",
+      "prompt": "Whitton's wreply value pointed at outlook.office.com%252f@example.com. Microsoft approved it, yet the token reached example.com. What explains this?",
+      "options": [
+        "The redirect decoded it more times than the check did",
+        "The check decoded it more times than the redirect did",
+        "The check ignored everything after the domain name",
+        "The check never decoded the value, so it saw only harmless text"
       ],
-      "hint": "Careful: it has a different meaning in bug bounty programs."
+      "correct": 1,
+      "explain": "The check decoded fully and saw a page on Outlook. The redirect decoded once, so @ made example.com the host. If the redirect had decoded more, the check would have caught it."
     },
     {
-      "id": "oauth-auth-code",
-      "prompt": "A short-lived code the app swaps for an access token behind the scenes is called an ___ code.",
-      "answer": [
-        "authorization",
-        "authorisation",
-        "authorization code",
-        "authorisation code",
-        "an authorization code"
+      "id": "oauth-scope-impact",
+      "prompt": "Two apps have the same redirect_uri flaw. One requests only read-email scope, the other requests full account scope. How do the stolen tokens differ?",
+      "options": [
+        "They are the same, since the flaw decides what a token can do",
+        "The read-email token is useless, since an email address is public",
+        "The full-scope token allows more, since scope limits a token",
+        "The full-scope token expires sooner because it is broader"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 2,
+      "explain": "A token can do only what its scope allows, so the broader scope means more damage. That is why developers should ask for the smallest scopes they need."
     },
     {
-      "id": "oauth-pkce",
-      "prompt": "What is the safeguard called where the app makes up a one-time secret for each sign-in, so a stolen code is useless?",
-      "answer": [
-        "PKCE",
-        "pkce flow"
+      "id": "oauth-open-redirect-chain",
+      "prompt": "The provider accepts any redirect_uri on https://shop.example, with scheme and host checked exactly. Which extra finding lets you collect tokens?",
+      "options": [
+        "A state value that stays the same for every sign-in",
+        "A client secret visible in the shop's JavaScript",
+        "A scope that includes more permissions than the shop needs",
+        "An open redirect on shop.example taking any destination"
       ],
-      "hint": "Four letters."
+      "correct": 3,
+      "explain": "An allowed page that bounces visitors to any address can forward the token to you. The other three are real OAuth weaknesses, but none of them sends a token to your server."
     },
     {
-      "id": "oauth-wreply",
-      "prompt": "In the Microsoft case, which parameter named where to send the login token afterwards?",
-      "answer": [
-        "wreply",
-        "the wreply parameter",
-        "wreply parameter"
+      "id": "oauth-safe-proof",
+      "prompt": "Which proof of a loose redirect_uri fits the room's safe-testing advice?",
+      "options": [
+        "A token from your own test app reaching your own server",
+        "A colleague's token captured on your server, then revoked",
+        "A leaked client secret from a public repo, used once",
+        "Several users' tokens collected to show the scale"
       ],
-      "hint": "Look at the Microsoft case."
+      "correct": 0,
+      "explain": "Register your own test app and use only your own accounts on both sides. A colleague's token, a secret you did not create or other users' tokens all go beyond that."
     },
     {
-      "id": "oauth-exact",
-      "prompt": "Developers should compare the address the provider sends the browser back to with the registered one ___, with nothing extra allowed.",
-      "answer": [
-        "exactly",
-        "exact",
-        "exact match",
-        "an exact match",
-        "in full",
-        "strictly",
-        "strict",
-        "a strict match",
-        "strict match"
+      "id": "oauth-exact-uri-fix",
+      "prompt": "Which redirect_uri policy fixes the Slack-style bug?",
+      "options": [
+        "Register the domain and allow any path beneath it",
+        "Register the domain and allow any subdomain of it",
+        "Register exact full URIs and compare them whole",
+        "Register a prefix and reject values with a dot after it"
       ],
-      "hint": "The opposite of loosely."
+      "correct": 2,
+      "explain": "Exact registration and whole-value comparison leave nothing to extend. Allowing any path or subdomain keeps room for open redirects and lookalikes, and a dot rule misses other tricks."
     },
     {
-      "id": "oauth-client-id",
-      "prompt": "Which OAuth value is the app's public name with the provider?",
-      "answer": [
-        "client id",
-        "client_id",
-        "the client id",
-        "the client_id",
-        "clientid"
+      "id": "oauth-subdomain-wildcard",
+      "prompt": "The provider accepts any redirect_uri on a subdomain of shop.example. Which discovery turns that into stolen tokens?",
+      "options": [
+        "A subdomain whose TLS certificate is about to expire",
+        "A forgotten subdomain that you can claim as your own",
+        "A subdomain that returns the same page as www",
+        "A subdomain hosted by a different cloud provider than www"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "The room notes that a different subdomain of the allowed site is useful if you control one. Expiry, identical pages and a different host do not hand tokens to you."
     }
   ]
 }

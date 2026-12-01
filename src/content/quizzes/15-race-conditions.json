@@ -1,139 +1,124 @@
 {
   "questions": [
     {
-      "id": "race-name",
-      "prompt": "A bug where the result depends on which of several requests that arrive almost together finishes first is called a ___.",
-      "answer": [
-        "race condition",
-        "a race condition",
-        "race",
-        "race conditions"
+      "id": "race-coupon-both-pass",
+      "prompt": "Two identical apply-coupon requests for a single-use code arrive at nearly the same moment, and both succeed. What most likely happened?",
+      "options": [
+        "The first response was cached and served again to the second request",
+        "Both checks saw the coupon as unused before either update ran",
+        "Both requests shared one session, so one overwrote the other",
+        "The expiry date was checked after the discount was applied"
       ],
-      "hint": "Think of runners, where whoever finishes first wins."
+      "correct": 1,
+      "explain": "Both requests read the coupon as unused before either saved it as used. Caching, a shared session or the order of an expiry check would not let a second use through."
     },
     {
-      "id": "race-parallel",
-      "prompt": "To test for this kind of bug, you send several requests so they all arrive together. What's the word for sending them like that?",
-      "answer": [
-        "in parallel",
-        "parallel",
-        "simultaneously",
-        "simultaneous",
-        "at the same time",
-        "at the same moment",
-        "concurrently",
-        "concurrent",
-        "parallel requests",
-        "concurrent requests",
-        "simultaneous requests",
-        "at once",
-        "all at once"
+      "id": "race-shopify-old-link",
+      "prompt": "While Emek's change to the employee's address was still running, an older confirmation link was opened in another tab. Why did that confirm the employee's address?",
+      "options": [
+        "The link confirmed whichever address the account held when clicked",
+        "The slow request let him read the employee's own confirmation email",
+        "The old link already carried the employee's address inside its token",
+        "The slow request made the server ignore the confirmation link's expiry"
       ],
-      "hint": "The opposite of one after another."
+      "correct": 0,
+      "explain": "The old link acted on the account's current email, which had already changed. Emek never read the employee's mail, and the link was issued for Emek's own address."
     },
     {
-      "id": "race-fix",
-      "prompt": "What can a site use to make a second request wait until the first has finished with the same record?",
-      "answer": [
-        "lock",
-        "a lock",
-        "locks",
-        "locking",
-        "a database lock",
-        "database locks",
-        "a lock on the record",
-        "locking the record",
-        "transaction",
-        "a transaction",
-        "database transaction",
-        "a database transaction"
+      "id": "race-fix-one-step",
+      "prompt": "A single-use coupon can be applied twice by parallel requests. Which server change stops it?",
+      "options": [
+        "Disable the apply button after the first click in the page",
+        "Check whether the coupon is used twice before applying it",
+        "Mark it used only if still unused, in one database step",
+        "Allow only a few coupon requests per minute from each IP"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 2,
+      "explain": "A conditional update in one database step leaves no gap to slip through. A disabled button is client-side, a double check still has a gap, and two requests stay under any rate limit."
     },
     {
-      "id": "race-shopify",
-      "prompt": "In the Shopify case, which address did Tanner Emek get marked as confirmed?",
-      "answer": [
-        "the employee's email",
-        "the employee’s email",
-        "the employee's address",
-        "an employee's email",
-        "employee's email",
-        "employee email",
-        "the employee",
-        "employees email",
-        "the employees email address",
-        "the store employee's email",
-        "a store employee's email",
-        "the employee's email address"
+      "id": "race-invite-outcome",
+      "prompt": "Yaworski accepted one single-use HackerOne invite from two test accounts at the same moment. What was the result?",
+      "options": [
+        "The first account joined and the second received admin rights",
+        "The invite stayed valid and could be used a third time later",
+        "One account joined twice, showing as a duplicate member",
+        "Both accounts joined the program from the one invite"
       ],
-      "hint": "Someone else's address, at a store."
+      "correct": 3,
+      "explain": "Both accepts passed the check before the invite was marked used, so both accounts joined. The report shows no extra rights, no later reuse and no duplicate member."
     },
     {
-      "id": "race-atomic",
-      "prompt": "Making the check and the update one database step, with nothing able to slip in between, is called doing it ___.",
-      "answer": [
-        "atomically",
-        "atomic",
-        "atomic update",
-        "atomic operation",
-        "an atomic update"
+      "id": "race-safe-proof",
+      "prompt": "A gift-card redeem endpoint looks raceable. Which proof is the smallest one that still shows the bug?",
+      "options": [
+        "A handful of parallel requests on your own test card, then stop",
+        "Hundreds of parallel requests, to be certain the limit breaks",
+        "A handful of parallel requests on a friend's card, with their consent",
+        "One request every second for an hour on your own test card"
       ],
-      "hint": "It's about not splitting something up."
+      "correct": 0,
+      "explain": "A few parallel requests on your own test data show the limit can be beaten. A flood or a friend's card goes past that, and requests one second apart never overlap."
     },
     {
-      "id": "race-transaction",
-      "prompt": "Tanner Emek said Shopify wasn't properly using a database ___ to make several updates happen as one.",
-      "answer": [
-        "transaction",
-        "a transaction",
-        "database transaction",
-        "transactions"
+      "id": "race-widest-gap",
+      "prompt": "You are choosing which request to race. Which kind gives a race the most room?",
+      "options": [
+        "One served from cache, skipping the database check",
+        "One that reads the record and returns it unchanged",
+        "One that runs a slow background job before saving",
+        "One that redirects after a quick single-field update"
       ],
-      "hint": "It's in the Shopify case."
+      "correct": 2,
+      "explain": "A slow background job before the update stretches the time between check and update. Cached reads, plain reads and quick updates leave little room for a second request."
     },
     {
-      "id": "race-invite",
-      "prompt": "In the HackerOne case, two accounts were added using one single-use ___ link.",
-      "answer": [
-        "invite",
-        "invitation",
-        "an invite",
-        "invite link"
+      "id": "race-shopify-transaction",
+      "prompt": "Emek's report blamed Shopify for not properly using which safeguard when the account's email was updated?",
+      "options": [
+        "A CSRF token on the email form",
+        "A database transaction around the updates",
+        "A rate limit on partner email changes",
+        "A longer, harder-to-guess confirmation token"
       ],
-      "hint": "What you send someone to join a program."
+      "correct": 1,
+      "explain": "A transaction makes several updates happen as one, so the old link could not confirm a half-changed account. The other three do not close that gap."
     },
     {
-      "id": "race-repeater",
-      "prompt": "Which Burp tool can fire a group of requests together?",
-      "answer": [
-        "Repeater",
-        "burp repeater",
-        "the repeater"
+      "id": "race-invite-order",
+      "prompt": "Which order of steps for accepting a single-use invite can still be raced?",
+      "options": [
+        "Mark the invite used only if it is unused, then add the user",
+        "Lock the invite record, add the user, mark it used, then unlock",
+        "Record the invite as used under a unique rule, then add the user",
+        "Read the invite, add the user, then mark the invite used"
       ],
-      "hint": "It resends requests."
+      "correct": 3,
+      "explain": "Reading, adding and marking as three separate steps leaves a gap. The other orders make the check and the use one step, hold a lock or let the database refuse a second use."
     },
     {
-      "id": "race-unique",
-      "prompt": "A ___ rule in the database means a coupon simply can't be recorded as used twice.",
-      "answer": [
-        "unique",
-        "unique rule",
-        "unique constraint",
-        "a unique rule"
+      "id": "race-parallel-test",
+      "prompt": "Your one-at-a-time retries of a single-use limit are always blocked after the first. What change to your testing actually tests for a race?",
+      "options": [
+        "Send the same requests faster, one after another, from a script",
+        "Send the requests as a group released at the same moment",
+        "Repeat the test from two accounts, one after the other",
+        "Wait for the limit to reset, then send them again"
       ],
-      "hint": "Look at the fixes in Task 4."
+      "correct": 1,
+      "explain": "A race needs requests in flight together, such as a group sent at once from Burp Repeater. Faster or repeated sequential requests still arrive one at a time."
     },
     {
-      "id": "race-coupon",
-      "prompt": "In the demo, a $50 coupon meant for one use took how many dollars off?",
-      "answer": [
-        "100",
-        "$100",
-        "100 dollars",
-        "$100 off"
+      "id": "race-atomic-meaning",
+      "prompt": "A fix note says the check and the update must be atomic. What does that mean?",
+      "options": [
+        "Done all at once, with nothing able to slip in between",
+        "Done later by a background job, after the reply is sent",
+        "Done twice, once before and once after the request",
+        "Done in the browser before the request is sent"
       ],
-      "hint": "Count how many times it was applied."
+      "correct": 0,
+      "explain": "Atomic means one indivisible step, so a second request cannot land between check and update. Deferring, repeating or moving the work to the browser leaves the gap open."
     }
   ]
 }

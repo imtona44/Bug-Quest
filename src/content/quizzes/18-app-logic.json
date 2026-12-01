@@ -1,136 +1,124 @@
 {
   "questions": [
     {
-      "id": "logic-where",
-      "prompt": "Hiding a button in the page isn't a real permission check. Where must the check happen?",
-      "answer": [
-        "server",
-        "on the server",
-        "the server",
-        "server side",
-        "server-side",
-        "back end",
-        "the back end",
-        "back-end",
-        "the back-end",
-        "backend",
-        "the backend",
-        "on the back end"
+      "id": "app-logic-hidden-form-test",
+      "prompt": "A limited staff account no longer sees the notification-phone form. Which test shows whether the server enforces that permission?",
+      "options": [
+        "Replay the admin's saved request using the limited session",
+        "Compare the admin's page and the limited page side by side",
+        "Check whether the form's fields are validated in the page",
+        "Resend the saved request many times to look for a rate limit"
       ],
-      "hint": "Not in the front end."
+      "correct": 0,
+      "explain": "Only a request sent to the server tests the server. Comparing pages or page scripts tests the front end, and a rate limit is a different control."
     },
     {
-      "id": "logic-permission",
-      "prompt": "In the Shopify case, which permission had been taken away from the staff account?",
-      "answer": [
-        "settings",
-        "the settings permission",
-        "settings permission",
-        "settings permissions",
-        "the settings",
-        "all permissions",
-        "all of them"
+      "id": "app-logic-role-field-safe",
+      "prompt": "You add \"role\":\"admin\" to a profile save on your own test account, and a later page load shows you as admin. What next fits the room's safety advice?",
+      "options": [
+        "Use the admin rights to read other users' data and show impact",
+        "Keep the admin rights until the fix ships, in case of retests",
+        "Report it right away, without using the new rights",
+        "Test a few more fields, like verified, before reporting"
       ],
-      "hint": "It controls the store's setup."
+      "correct": 2,
+      "explain": "Prove it with the smallest harmless step, then report instead of using the new rights. Reading data, keeping the rights or testing more fields goes past that."
     },
     {
-      "id": "config-s3",
-      "prompt": "In the HackerOne case, what could any logged-in Amazon user do to the misconfigured bucket?",
-      "answer": [
-        "write files",
-        "write",
-        "write to it",
-        "upload files",
-        "add files",
-        "write files to it",
-        "write a file",
-        "writing files",
-        "write to the bucket",
-        "upload a file",
-        "upload"
+      "id": "app-logic-bucket-misconfig",
+      "prompt": "Writing a test file to hackerone-attachments was refused, but a similarly named bucket accepted one. What was the misconfiguration in that bucket?",
+      "options": [
+        "The bucket could be read by anyone on the internet",
+        "The bucket accepted writes from any AWS account",
+        "The bucket's name could be worked out from HackerOne's own",
+        "The bucket stored attachments with no encryption at rest"
       ],
-      "hint": "The opposite of reading."
+      "correct": 1,
+      "explain": "Any AWS account, free to create, could write to it. The bucket was not publicly readable, a guessable name was only the clue, and encryption is not in the report."
     },
     {
-      "id": "logic-mass",
-      "prompt": "Saving every field a request contains, even ones like 'role', is called mass ___.",
-      "answer": [
-        "assignment",
-        "mass assignment"
+      "id": "app-logic-skip-confirm-fix",
+      "prompt": "Requesting /order/confirm straight after the address step creates a paid order without the payment step. Which fix closes it?",
+      "options": [
+        "Hide the confirm link until the payment page is complete",
+        "Rename /order/confirm to a path that nobody can easily guess",
+        "Add a random token to the confirm link in the page",
+        "Make the server check payment is complete on that request"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 3,
+      "explain": "The server must refuse the request itself. Hiding the link, renaming the path or adding a token still lets a direct request skip payment."
     },
     {
-      "id": "logic-github",
-      "prompt": "In 2012, Egor Homakov showed Rails' risky 'save every field' default on which site?",
-      "answer": [
-        "GitHub",
-        "git hub"
+      "id": "app-logic-client-price",
+      "prompt": "A cart request carries price=49.00 in its body, and the page shows that price. Which test checks whether the server trusts the page?",
+      "options": [
+        "Send the request with price=1.00 and see what total is charged",
+        "Send the same request twice and see if the discount stacks",
+        "Replace the product id with one from another account's cart",
+        "Resend the request without the session cookie and see the reply"
       ],
-      "hint": "A famous site for sharing code."
+      "correct": 0,
+      "explain": "Changing a value the page controls shows whether the server trusts it. Repeating tests a race, other ids test IDOR, and dropping the cookie tests authentication."
     },
     {
-      "id": "logic-allowlist",
-      "prompt": "To stop requests setting fields like 'role', developers save only the fields on an ___ of expected ones.",
-      "answer": [
-        "allow-list",
-        "allow list",
-        "allowlist",
-        "an allow-list",
-        "whitelist"
+      "id": "app-logic-bucket-risk",
+      "prompt": "That bucket could not be read publicly, only written to. What was the reported risk?",
+      "options": [
+        "Anyone could download attachments from other reports",
+        "Anyone could take over the AWS account that owned it",
+        "A harmful file could be planted for an employee to open",
+        "A competitor could register the same bucket name instead"
       ],
-      "hint": "The opposite of a block list."
+      "correct": 2,
+      "explain": "Since it wasn't publicly readable, the risk was a planted file a HackerOne employee might open. The case shows no downloads, account takeover or name squatting."
     },
     {
-      "id": "logic-endpoint",
-      "prompt": "An address on a site that a request is sent to is called an ___.",
-      "answer": [
-        "endpoint",
-        "an endpoint",
-        "end point",
-        "api endpoint"
+      "id": "app-logic-config-vs-logic",
+      "prompt": "Which of these is a configuration bug rather than an application logic bug?",
+      "options": [
+        "A refund endpoint that never checks who owns each order",
+        "A storage bucket that lets any AWS account write files",
+        "A confirm step that works without the payment step",
+        "A cart that trusts the price sent from the page"
       ],
-      "hint": "It's in the Words to know list."
+      "correct": 1,
+      "explain": "Configuration bugs are wrong settings in a service the site uses, like open cloud storage. The other three are mistakes in the site's own rules."
     },
     {
-      "id": "logic-phone",
-      "prompt": "In the Shopify case, what did the staff member add to receive order notifications?",
-      "answer": [
-        "phone",
-        "a phone",
-        "phone number",
-        "a phone number",
-        "mobile device",
-        "a mobile device"
+      "id": "app-logic-default-password",
+      "prompt": "An admin login on a live target looks like it still uses a vendor default password. What fits the room's safety advice?",
+      "options": [
+        "Log in with the default, then browse settings to show impact",
+        "Try a list of common defaults with a script until one works",
+        "Skip it, since a default password is never a reportable bug",
+        "Report it, trying the default only if the rules allow"
       ],
-      "hint": "A device you carry around."
+      "correct": 3,
+      "explain": "Default passwords are a real configuration bug, but logging in to a real system needs the rules to allow it or you ask first. Browsing, guessing lists or skipping it are wrong."
     },
     {
-      "id": "logic-replay",
-      "prompt": "Sending a captured request again, usually with a tool like Burp, is called ___ it.",
-      "answer": [
-        "replaying",
-        "replay",
-        "replayed",
-        "replaying it",
-        "replay it"
+      "id": "app-logic-allow-list",
+      "prompt": "A profile save stores every field in the request, so \"role\":\"admin\" sticks. Which server change stops that?",
+      "options": [
+        "Save only the fields the form is expected to send",
+        "Remove the role field from the profile page's form",
+        "Reject any request that contains more than five fields",
+        "Encrypt the role value before the page sends it"
       ],
-      "hint": "Look at the first bullet in Task 4."
+      "correct": 0,
+      "explain": "An allow-list means unexpected fields are never saved. The form can be bypassed, a field count is arbitrary, and an encrypted value could still be saved."
     },
     {
-      "id": "logic-debug-page",
-      "prompt": "Open cloud storage, a default password left in place, and which kind of page left switched on are all configuration bugs?",
-      "answer": [
-        "debug",
-        "debug page",
-        "a debug page",
-        "debug pages",
-        "the debug page",
-        "status page",
-        "status pages",
-        "a status page"
+      "id": "app-logic-shopify-proof",
+      "prompt": "What did rms observe that showed Shopify's Settings permission only controlled the page?",
+      "options": [
+        "The form reappeared when rms reloaded the limited account's page",
+        "The replay worked, and a test order reached the phone",
+        "The server answered 403 and listed the missing permission",
+        "The replay returned the full-access account's session cookie"
       ],
-      "hint": "Developers use it to find their own mistakes, and should turn it off before going live."
+      "correct": 1,
+      "explain": "The saved request worked for an account with no permissions, and the phone got a test order. So only the page, not the server, enforced the permission."
     }
   ]
 }
