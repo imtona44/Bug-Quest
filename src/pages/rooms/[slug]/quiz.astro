@@ -1,9 +1,9 @@
 ---
 import QuizLayout from '../../../layouts/QuizLayout.astro';
-import { getBanks, getRooms } from '../../../lib/rooms';
+import { getRawBanks, getRooms } from '../../../lib/rooms';
 
 export async function getStaticPaths() {
-  const [rooms, banks] = await Promise.all([getRooms(), getBanks()]);
+  const [rooms, banks] = await Promise.all([getRooms(), getRawBanks()]);
   return rooms
     .map((room, i) => ({ room, next: rooms[i + 1], bank: banks[room.id] ?? [] }))
     .filter(({ bank }) => bank.length > 0)

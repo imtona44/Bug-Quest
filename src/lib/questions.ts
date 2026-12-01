@@ -15,10 +15,6 @@ export function toQuestion(raw: Question | LegacyQuestion, bank: readonly (Quest
     .map((q) => (isNew(q) ? q.options[q.correct] : first(q.answer)))
     .filter((o, i, all) => o !== right && all.indexOf(o) === i)
     .slice(0, 3);
+  if (others.length < 3) throw new Error(`Bank too small to build options for ${raw.id}`);
   return { id: raw.id, prompt: raw.prompt, options: [right, others[0], others[1], others[2]], correct: 0, explain: `The answer is ${right}.` };
-}
-
-/** For the old typed-answer UI until Task 5 replaces it. */
-export function toLegacy(q: Question): LegacyQuestion {
-  return { id: q.id, prompt: q.prompt, answer: [q.options[q.correct]], hint: q.explain };
 }

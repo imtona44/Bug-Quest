@@ -1,7 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ITEMS_KEY, LESSON_KEY, addItem, claimLessonBonus, clampItems, getItems, pickBonus, spendItem, subscribeItems } from '../../src/lib/items';
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
 
 describe('items', () => {
   it('clamps junk to 0..3 and treats broken data as empty', () => {
@@ -33,6 +34,22 @@ describe('items', () => {
   it('picks a bonus kind that is not full, or null', () => {
     expect(pickBonus({ fifty: 3, swap: 3, heal: 1 }, () => 0)).toBe('heal');
     expect(pickBonus({ fifty: 3, swap: 3, heal: 3 })).toBeNull();
+  });
+  it('keeps working in memory when storage is blocked or a write fails', async () => {
+    vi.resetModules();
+    const m = await import('../../src/lib/items');
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    expect(m.addItem('swap')).toBe('added');
+    expect(m.getItems().swap).toBe(1); // newer than storage, so memory wins
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(m.addItem('swap')).toBe('added');
+    expect(m.getItems().swap).toBe(2);
+    expect(m.spendItem('swap')).toBe(true);
+    expect(m.getItems().swap).toBe(1);
   });
   it('grants the lesson bonus once per room', () => {
     const first = claimLessonBonus('xss', () => 0);

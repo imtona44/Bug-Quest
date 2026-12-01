@@ -98,7 +98,10 @@ describe('items', () => {
   });
   it('advance resets the item lock, 50/50 removals and the option order', () => {
     let s = useFifty(startBattle(bank, [], seeded()), seeded(4));
+    const before = s.order;
     s = advance(choose(s, current(s).correct, false).state, seeded(9));
+    expect([...s.order].sort()).toEqual([0, 1, 2, 3]);
+    expect(s.order).not.toEqual(before);
     expect(s.itemUsed).toBe(false);
     expect(s.removed).toEqual([]);
     expect(s.index).toBe(1);

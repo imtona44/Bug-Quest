@@ -36,7 +36,7 @@ describe('stars and clearing come from the best run', () => {
   it('a 0-star win still counts as cleared', () => {
     expect(isCleared({ xss: 0 }, levels[1], ['xss'])).toBe(true);
     expect(clearedCount({ xss: 0 }, levels, ['xss'])).toBe(1);
-    expect(continueLevel(levels, { basics: 1, xss: 0 }, ['xss'])?.id).not.toBe('xss');
+    expect(continueLevel(levels, { basics: 1, xss: 0 }, ['xss'])?.id).toBe('sqli');
   });
   it('totals stars over levels with questions', () => {
     expect(starTotals({ basics: 3, xss: 1 }, [...levels, lv('empty', 4, 0)])).toEqual({ got: 4, max: 9 });

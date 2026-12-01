@@ -15,8 +15,9 @@ export default function ContinueButton({ levels }: Props) {
     const update = () => {
       const p = getProgress();
       const best = getBest(p);
-      const started = levels.some((l) => solvedIn(p, l) > 0 || levelStars(best, l) > 0);
-      const next = continueLevel(levels, best, getCleared());
+      const cleared = getCleared();
+      const started = cleared.length > 0 || levels.some((l) => solvedIn(p, l) > 0 || levelStars(best, l) > 0);
+      const next = continueLevel(levels, best, cleared);
       if (!started) setTarget({ label: '▶ START', href: first.href });
       else if (next) setTarget({ label: `▶ CONTINUE: LEVEL ${next.n}`, href: next.href });
       else setTarget({ label: '▶ PLAY AGAIN', href: first.href });

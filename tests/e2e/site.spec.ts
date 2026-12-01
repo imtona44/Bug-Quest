@@ -1225,3 +1225,18 @@ test.describe('wandering bug', () => {
     await expect(page.locator('.wander-bug')).toHaveCount(0);
   });
 });
+
+test('the fight shows the bank hint and accepts an alternate spelling', async ({ page }) => {
+  await seed(page, {});
+  await page.goto('/rooms/xss/quiz/');
+  // Every xss question lists at least two accepted answers, so whichever one is drawn first works.
+  const id = await currentQuestion(page);
+  const q = bankOf(fileOf('xss')).find((x) => x.id === id)!;
+  const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+  expect(answers.length).toBeGreaterThanOrEqual(2);
+  const boss = page.getByTestId('boss');
+  await boss.getByRole('button', { name: 'Hint' }).click();
+  await expect(boss.locator('.question-hint')).toHaveText(`Hint: ${q.hint}`);
+  await submitAnswer(page, answers[1]);
+  await expect(boss.locator('[aria-live="polite"]')).toHaveText(`Correct. Question 2 of ${runSizeOf('xss')}.`);
+});

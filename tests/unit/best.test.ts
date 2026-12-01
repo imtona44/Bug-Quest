@@ -82,15 +82,26 @@ describe('recordRun', () => {
     expect(getBest({})).toEqual({ xss: 2 });
   });
 });
-
-import { CLEARED_KEY, getCleared, markCleared } from '../../src/lib/best';
 describe('cleared levels', () => {
-  it('records a level once and survives broken storage', () => {
-    localStorage.clear();
+  it('records a level once and survives broken storage', async () => {
+    const { CLEARED_KEY, getCleared, markCleared } = await load();
     markCleared('xss');
     markCleared('xss');
     expect(getCleared()).toEqual(['xss']);
     localStorage.setItem(CLEARED_KEY, 'nope');
     expect(getCleared()).toEqual([]);
+  });
+  it('falls back to memory when storage is blocked or a write fails', async () => {
+    const { getCleared, markCleared } = await load();
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('full');
+    });
+    markCleared('xss');
+    expect(getCleared()).toEqual(['xss']);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    markCleared('sqli');
+    expect(getCleared()).toEqual(['xss', 'sqli']);
   });
 });

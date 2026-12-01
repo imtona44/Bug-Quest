@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toLegacy, toQuestion, type LegacyQuestion } from '../../src/lib/questions';
+import { toQuestion, type LegacyQuestion } from '../../src/lib/questions';
 
 const legacy: LegacyQuestion[] = ['a', 'b', 'c', 'd', 'e'].map((x) => ({ id: x, prompt: `P ${x}`, answer: [x.toUpperCase(), `${x}2`], hint: 'h' }));
 
@@ -15,8 +15,7 @@ describe('toQuestion', () => {
     expect(q.options.filter((o) => ['A', 'C', 'D', 'E'].includes(o))).toHaveLength(3);
     expect(q.explain).toBe('The answer is B.');
   });
-  it('toLegacy round-trips the right answer for the old UI', () => {
-    const q = toQuestion(legacy[0], legacy);
-    expect(toLegacy(q)).toEqual({ id: 'a', prompt: 'P a', answer: ['A'], hint: 'The answer is A.' });
+  it('throws when the bank has too few distinct other answers', () => {
+    expect(() => toQuestion(legacy[0], legacy.slice(0, 3))).toThrow('Bank too small to build options for a');
   });
 });
