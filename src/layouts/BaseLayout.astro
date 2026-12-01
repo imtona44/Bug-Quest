@@ -16,8 +16,9 @@ interface Props {
   title: string;
   description: string;
   bug?: boolean;
+  music?: 'boss';
 }
-const { title, description, bug = false } = Astro.props;
+const { title, description, bug = false, music } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
 const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 ---
@@ -58,7 +59,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       } catch {}
     </script>
   </head>
-  <body>
+  <body data-music={music}>
     <Sky />
     <PixelWipe />
     <a class="skip" href="#main">Skip to content</a>

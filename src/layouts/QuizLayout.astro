@@ -21,7 +21,7 @@ const level = levels.find((l) => l.id === room.id)!;
 const nextLevel = next ? levels.find((l) => l.id === next.id) : undefined;
 const runSize = Math.min(RUN_SIZE, bank.length);
 ---
-<BaseLayout title={`Boss: ${d.title}`} description={`Boss questions for ${d.title}. ${d.summary}`}>
+<BaseLayout title={`Boss: ${d.title}`} description={`Boss questions for ${d.title}. ${d.summary}`} music="boss">
   <nav class="level-strip pixel" aria-label="Breadcrumb">
     <a href={level.href}>◀ BACK TO CHAPTER</a>
     <span aria-hidden="true">·</span>

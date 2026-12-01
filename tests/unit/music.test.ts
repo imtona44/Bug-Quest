@@ -8,6 +8,7 @@ class FakeCtx {
   static resumes = 0;
   static targets = 0;
   static suspends = 0;
+  static freqs: number[] = [];
   state = 'running';
   currentTime = 0;
   sampleRate = 8000;
@@ -29,7 +30,8 @@ class FakeCtx {
     return { gain: this.param(), connect: (n: unknown) => n };
   }
   createOscillator() {
-    return { type: '', frequency: this.param(), connect: (n: unknown) => n, start: (t: number) => { FakeCtx.starts++; FakeCtx.lastAt = t; }, stop() {} };
+    const frequency = { ...this.param(), setValueAtTime: (f: number) => { FakeCtx.freqs.push(f); } };
+    return { type: '', frequency, connect: (n: unknown) => n, start: (t: number) => { FakeCtx.starts++; FakeCtx.lastAt = t; }, stop() {} };
   }
   resume() {
     FakeCtx.resumes++;
@@ -62,7 +64,19 @@ afterEach(() => {
   FakeCtx.resumes = 0;
   FakeCtx.targets = 0;
   FakeCtx.suspends = 0;
+  FakeCtx.freqs = [];
+  delete document.body.dataset.music;
 });
+
+// A fake audio clock that only moves when the test pushes it.
+function clockedCtx(get: () => number) {
+  return class extends FakeCtx {
+    constructor() {
+      super();
+      Object.defineProperty(this, 'currentTime', { get });
+    }
+  };
+}
 
 describe('music switch', () => {
   it('is off by default', async () => {
@@ -109,6 +123,63 @@ describe('playlist', () => {
       expect(t.bass.length, t.name).toBe(8);
       expect(t.bpm, t.name).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('boss track', () => {
+  it('has 16 lead steps, 8 bass steps and a fast tempo', async () => {
+    const { BOSS_TRACK } = await load();
+    expect(BOSS_TRACK.lead.length).toBe(16);
+    expect(BOSS_TRACK.bass.length).toBe(8);
+    expect(BOSS_TRACK.bpm).toBeGreaterThanOrEqual(140);
+  });
+
+  it('plays on a boss page, starting with its first lead note', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    document.body.dataset.music = 'boss';
+    const { BOSS_TRACK, setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(500);
+    expect(FakeCtx.freqs[0]).toBe(BOSS_TRACK.lead[0]);
+    stopMusic();
+  });
+
+  it('still plays the boss track after a stop and start', async () => {
+    let now = 0;
+    vi.stubGlobal('AudioContext', clockedCtx(() => now));
+    document.body.dataset.music = 'boss';
+    const { BOSS_TRACK, setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    stopMusic();
+    FakeCtx.freqs = [];
+    now = 50;
+    startMusic();
+    vi.advanceTimersByTime(200);
+    expect(FakeCtx.freqs[0]).toBe(BOSS_TRACK.lead[0]);
+    stopMusic();
+  });
+
+  it('never advances or writes the rotation, even after many loops', async () => {
+    let now = 0;
+    vi.stubGlobal('AudioContext', clockedCtx(() => now));
+    document.body.dataset.music = 'boss';
+    sessionStorage.setItem('bq-music-track', '2');
+    const { LOOPS_PER_TRACK, BOSS_TRACK, setMusicOn, startMusic, stopMusic, TRACK_KEY } = await load();
+    expect(TRACK_KEY).toBe('bq-music-track');
+    setMusicOn(true);
+    startMusic();
+    // Each tick schedules about 0.3 s of music, so 400 half-second ticks is far more than 16 * LOOPS_PER_TRACK steps.
+    const eighth = 60 / BOSS_TRACK.bpm / 2;
+    expect(400 * 0.5).toBeGreaterThan(16 * LOOPS_PER_TRACK * eighth);
+    for (let i = 0; i < 400; i++) {
+      now += 0.5;
+      vi.advanceTimersByTime(60);
+    }
+    stopMusic();
+    expect(sessionStorage.getItem(TRACK_KEY)).toBe('2');
   });
 });
 

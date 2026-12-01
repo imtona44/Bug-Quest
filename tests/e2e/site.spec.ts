@@ -585,6 +585,15 @@ test('XSS chapter room: step through the attack, then head to the boss', async (
   await expect(page.locator('.boss-note')).toHaveText(`${runSizeOf('xss')} questions · 3 hearts · +100 XP each`);
 });
 
+test('only boss pages ask for the boss music', async ({ page }) => {
+  await page.goto('/rooms/xss/quiz/');
+  await expect(page.locator('body[data-music="boss"]')).toHaveCount(1);
+  for (const path of ['/rooms/xss/', '/']) {
+    await page.goto(path);
+    await expect(page.locator('body')).not.toHaveAttribute('data-music', /.*/);
+  }
+});
+
 test('a clean boss fight clears the level with three stars', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/xss/quiz/');

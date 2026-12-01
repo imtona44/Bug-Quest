@@ -25,6 +25,10 @@ export const TRACKS: Track[] = [
   { name: 'Bug hunt', bpm: 112, wave: 'square', lead: [330, 0, 392, 330, 0, 440, 392, 0, 330, 0, 494, 440, 392, 0, 330, 294], bass: [82, 82, 98, 98, 110, 110, 98, 98] },
 ];
 
+/** Original driving minor loop for boss fights. Not part of the rotation. */
+export const BOSS_TRACK: Track = { name: 'Boss', bpm: 150, wave: 'square', lead: [220, 0, 262, 220, 0, 330, 311, 0, 220, 0, 262, 294, 330, 0, 311, 262], bass: [55, 55, 55, 55, 65, 65, 58, 58] };
+const bossPage = () => typeof document !== 'undefined' && document.body?.dataset.music === 'boss';
+
 let memoryOn: boolean | null = null;
 let writeFailed = false;
 
@@ -137,7 +141,8 @@ export function startMusic(): void {
     let at = a.currentTime + 0.1;
     timer = setInterval(() => {
       try {
-        const t = TRACKS[track];
+        const boss = bossPage();
+        const t = boss ? BOSS_TRACK : TRACKS[track];
         const len = 60 / t.bpm / 2; // an eighth note
         if (at < a.currentTime) at = a.currentTime + 0.05; // after a stall, don't play catch-up
         while (at < a.currentTime + 0.3) {
@@ -148,7 +153,9 @@ export function startMusic(): void {
           if (t.pad && k % 8 === 0) note(a, (t.lead[(k + 4) % 16] || 440) / 2, at, len * 7, 'sine', 0.25);
           at += len;
           step++;
-          if (step >= 16 * LOOPS_PER_TRACK) {
+          if (boss) {
+            if (step >= 16) step = 0;
+          } else if (step >= 16 * LOOPS_PER_TRACK) {
             step = 0;
             track = nextTrack(track);
             writeTrack(track);
