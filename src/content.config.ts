@@ -30,7 +30,7 @@ const newQ = z.object({
   id: idRegex,
   prompt: z.string().min(1),
   options: z.tuple([s, s, s, s]),
-  correct: z.number().int().min(0).max(3),
+  correct: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
   explain: z.string().min(1).max(200),
 });
 

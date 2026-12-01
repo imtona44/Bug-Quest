@@ -1192,7 +1192,16 @@ test.describe('long tokens on a phone', () => {
     await pick(page, 'oauth', false);
     await expect(page.getByTestId('explain')).toBeVisible();
     await page.evaluate((token) => {
-      for (const sel of ['.option', '.prompt', '.explain']) {
+      // The swap line and the end-of-run answer only exist in other states, so build them next to the explanation.
+      const explain = document.querySelector('.explain')!;
+      const skipped = document.createElement('p');
+      skipped.className = 'skipped';
+      const runAnswer = document.createElement('p');
+      runAnswer.className = 'run-answer';
+      explain.after(skipped, runAnswer);
+      // Bare text, so the rule on .run-answer itself is what is tested (a <code> child already wraps on its own).
+      runAnswer.textContent = token;
+      for (const sel of ['.option', '.prompt', '.explain', '.skipped']) {
         for (const el of document.querySelectorAll<HTMLElement>(sel)) {
           const key = el.querySelector('.key');
           el.textContent = token;
@@ -1200,9 +1209,13 @@ test.describe('long tokens on a phone', () => {
         }
       }
     }, longest);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const overflow = await page.evaluate(() => ({
+      root: document.documentElement.scrollWidth - window.innerWidth,
+      body: document.body.scrollWidth - window.innerWidth,
+    }));
     expect(longest.length).toBeGreaterThan(40);
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(overflow.root).toBeLessThanOrEqual(0);
+    expect(overflow.body).toBeLessThanOrEqual(0);
   });
 });
 

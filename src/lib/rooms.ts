@@ -11,7 +11,7 @@ export async function getRooms(): Promise<CollectionEntry<'rooms'>[]> {
 /** Each level's question bank, by room id. */
 export async function getBanks(): Promise<Record<string, Question[]>> {
   return Object.fromEntries(
-    (await getCollection('quizzes')).map((q) => [q.id, q.data.questions as Question[]]),
+    (await getCollection('quizzes')).map((q) => [q.id, q.data.questions]),
   );
 }
 

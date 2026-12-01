@@ -31,10 +31,12 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
    `minutes`, `summary`, `sources`.
 3. Keep the four tasks: The idea · Watch the attack · Real cases · Spot it / stop it.
 4. Add the boss's question bank as `src/content/quizzes/NN-your-slug.json` (same name as the room):
-   `{ "questions": [ { "id", "prompt", "answer", "hint" } ] }` with exactly 10 questions. `answer` is a
-   string or a list of every accepted spelling; ids are kebab-case and unique across the whole site.
-   Each boss fight draws 5 of them.
-5. Run `npm test` — the content test checks the bank size, ids, accepted answers, task order and hydration.
+   `{ "questions": [ { "id", "prompt", "options": [4 strings], "correct": 0-3, "explain" } ] }` with
+   exactly 10 questions. `correct` is the index of the right option; `explain` is 200 characters or fewer.
+   Ids are kebab-case and unique across the whole site. Each boss fight draws 5 of them.
+5. Run `npm test` — the content test checks the bank size, ids, 4 unique options, `correct` in 0..3,
+   the `explain` length, no "all/none of the above" options, no `correct` position used more than 4 times
+   per bank, task order and hydration.
 
 ### Writing rules
 
@@ -44,8 +46,9 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 - In MDX prose, put `<`, `>` and `{` inside inline code.
 - Task 1 must include a **Words to know** block.
 - Inside a Task, use `###` for sub-headings.
-- Every question must be answerable from its own level's lesson. A hint nudges without giving the answer away, and no prompt or hint gives away its own or another question's answer.
-- Never rename or reuse a question `id`, and never edit `src/lib/legacy.ts`: saved progress and the old-save migration are keyed by them.
+- Questions are medium-to-hard and scenario-first: show a situation, then ask what to do or what is happening. Each has one defensible answer and plausible distractors, and every question must be answerable from its own level's lesson.
+- No giveaways: the right option must not stand out by echoing the prompt, by being longer, or by its style. The `explain` says why the answer is right, and must match the options.
+- Question ids may be renamed, except those listed in `src/lib/legacy.ts` (`LEGACY_IDS`), which convert old saves; never edit that file. Never reuse an id for a different question in the same bank.
 - Keep AttackFlow labels at 24 characters or fewer.
 - Put `client:visible` as the first prop on `<AttackFlow>`.
 - Link to another room only with `<RoomLink slug="xss">Cross-Site Scripting</RoomLink>` (import it from `../../components/RoomLink.astro`). It fails the build if the room doesn't exist, so mention rooms that aren't published yet as plain text ("a later room").
