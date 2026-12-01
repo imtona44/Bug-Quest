@@ -101,6 +101,15 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
   .world:target { display: block; animation: world-zoom 500ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: var(--ox) var(--oy); }
   .world.is-leaving { animation: world-zoom-out 360ms cubic-bezier(0.4, 0, 1, 1) forwards; transform-origin: var(--ox) var(--oy); }
   @keyframes world-zoom-out { to { opacity: 0; transform: scale(0.25); } }
+  /* Neighbour buttons slide sideways instead: WORLD n+1 ▶ pushes this world off to the left, ◀ WORLD n-1 to the right. */
+  .world.is-leaving.to-left { animation: world-out-left 300ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+  .world.is-leaving.to-right { animation: world-out-right 300ms cubic-bezier(0.4, 0, 1, 1) forwards; }
+  .world:target[data-enter='from-right'] { animation: world-in-right 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  .world:target[data-enter='from-left'] { animation: world-in-left 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  @keyframes world-out-left { to { opacity: 0; transform: translateX(-40%); } }
+  @keyframes world-out-right { to { opacity: 0; transform: translateX(40%); } }
+  @keyframes world-in-right { from { opacity: 0; transform: translateX(40%); } }
+  @keyframes world-in-left { from { opacity: 0; transform: translateX(-40%); } }
   .world:focus { outline: none; }
   .world-nav { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; font-size: 0.7rem; }
   .galaxy:has(.world:target) .planets { display: none; }
@@ -185,7 +194,14 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
       h?.focus();
     }
   };
-  addEventListener('hashchange', () => focusTarget(true));
+  addEventListener('hashchange', () => {
+    // A slide-in direction only belongs to the world it was set for; anything else (Back, the map) zooms as usual.
+    const id = location.hash.slice(1);
+    document.querySelectorAll('.world[data-enter]').forEach((s) => {
+      if (s.id !== id) s.removeAttribute('data-enter');
+    });
+    focusTarget(true);
+  });
   focusTarget(false);
   // Leaving a world zooms it back toward its planet first. Plain clicks on the back / neighbour links only.
   let leaving = false;
@@ -204,19 +220,24 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     }
     leaving = true;
     let done = false;
-    // Only the world's own zoom-out counts: tile animations inside it bubble animationend too.
+    // Neighbour buttons slide (next goes left, previous goes right); ALL WORLDS zooms out to the map.
+    const dir = a.closest('.world-nav') ? (a.classList.contains('world-next') ? 'left' : 'right') : '';
+    const out = dir ? `world-out-${dir}` : 'world-zoom-out';
+    // Only the world's own exit counts: tile animations inside it bubble animationend too.
     const onEnd = (ev: AnimationEvent) => {
-      if (ev.target === world && ev.animationName === 'world-zoom-out') finish();
+      if (ev.target === world && ev.animationName === out) finish();
     };
     const finish = () => {
       if (done) return;
       done = true;
       world.removeEventListener('animationend', onEnd);
-      world.classList.remove('is-leaving');
+      world.classList.remove('is-leaving', 'to-left', 'to-right');
       leaving = false;
+      if (dir) document.getElementById(hash.slice(1))?.setAttribute('data-enter', dir === 'left' ? 'from-right' : 'from-left');
       location.hash = hash;
     };
     world.classList.add('is-leaving');
+    if (dir) world.classList.add(`to-${dir}`);
     world.addEventListener('animationend', onEnd);
     setTimeout(finish, 450);
   });

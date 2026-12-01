@@ -194,6 +194,25 @@ test('a world links to its neighbours', async ({ page }) => {
   await expect(page.locator('#world-method a.world-next')).toHaveCount(0);
 });
 
+test('neighbour buttons slide between worlds instead of zooming', async ({ page }) => {
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await world.locator('a.world-next').click();
+  await expect(page.locator('section.world#world-injection.is-leaving.to-left')).toHaveCount(1);
+  expect(await world.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-out-left');
+  const next = page.locator('section.world#world-server-side');
+  await expect(next).toBeVisible();
+  await expect(next).toHaveAttribute('data-enter', 'from-right');
+  expect(await next.evaluate((e) => getComputedStyle(e).animationName)).toBe('world-in-right');
+  await next.locator('a.world-prev').click();
+  await expect(page.locator('section.world#world-server-side.is-leaving.to-right')).toHaveCount(1);
+  await expect(world).toBeVisible();
+  await expect(world).toHaveAttribute('data-enter', 'from-left');
+  // The world we left drops its slide direction, so Back zooms in as usual.
+  await expect(next).not.toHaveAttribute('data-enter', /./);
+});
+
 test('ALL WORLDS zooms the world out before the map returns', async ({ page }) => {
   await page.goto('/#world-injection');
   const world = page.locator('section.world#world-injection');
