@@ -8,7 +8,8 @@ export default defineConfig({
     timeout: 180 * 1000,
     reuseExistingServer: false,
     // Compiles in the `?bug=<kind>` test hook (see Bug.astro). A normal build leaves it out.
-    env: { PUBLIC_E2E: '1' },
+    // The build goes to dist-e2e/, never dist/, so a deploy of dist/ can't ship the hook.
+    env: { PUBLIC_E2E: '1', BQ_OUT_DIR: 'dist-e2e' },
   },
   use: { baseURL: 'http://localhost:4321/' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
