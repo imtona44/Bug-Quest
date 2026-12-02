@@ -140,9 +140,9 @@ export function make(W: number, parts: Part[], stamps?: Stamp[], opts?: { blink?
   return col;
 }
 
-/** Draw a colour grid as an SVG, merging horizontal runs of one colour. */
+/** Draw a colour grid as an SVG: one <path> per colour, each merged horizontal run a subpath. */
 export function toSvg(col: (string | null)[], W: number, size: number, label?: string): string {
-  let h = '';
+  const paths = new Map<string, string>();
   for (let y = 0; y < W; y++) {
     let x = 0;
     while (x < W) {
@@ -153,10 +153,13 @@ export function toSvg(col: (string | null)[], W: number, size: number, label?: s
       }
       let e = x;
       while (e + 1 < W && col[y * W + e + 1] === c) e++; // merge the run
-      h += `<rect x="${x}" y="${y}" width="${e - x + 1}" height="1" fill="${c}"/>`;
+      const w = e - x + 1;
+      paths.set(c, `${paths.get(c) ?? ''}M${x} ${y}h${w}v1h-${w}z`);
       x = e + 1;
     }
   }
+  let h = '';
+  for (const [c, d] of paths) h += `<path fill="${c}" d="${d}"/>`;
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const a11y = label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${W} ${W}" shape-rendering="crispEdges" ${a11y}>${h}</svg>`;

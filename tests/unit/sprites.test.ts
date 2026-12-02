@@ -49,7 +49,46 @@ describe('sprites', () => {
     expect(svg).toContain('shape-rendering="crispEdges"');
     expect(svg).toBe(heroSvg(128));
     // A 2x2 grid whose top row is one colour: the row is merged into one run.
-    expect(toSvg(['#fff', '#fff', null, null], 2, 8)).toContain('<rect x="0" y="0" width="2"');
+    expect(toSvg(['#fff', '#fff', null, null], 2, 8)).toContain('<path fill="#fff" d="M0 0h2v1h-2z"/>');
+  });
+  it('toSvg draws one path per colour', () => {
+    const svg = toSvg(['#fff', '#000', '#fff', '#000'], 2, 8);
+    expect(svg.match(/<path/g)).toHaveLength(2);
+    expect(svg).not.toContain('<rect');
+  });
+  it('the path SVG draws exactly the pixels of the grid', () => {
+    const read = (svg: string, W: number) => {
+      const got: (string | null)[] = new Array(W * W).fill(null);
+      for (const m of svg.matchAll(/<path fill="(#[0-9a-f]+)" d="([^"]*)"\/>/gi)) {
+        for (const r of (m[2] as string).matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)) {
+          const [x, y, w] = [Number(r[1]), Number(r[2]), Number(r[3])];
+          for (let i = 0; i < w; i++) {
+            expect(got[y * W + x + i], 'pixel drawn twice').toBeNull();
+            got[y * W + x + i] = m[1] as string;
+          }
+        }
+      }
+      return got;
+    };
+    expect(read(heroSvg(128), 32)).toEqual(make(32, HERO.parts, HERO.stamps).map((c) => (c && c.startsWith('#') ? c : null)));
+    for (const t of TRACK_IDS) {
+      const d = BOSS_DESIGNS[t];
+      expect(read(bossSvg(t, 192), 48), t).toEqual(make(48, d.parts, d.stamps).map((c) => (c && c.startsWith('#') ? c : null)));
+    }
+  });
+  it('the blink layer holds only the pixels that differ, at the same size and viewBox', () => {
+    const read = (svg: string) => [...svg.matchAll(/M(\d+) (\d+)h(\d+)v1h-\3z/g)].reduce((n, r) => n + Number(r[3]), 0);
+    for (const t of TRACK_IDS) {
+      const d = BOSS_DESIGNS[t];
+      const open = make(48, d.parts, d.stamps);
+      const shut = make(48, d.parts, d.stamps, { blink: true, lid: d.lid });
+      const diff = open.filter((c, i) => c !== shut[i]).length;
+      const layer = bossSvg(t, 192, { blink: true });
+      expect(read(layer), t).toBe(diff);
+      expect(layer).toContain('viewBox="0 0 48 48"');
+      expect(layer).toContain('width="192" height="192"');
+      expect(layer.length, t).toBeLessThan(bossSvg(t, 192).length / 4);
+    }
   });
   it('toSvg labels with escaping, or hides from assistive tech', () => {
     const labelled = toSvg(['#fff'], 1, 8, 'a "b" & <c>');
@@ -62,7 +101,7 @@ describe('sprites', () => {
   });
   it('toSvg skips colours that are not hex values', () => {
     const svg = toSvg(['#fff', ' ', 'red', '"/><x'], 2, 8);
-    expect(svg.match(/<rect/g)).toHaveLength(1);
+    expect(svg.match(/M\d+ \d+h/g)).toHaveLength(1);
   });
   it('every world has a boss with a name and a taunt', () => {
     for (const t of TRACK_IDS) {

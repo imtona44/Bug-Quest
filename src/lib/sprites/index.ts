@@ -22,7 +22,15 @@ export function heroSvg(size: number): string {
   return toSvg(make(32, HERO.parts, HERO.stamps), 32, size);
 }
 
+/** The boss drawn at `size`. With `blink`, only the pixels that differ from the open-eyed sprite: a layer to stack on top of it. */
 export function bossSvg(track: TrackId, size: number, opts?: { blink?: boolean }): string {
   const d = BOSS_DESIGNS[track];
-  return toSvg(make(48, d.parts, d.stamps, opts?.blink ? { blink: true, lid: d.lid } : undefined), 48, size);
+  const open = make(48, d.parts, d.stamps);
+  if (!opts?.blink) return toSvg(open, 48, size);
+  const shut = make(48, d.parts, d.stamps, { blink: true, lid: d.lid });
+  return toSvg(
+    shut.map((c, i) => (c !== open[i] ? c : null)),
+    48,
+    size,
+  );
 }
