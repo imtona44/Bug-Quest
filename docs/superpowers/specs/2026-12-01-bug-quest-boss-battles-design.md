@@ -332,3 +332,22 @@ Banks must not mix schemas, so the schema change and all the bank rewrites land 
   - squashing a forced gold bug adds a Heal and shows the toast;
   - the lesson bonus is granted once;
   - the map zoom-out timing and a footer that stays put.
+
+## 11. As built
+
+Deviations from the spec above, found while building it.
+
+- **Map zoom-out hold.** The footer-hold sits on `main`, not on `.galaxy`. Holding `.galaxy` did not stop the footer moving, because the title screen reappears above it. The title screen and planets stay hidden while a world is leaving, and focus goes back to the planet only if it was lost.
+- **Sprite reference.** `designs3.js` (the approved sprite reference) has a one-character change: the Venom Cobra's drip row ` ........g` became `.........g`, which removes a stray pixel. The golden test still compares against it.
+- **Win and lose sounds.** They play after the defeat animations finish, not at the moment of the last answer.
+- **Retake draw.** `retakeIds` includes the questions Swap skipped, so they count as already seen.
+- **Question ids.** The ids in the rewritten banks are new. `LEGACY_IDS` is kept (never edit it) only to migrate old saves. Ids are unique per bank, as the content test checks, and renaming one resets that question's solved state.
+- **Long tokens.** Battle text wraps long tokens with `overflow-wrap: anywhere`, which fixed a horizontal overflow on phones.
+- **E2E bug hook.** The `?bug=<kind>` hook is compiled in only when the build-time `PUBLIC_E2E` is `1`, which the Playwright web server sets. A normal build leaves it out. This replaces the `DEV` / `MODE === 'test'` gate in §5.2.
+- **Item chip.** The header chip shows icons and counts with no "ITEMS" word, and Heal is a heart icon, not a cross. Below 600px the chip sits on its own line under the header row.
+- **Item buttons.** At count 0 the buttons are dimmed (`is-empty`) instead of using `aria-disabled`, so they still announce why they can't be used.
+- **Bug facing.** Bugs flip to face their direction of travel per path segment, using an inner `.bug-face` wrapper animated with `scaleX(±1)`.
+- **Boss HP at the end.** On a win the HUD shows boss HP 0 even when questions were missed. During the fight, HP is `total - right`.
+- **Swap flash.** While the skipped answer flashes, the new prompt is already shown, and the "Skipped" line sits under the options.
+- **Storage reads.** `items.ts` and the cleared list return their in-memory copy only when `getItem` throws or a write failed. Reading a missing key after `localStorage.clear()` gives empty, unlike `best.ts`.
+- **Sounds.** The `clear` and `gameover` sounds were replaced by `win` and `lose`.

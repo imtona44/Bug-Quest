@@ -33,7 +33,7 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 4. Add the boss's question bank as `src/content/quizzes/NN-your-slug.json` (same name as the room):
    `{ "questions": [ { "id", "prompt", "options": [4 strings], "correct": 0-3, "explain" } ] }` with
    exactly 10 questions. `correct` is the index of the right option; `explain` is 200 characters or fewer.
-   Ids are kebab-case and unique across the whole site. Each boss fight draws 5 of them.
+   Ids are kebab-case and unique within their bank (the content test checks each bank on its own). Each boss fight draws 5 of them.
 5. Run `npm test` — the content test checks the bank size, ids, 4 unique options, `correct` in 0..3,
    the `explain` length, no "all/none of the above" options, no `correct` position used more than 4 times
    per bank, task order and hydration.
@@ -48,12 +48,22 @@ npx playwright install chromium && npm run test:e2e   # builds and serves the si
 - Inside a Task, use `###` for sub-headings.
 - Questions are medium-to-hard and scenario-first: show a situation, then ask what to do or what is happening. Each has one defensible answer and plausible distractors, and every question must be answerable from its own level's lesson.
 - No giveaways: the right option must not stand out by echoing the prompt, by being longer, or by its style. The `explain` says why the answer is right, and must match the options.
-- Question ids may be renamed, except those listed in `src/lib/legacy.ts` (`LEGACY_IDS`), which convert old saves; never edit that file. Never reuse an id for a different question in the same bank.
+- Question ids may be renamed, except those listed in `src/lib/legacy.ts` (`LEGACY_IDS`), which convert old saves; never edit that file. Never reuse an id for a different question in the same bank. Renaming an id resets the solved state for that question.
 - Keep AttackFlow labels at 24 characters or fewer.
 - Put `client:visible` as the first prop on `<AttackFlow>`.
 - Link to another room only with `<RoomLink slug="xss">Cross-Site Scripting</RoomLink>` (import it from `../../components/RoomLink.astro`). It fails the build if the room doesn't exist, so mention rooms that aren't published yet as plain text ("a later room").
 - Every **Spot it / stop it** task includes a **Test safely** bullet specific to that bug, normally the last bullet in "Where hunters look".
 - Never write a raw link to a room (`](/rooms/…)` or `href="/rooms/…"`); always use `<RoomLink>`.
+
+## Items
+
+Boss fights use three items, kept in `localStorage` and shown as icons with counts in the header chip.
+
+- **50/50** removes two wrong options from the current question.
+- **Swap** skips the current question, flashing its answer for a moment, and asks a new one from the bank.
+- **Heal** restores one heart (up to 3). It does not undo the hit, so the stars still count it.
+
+You can hold at most 3 of each, and use one item per question. A wandering bug drops an item when you squash it: green drops 50/50, blue drops Swap, gold (rare) drops Heal. The first time you scroll to the boss call at the end of a chapter, you also get one random lesson bonus item, once per room.
 
 ## Deploying under a sub-path
 
