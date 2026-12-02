@@ -582,6 +582,9 @@ for (const [w, h, id] of [
     // ...and then the hold is gone.
     await expect.poll(() => page.evaluate(() => (document.querySelector('main') as HTMLElement).style.minHeight)).toBe('');
     await expect(page.locator('main')).not.toHaveClass(/is-settling/);
+    // The single phone move at the click goes straight to the footer's final spot.
+    const settled = await page.evaluate(() => document.querySelector('footer')!.getBoundingClientRect().top + scrollY);
+    if (w < 900) expect(Math.abs(samples[0] - settled)).toBeLessThanOrEqual(2);
   });
 }
 
