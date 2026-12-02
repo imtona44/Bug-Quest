@@ -1,4 +1,6 @@
 .battle { margin: 1.25rem 0; }
+/* Until the fight is drawn, hold about a screen of height so the footer doesn't jump when it appears. */
+.battle:has(.boss-loading) { min-height: 100svh; }
 .boss-loading { font-size: 0.7rem; color: var(--console-muted); padding: 1rem; background: var(--console); border: 3px solid var(--console-deep); }
 
 /* The arena: a solid sky, a solid ground and a horizon strip, in the world's own tones (WORLD_PALETTES: dark, mid, light). */
@@ -185,7 +187,8 @@
 }
 
 /* Never disabled: an empty item still answers with why. */
-.item.is-empty { opacity: 0.5; }
+/* Dimmed by shape, not opacity: fading the text drops it below 4.5:1. */
+.item.is-empty { background: transparent; border-style: dashed; border-color: var(--console-ink); box-shadow: none; }
 
 @media (max-width: 600px) {
   .arena { aspect-ratio: 4 / 3; }
