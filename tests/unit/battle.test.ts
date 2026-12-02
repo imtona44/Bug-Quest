@@ -80,6 +80,38 @@ describe('choose', () => {
   });
 });
 
+describe('illegal calls leave the state unchanged', () => {
+  const asking = startBattle(bank, [], seeded());
+  const states: Record<string, Battle> = {
+    correct: choose(asking, current(asking).correct, false).state,
+    revealed: choose(asking, wrongOf(asking), false).state,
+    swapping: useSwap(asking, seeded(7)),
+    over: { ...asking, phase: 'over', hearts: 0 },
+    clear: { ...asking, phase: 'clear' },
+  };
+  for (const [name, s] of Object.entries(states)) {
+    it(`useFifty, useSwap and useHeal do nothing in ${name}`, () => {
+      expect(s.phase).toBe(name);
+      const hurt = { ...s, hearts: 1 };
+      expect(useFifty(s)).toBe(s);
+      expect(useSwap(s)).toBe(s);
+      expect(useHeal(hurt)).toBe(hurt);
+    });
+  }
+  it('advance does nothing while asking, swapping or clear', () => {
+    for (const name of ['swapping', 'clear'] as const) expect(advance(states[name])).toBe(states[name]);
+    expect(advance(asking)).toBe(asking);
+  });
+  it('endSwap does nothing outside swapping', () => {
+    for (const s of [asking, ...Object.values(states).filter((x) => x.phase !== 'swapping')]) expect(endSwap(s)).toBe(s);
+  });
+  it('choose ignores option 4 and any answer with no hearts', () => {
+    expect(choose(asking, 4 as OptionIndex, false)).toEqual({ state: asking, outcome: 'ignored' });
+    const dead = { ...asking, hearts: 0 };
+    expect(choose(dead, current(dead).correct, false)).toEqual({ state: dead, outcome: 'ignored' });
+  });
+});
+
 describe('items', () => {
   it('50/50 removes two wrong options once per question', () => {
     const s = startBattle(bank, [], seeded());

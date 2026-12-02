@@ -49,6 +49,7 @@ const STRIKE_MS = 450;
 const HERO_DEFEAT_MS = 500;
 const BOSS_DEFEAT_MS = 900;
 const SWAP_MS = 1500;
+const RIGHT_MARK_MS = 400;
 const KEYS = ['A', 'B', 'C', 'D'] as const;
 const ITEM_LABEL: Record<ItemKind, string> = { fifty: '50/50', swap: 'SWAP', heal: 'HEAL' };
 const ITEM_NAME: Record<ItemKind, string> = { fifty: '50/50', swap: 'Swap', heal: 'Heal' };
@@ -197,12 +198,12 @@ export default function BossFight({
     if (s.phase !== 'clear') return;
     recordRun(room, battleStars(s), getProgress());
     markCleared(room);
+    patch({ bossDead: true });
     if (reduce.current) {
       play('win');
       setShowEnd(true);
       return;
     }
-    patch({ bossDead: true });
     // The fanfare follows the boss's defeat.
     later(() => {
       play('win');
@@ -241,7 +242,8 @@ export default function BossFight({
           : `Correct. You slashed the ${boss.name}. ${total - state.right} HP left.`,
       );
       if (reduce.current) {
-        nextQuestion();
+        // No motion: the right answer stays marked for a moment before the next question.
+        later(nextQuestion, RIGHT_MARK_MS);
         return;
       }
       // No XP gained means this question was already solved on an earlier run.
@@ -312,15 +314,12 @@ export default function BossFight({
       const old = n.skipped!;
       skippedIds.current.push(old.id);
       announce(`Swapped. The skipped answer was ${right(old)}.`);
-      if (reduce.current) {
-        commit(endSwap(n));
-      } else {
-        commit(n);
-        later(() => {
-          const cur = bRef.current;
-          if (cur) commit(endSwap(cur));
-        }, SWAP_MS);
-      }
+      // The skipped answer shows for SWAP_MS in both motion modes: it is information, not motion.
+      commit(n);
+      later(() => {
+        const cur = bRef.current;
+        if (cur) commit(endSwap(cur));
+      }, SWAP_MS);
     }
   }
 
