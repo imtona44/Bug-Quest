@@ -10,6 +10,7 @@ class FakeCtx {
   static resumes = 0;
   static targets = 0;
   static suspends = 0;
+  static disconnects = 0;
   static waves = 0;
   static buffers = 0;
   static freqs: number[] = [];
@@ -31,7 +32,7 @@ class FakeCtx {
     };
   }
   createGain() {
-    return { gain: this.param(), connect: (n: unknown) => n };
+    return { gain: this.param(), connect: (n: unknown) => n, disconnect: () => { FakeCtx.disconnects++; } };
   }
   createOscillator() {
     const frequency = { ...this.param(), setValueAtTime: (f: number) => { FakeCtx.freqs.push(f); } };
@@ -60,7 +61,7 @@ class FakeCtx {
     return { type: '', frequency: this.param(), Q: this.param(), connect: (n: unknown) => n };
   }
   createDelay() {
-    return { delayTime: this.param(), connect: (n: unknown) => n };
+    return { delayTime: this.param(), connect: (n: unknown) => n, disconnect: () => { FakeCtx.disconnects++; } };
   }
   resume() {
     FakeCtx.resumes++;
@@ -81,12 +82,12 @@ const TEST_SONG: Song = {
 };
 
 // Fresh module state for every test.
-async function load(withTestSong = false) {
+async function load(withTestSong = false, testSong: Song = TEST_SONG) {
   vi.resetModules();
   if (withTestSong) {
     vi.doMock('../../src/lib/songs', async (orig) => {
       const m = await orig<typeof import('../../src/lib/songs')>();
-      return { ...m, songFor: (id: string | undefined) => (id === 'basics' ? TEST_SONG : m.songFor(id)) };
+      return { ...m, songFor: (id: string | undefined) => (id === 'basics' ? testSong : m.songFor(id)) };
     });
   }
   return import('../../src/lib/music');
@@ -111,6 +112,7 @@ afterEach(() => {
   FakeCtx.resumes = 0;
   FakeCtx.targets = 0;
   FakeCtx.suspends = 0;
+  FakeCtx.disconnects = 0;
   FakeCtx.freqs = [];
   vi.doUnmock('../../src/lib/songs');
   delete document.body.dataset.song;
@@ -451,6 +453,73 @@ describe('songs in the engine', () => {
     expect(FakeCtx.lastAt).toBeGreaterThanOrEqual(600);
     expect(FakeCtx.starts).toBeLessThan(60); // a few steps, not hundreds
     stopMusic();
+  });
+
+  it('disconnects the old song chain after the fade when the song switches', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, stopMusic } = await load(true);
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    document.body.dataset.song = 'basics';
+    vi.advanceTimersByTime(60);
+    const early = FakeCtx.disconnects;
+    vi.advanceTimersByTime(200);
+    expect(FakeCtx.disconnects - early).toBeGreaterThanOrEqual(4); // bus gain, echo, feedback, wet
+    stopMusic();
+  });
+
+  it('disconnects the chain after stopMusic() too, and never throws if disconnect does', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, stopMusic } = await load();
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    stopMusic();
+    vi.advanceTimersByTime(300);
+    expect(FakeCtx.disconnects).toBeGreaterThanOrEqual(4);
+  });
+
+  it('ends every swung lead note before the next one starts', async () => {
+    // Per-oscillator record: when it starts, and when its gain envelope ends (the last ramp).
+    const oscs: { start: number; end: number }[] = [];
+    let now = 0;
+    class Rec extends clockedCtx(() => now) {
+      createGain() {
+        const ramps: number[] = [];
+        const g = super.createGain();
+        g.gain.exponentialRampToValueAtTime = ((_v: number, t: number) => { ramps.push(t); }) as never;
+        return Object.assign(g, { ramps });
+      }
+      createOscillator() {
+        const o = super.createOscillator();
+        const rec = { start: 0, end: 0 };
+        oscs.push(rec);
+        const start = o.start;
+        o.start = (t: number) => { rec.start = t; start(t); };
+        o.connect = ((n: { ramps?: number[] }) => { rec.end = Math.max(...(n.ramps ?? [0])); return n; }) as never;
+        return o;
+      }
+    }
+    vi.stubGlobal('AudioContext', Rec);
+    const swung: Song = {
+      id: 'basics', title: 'Swing', bpm: 100, swing: 0.3, lead: 'pulse12',
+      loop: [{ lead: 'C5 D5 E5 F5 G5 A5 B5 C6 C5 - E5 - G5 - C6 -', bass: Array(16).fill('.').join(' '), drums: Array(16).fill('.').join(' ') }],
+    };
+    document.body.dataset.song = 'basics';
+    const { setMusicOn, startMusic, stopMusic } = await load(true, swung);
+    setMusicOn(true);
+    startMusic();
+    for (let i = 0; i < 40; i++) {
+      now += 0.06;
+      vi.advanceTimersByTime(60);
+    }
+    stopMusic();
+    const notes = oscs.filter((o) => o.end > 0).sort((a, b) => a.start - b.start);
+    expect(notes.length).toBeGreaterThan(12);
+    for (let i = 0; i + 1 < notes.length; i++) {
+      expect(notes[i].end, `note ${i}`).toBeLessThanOrEqual(notes[i + 1].start + 1e-9);
+    }
   });
 
   it('does not write the position when music never started', async () => {

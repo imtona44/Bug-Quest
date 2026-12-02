@@ -35,6 +35,8 @@ type Source = AudioScheduledSourceNode;
 interface Bus {
   out: GainNode;
   echo: DelayNode;
+  /** Every node of the chain, so it can be disconnected once it has faded. */
+  nodes: AudioNode[];
   srcs: Set<Source>;
 }
 
@@ -126,7 +128,7 @@ function makeBus(a: AudioContext, song: Song): Bus {
   feedback.connect(echo);
   echo.connect(wet);
   wet.connect(out);
-  return { out, echo, srcs: new Set() };
+  return { out, echo, nodes: [out, echo, feedback, wet], srcs: new Set() };
 }
 
 function track(bus: Bus, s: Source): void {
@@ -226,20 +228,26 @@ function span(c: Playing, i: number, lane: 'lead' | 'harmony' | 'bass'): number 
   return n;
 }
 
+/** How late a step starts: odd 16ths are delayed by swing x one 16th. */
+const swingOf = (c: Playing, i: number): number => (i % 2 === 1 ? (c.song.swing ?? 0) * c.stepLen : 0);
+
+/** A note of n steps from step i lasts until the swung start of the step after it, less a small gap. */
+const length = (c: Playing, i: number, n: number): number => (n * c.stepLen + swingOf(c, i + n) - swingOf(c, i)) * 0.92;
+
 function play(a: AudioContext, c: Playing, t: number): void {
   const s = stepAt(c, c.step);
   const L = c.stepLen;
   if (typeof s.lead === 'number') {
     const n = span(c, c.step, 'lead');
-    tone(a, c.bus, c.song.lead, [s.lead], t, n * L * 0.92, 0.5, 0, n > 2, true);
+    tone(a, c.bus, c.song.lead, [s.lead], t, length(c, c.step, n), 0.5, 0, n > 2, true);
   }
   if (Array.isArray(s.harmony)) {
     const n = span(c, c.step, 'harmony');
-    tone(a, c.bus, 'pulse25', s.harmony, t, n * L * 0.92, 0.3, L / 2);
+    tone(a, c.bus, 'pulse25', s.harmony, t, length(c, c.step, n), 0.3, L / 2);
   }
   if (typeof s.bass === 'number') {
     const n = span(c, c.step, 'bass');
-    tone(a, c.bus, 'triangle', [s.bass], t, n * L * 0.92, 0.55);
+    tone(a, c.bus, 'triangle', [s.bass], t, length(c, c.step, n), 0.55);
   }
   for (const d of s.drums) hit(a, c.bus, d, t);
 }
@@ -250,6 +258,19 @@ function begin(a: AudioContext, song: Song, step: number, when: number): void {
   cur = { song, intro, loop, stepLen: 60 / song.bpm / 4, bus: makeBus(a, song), step: 0 };
   cur.step = Number.isInteger(step) && step > 0 ? wrap(cur, step) : 0;
   at = when;
+}
+
+/** Disconnect a faded song's chain once it is silent, so old nodes can be freed. */
+function dropBus(bus: Bus): void {
+  setTimeout(() => {
+    for (const n of bus.nodes) {
+      try {
+        n.disconnect();
+      } catch {
+        // Already disconnected.
+      }
+    }
+  }, 120);
 }
 
 /** Fade the playing song's bus over about 80 ms and stop its notes. */
@@ -266,6 +287,7 @@ function retire(a: AudioContext): void {
     live.delete(s);
   });
   cur.bus.srcs.clear();
+  dropBus(cur.bus);
   cur = null;
 }
 
@@ -282,7 +304,7 @@ function tick(a: AudioContext): void {
   const c = cur!;
   if (at < a.currentTime) at = a.currentTime + 0.05; // after a stall, don't play catch-up
   while (at < a.currentTime + 0.3) {
-    const t = at + (c.step % 2 === 1 ? (c.song.swing ?? 0) * c.stepLen : 0);
+    const t = at + swingOf(c, c.step);
     play(a, c, t);
     at += c.stepLen;
     c.step = wrap(c, c.step + 1);
@@ -351,6 +373,7 @@ export function stopMusic(): void {
   } catch {
     // No window.
   }
+  if (cur) dropBus(cur.bus);
   cur = null;
   if (ctx && master) {
     master.gain.cancelScheduledValues(ctx.currentTime);
