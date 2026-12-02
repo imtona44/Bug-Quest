@@ -342,6 +342,7 @@ Deviations from the spec above, found while building it.
 - **Win and lose sounds.** They play after the defeat animations finish, not at the moment of the last answer.
 - **Retake draw.** `retakeIds` includes the questions Swap skipped, so they count as already seen.
 - **Question ids.** The ids in the rewritten banks are new. `LEGACY_IDS` is kept (never edit it) only to migrate old saves. Ids are unique across the whole site, which is what the content test checks, and renaming one resets that question's solved state.
+- **Blur exception.** The world zoom-out blurs as it dissolves (user request); it is the only `blur(` in src, scoped to the `world-zoom-out` keyframes.
 - **Long tokens.** Battle text wraps long tokens with `overflow-wrap: anywhere`, which fixed a horizontal overflow on phones.
 - **E2E bug hook.** The `?bug=<kind>` hook is compiled in only when the build-time `PUBLIC_E2E` is `1`, which the Playwright web server sets. A normal build leaves it out. This replaces the `DEV` / `MODE === 'test'` gate in §5.2.
 - **Item chip.** The header chip shows icons and counts with no "ITEMS" word, and Heal is a heart icon, not a cross. Below 600px the chip sits on its own line under the header row. It is a plain Astro element, not a React island: an inline script fills the counts before first paint and a small module script keeps them live (`items-change` and `storage`).

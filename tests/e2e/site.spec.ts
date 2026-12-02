@@ -464,21 +464,22 @@ test('the leaving world is sharp while it holds, then blurs as it dissolves', as
   const world = page.locator('section.world#world-injection');
   await expect(world).toBeVisible();
   await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
-  const blurAt = (ms: number) =>
-    page.evaluate(async (ms) => {
-      const old = document.getElementById('world-injection')!;
-      const a = old.getAnimations().find((x) => (x as CSSAnimation).animationName === 'world-zoom-out')!;
-      a.pause();
-      a.currentTime = ms;
-      const f = getComputedStyle(old).filter;
-      a.play();
-      return f;
-    }, ms);
-  const early = await blurAt(100);
-  expect(['blur(0px)', 'none']).toContain(early);
-  const late = await blurAt(450);
+  // One synchronous evaluate: the fallback timer cannot remove `to-zoom` between the two readings.
+  const { early, late } = await page.evaluate(() => {
+    const old = document.getElementById('world-injection')!;
+    const a = old.getAnimations().find((x) => (x as CSSAnimation).animationName === 'world-zoom-out')!;
+    a.pause();
+    a.currentTime = 100;
+    const early = getComputedStyle(old).filter;
+    a.currentTime = 450;
+    const late = getComputedStyle(old).filter;
+    a.play();
+    return { early, late };
+  });
+  expect(early).toBe('blur(0px)');
+  // The radius is local (pre-scale), about 10px at 450 ms with the 24px end value.
   const px = Number(/blur\(([\d.]+)px\)/.exec(late)?.[1]);
-  expect(px, late).toBeGreaterThan(2);
+  expect(px, late).toBeGreaterThan(6);
 });
 
 test('ALL WORLDS zoom-out lasts 600 ms', async ({ page }) => {
