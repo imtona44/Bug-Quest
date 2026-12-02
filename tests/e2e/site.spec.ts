@@ -876,6 +876,7 @@ test.describe('the battle screen layout', () => {
       await pick(page, 'xss', true);
       await expect.poll(() => currentPrompt(page)).not.toBe(prompt);
       await expect(page.locator('.boss-hp')).toHaveAttribute('data-hp', String(n - i));
+      if (n - i === 2) await expect(page.locator('.boss-hp')).toHaveAttribute('data-tone', 'warn');
     }
     await expect(page.locator('.boss-hp')).toHaveAttribute('data-tone', 'low');
     expect(await page.locator('.boss-hp .hp-fill').evaluate((el) => (el as HTMLElement).style.width)).toBe(`${(1 / n) * 100}%`);
@@ -889,9 +890,9 @@ test.describe('the battle screen layout', () => {
   });
   test('the strip holds the full prompt in the first frame and types the rest', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
-    await currentQuestion(page);
-    const len = (await currentPrompt(page)).length;
-    expect(len).toBeGreaterThan(20);
+    const id = await currentQuestion(page);
+    const len = bankQuestion('xss', id).prompt.trim().length;
+    expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
     await page.waitForTimeout(200);
     const mid = await page.evaluate(() => (document.querySelector('.boss-says .untyped')?.textContent ?? '').length);
     expect(mid).toBeGreaterThan(0); // still typing 200 ms in
@@ -906,15 +907,98 @@ test.describe('the battle screen layout', () => {
     await page.locator('.screen').dispatchEvent('pointerdown');
     await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
   });
-  test('the strip keeps its height when the question changes', async ({ page }) => {
+  for (const [w, h] of [
+    [1280, 800],
+    [375, 812],
+  ] as const) {
+    test(`the strip keeps its height between questions at ${w} px`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/rooms/xss/quiz/');
+      await currentQuestion(page);
+      const height = async () => (await page.locator('.boss-says').boundingBox())!.height;
+      const em = await page.locator('.boss-says').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const reserved = (w > 600 ? 7.6 : 9.4) * em;
+      const first = await height();
+      expect(first).toBeGreaterThanOrEqual(reserved - 1);
+      // The reserve is a few lines, not the longest prompt: it must not be much taller than that.
+      if (w > 600) expect(first).toBeLessThanOrEqual(reserved + 4);
+      // Every xss prompt (94 to 150 characters) fits the reserved lines, so with no taunt the height never moves.
+      // On question 1 the inline taunt adds up to 32 characters: at 1280 that still fits, on a phone it may take a line.
+      const heights: number[] = w > 600 ? [first] : [];
+      for (let i = 0; i < 3; i++) {
+        const prompt = await currentPrompt(page);
+        await pick(page, 'xss', true);
+        await expect.poll(() => currentPrompt(page)).not.toBe(prompt);
+        heights.push(await height());
+      }
+      expect(new Set(heights.map((x) => Math.round(x))).size).toBe(1);
+      expect(heights[heights.length - 1]).toBeLessThanOrEqual(reserved + 4);
+    });
+  }
+  test('on a phone the first answer is above the fold on load', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/rooms/xss/quiz/');
     await currentQuestion(page);
-    const h = async () => (await page.locator('.boss-says').boundingBox())!.height;
-    const first = await h();
-    const prompt = await currentPrompt(page);
+    const box = (await page.locator('.option[data-slot="0"]').boundingBox())!;
+    // The answer's top, not its bottom: option text wraps to 1-3 lines depending on the question.
+    expect(box.y).toBeLessThan(812);
+  });
+  test('the taunt reads inline: NAME: taunt prompt', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    expect(await page.locator('.taunt').evaluate((el) => getComputedStyle(el).display)).toBe('inline');
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA: VENOM COBRA rears up to strike! \S/);
+  });
+  test('a Swap restarts the typing on the new question', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await page.locator('[data-item="swap"]').click();
+    await expect(page.locator('.boss-says .untyped')).not.toHaveCount(0);
+  });
+  test('Heal flashes the hero bar once and refills it', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 1 })));
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await pick(page, 'xss', false);
+    await expect(page.locator('.hero-hp')).toHaveAttribute('data-hp', '2');
+    await page.getByRole('button', { name: '▶ NEXT' }).click();
+    await page.locator('[data-item="heal"]').click();
+    await expect(page.locator('.hero-hp')).toHaveAttribute('data-hp', '3');
+    await expect(page.locator('.hero-hp.is-healing')).toHaveCount(1);
+    await expect(page.locator('.hero-hp.is-healing')).toHaveCount(0);
+  });
+  test('screen readers hear the run XP in the summary, not only in the hidden card', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    const summary = page.locator('.battle > p.sr-only:not([aria-live])');
+    await expect(summary).toContainText('0 XP this run');
     await pick(page, 'xss', true);
-    await expect.poll(() => currentPrompt(page)).not.toBe(prompt);
-    expect(await h()).toBe(first);
+    await expect(summary).toContainText('100 XP this run');
+  });
+  test('axe finds no violations while typing, after typing, and with the end dialog open', async ({ page }) => {
+    // Fetched here and injected before the page runs, so the typing is still in progress when axe starts.
+    const axeSource = await (await page.request.get('https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js')).text();
+    await page.addInitScript({ content: axeSource });
+    await page.goto('/rooms/sqli/quiz/');
+    await currentQuestion(page);
+    const run = (exclude: string[][]) =>
+      page.evaluate(async (ex) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const r = await (window as any).axe.run(document, ex.length ? { exclude: ex } : {});
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        return r.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target.join(' ')).join(' | ')}`);
+      }, exclude);
+    // Mid-typing: the not-yet-typed text is transparent on purpose, so it is left out of the contrast check only.
+    expect(await page.locator('.boss-says .untyped').count()).toBeGreaterThan(0);
+    expect(await run([['.untyped']])).toEqual([]);
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('x');
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+    expect(await run([])).toEqual([]);
+    for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
+    await expect(endScreen(page)).toContainText('GAME OVER');
+    expect(await run([])).toEqual([]);
   });
   test('a click on option A works in the first frame', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
@@ -1017,6 +1101,7 @@ test('a missed question cannot be answered again from DevTools', async ({ page }
   await pick(page, 'xss', false);
   await expect(boss).toContainText('2 hearts left');
   await expect(boss.locator('.hero-card')).toContainText('+0 XP');
+  await expect(boss.locator('p.sr-only:not([aria-live])')).toContainText('0 XP this run');
   await expect(boss.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss')));
   await expect(page.getByTestId('hud')).toContainText('XP 00000');
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();

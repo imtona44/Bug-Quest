@@ -498,7 +498,7 @@ export default function BossFight({
         </p>
       </div>
       <p className="sr-only">
-        Boss HP {hp} of {total}, {hearts(b.hearts)} left, question {shownQ} of {total}
+        Boss HP {hp} of {total}, {hearts(b.hearts)} left, question {shownQ} of {total}, {b.xp} XP this run
       </p>
       <p className="sr-only" aria-live="polite">
         {say}

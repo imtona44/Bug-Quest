@@ -127,7 +127,7 @@ export const SONGS: Record<SongId, Song>;
 - **HP bars.** They animate `width` over 500 ms ease-out. Colour by fraction: above 50% green `#5fb83a`, above 34% yellow `#e6b422`, otherwise red `#d8452f`.
   - Boss: 5/5 to 3/5 is green, 2/5 is yellow, 1/5 is red.
   - Hero: 3/3 and 2/3 are green, 1/3 is red.
-- **Dialog strip (`.boss-says`).** It keeps a `min-height` large enough for the longest prompt (239 characters) at each width, so the answers never jump when the question changes. It reads `BOSS NAME: <prompt>`.
+- **Dialog strip (`.boss-says`).** It reserves a `min-height` of 4 lines on desktop and 5 lines at 600 px and below, which covers about 95% of prompts. A rarer, longer prompt grows the strip, so the answers stay above the fold on phones instead of every question paying for the longest one. It reads `BOSS NAME: <prompt>`, with the taunt inline before the prompt on the first question.
   - On the first question, before the player acts, the taunt comes first.
   - After a win it reads `<BOSS> fell!`.
   - After a loss it reads `You were defeated…`.

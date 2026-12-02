@@ -110,6 +110,46 @@ describe('sound', () => {
     expect(count('lose').oscs).toBeGreaterThanOrEqual(4);
   });
 
+  it('a blip never creates an AudioContext: only a player action can', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { play } = await load();
+    play('blip');
+    play('blip');
+    expect(FakeCtx.made).toBe(0);
+    expect(FakeCtx.oscs).toBe(0);
+    play('click');
+    expect(FakeCtx.made).toBe(1);
+    const before = FakeCtx.oscs;
+    play('blip');
+    expect(FakeCtx.oscs - before).toBe(1);
+  });
+
+  it('a blip schedules nothing and does not resume while the context is suspended', async () => {
+    let resumed = 0;
+    class Suspended extends FakeCtx {
+      state = 'running';
+      resume() {
+        resumed++;
+        return Promise.resolve();
+      }
+    }
+    const made: Suspended[] = [];
+    vi.stubGlobal('AudioContext', class extends Suspended {
+      constructor() {
+        super();
+        made.push(this);
+      }
+    });
+    const { play } = await load();
+    play('click');
+    made[0].state = 'suspended';
+    resumed = 0;
+    const before = FakeCtx.oscs;
+    play('blip');
+    expect(FakeCtx.oscs).toBe(before);
+    expect(resumed).toBe(0);
+  });
+
   it('creates nothing for the battle sounds while muted', async () => {
     vi.stubGlobal('AudioContext', FakeCtx);
     const { play, setMuted } = await load();
