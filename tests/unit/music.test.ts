@@ -278,7 +278,7 @@ describe('scheduler', () => {
 });
 
 describe('songs in the engine', () => {
-  const title = parseSong(SONGS.title!);
+  const title = parseSong(SONGS.title);
   const introLen = title.intro.length;
   const loopLen = title.loop.length;
   const hz = (n: number | 'hold' | null) => n as number;

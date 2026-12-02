@@ -63,6 +63,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
         }
       } catch {}
     </script>
+    <slot name="head" />
   </head>
   <body data-music={music}>
     <Sky />

@@ -1,0 +1,61 @@
+---
+// Listening page for the songs. It exists only in `astro dev`: production and e2e builds get no paths for it.
+export function getStaticPaths() {
+  return import.meta.env.DEV ? [{ params: { dev: 'jukebox' } }] : [];
+}
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SONGS, SONG_IDS, parseSong } from '../lib/songs';
+
+const rows = SONG_IDS.map((id) => {
+  const song = SONGS[id];
+  const { intro, loop } = parseSong(song);
+  return {
+    id,
+    name: id === 'title' ? 'Title theme' : song.title,
+    bpm: song.bpm,
+    intro: intro.length / 16,
+    loop: loop.length / 16,
+  };
+});
+---
+<BaseLayout title="Jukebox" description="Every Bug Quest song, for listening (development only).">
+  <meta name="robots" content="noindex" slot="head" />
+  <h1>Jukebox</h1>
+  <p>Development only. Play uses the real engine and turns the music on.</p>
+  <p id="jb-now" role="status">Stopped.</p>
+  <ul class="jb">
+    {
+      rows.map((r) => (
+        <li>
+          <strong>{r.name}</strong> <code>{r.id}</code> {r.bpm} bpm, intro {r.intro} + loop {r.loop} bars
+          <button type="button" data-play={r.id} data-name={r.name} aria-label={`Play ${r.name}`}>Play</button>
+          <button type="button" data-stop aria-label={`Stop ${r.name}`}>Stop</button>
+        </li>
+      ))
+    }
+  </ul>
+  <style>
+    .jb { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+    .jb li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .jb button { font: inherit; padding: 0.25rem 0.75rem; border: 2px solid currentColor; background: transparent; color: inherit; border-radius: 0; cursor: pointer; }
+  </style>
+  <script>
+    import { setMusicOn, startMusic, stopMusic } from '../lib/music';
+
+    const now = document.getElementById('jb-now');
+    document.querySelectorAll<HTMLButtonElement>('[data-play]').forEach((b) => {
+      b.addEventListener('click', () => {
+        document.body.dataset.song = b.dataset.play;
+        setMusicOn(true);
+        startMusic();
+        if (now) now.textContent = `Playing: ${b.dataset.name}`;
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach((b) => {
+      b.addEventListener('click', () => {
+        stopMusic();
+        if (now) now.textContent = 'Stopped.';
+      });
+    });
+  </script>
+</BaseLayout>
