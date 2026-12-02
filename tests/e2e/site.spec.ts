@@ -458,6 +458,29 @@ test('ALL WORLDS zooms the world out over the returning map', async ({ page }) =
   await expect(page.locator('.planets')).toBeVisible();
 });
 
+test('the leaving world is sharp while it holds, then blurs as it dissolves', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  const world = page.locator('section.world#world-injection');
+  await expect(world).toBeVisible();
+  await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
+  const blurAt = (ms: number) =>
+    page.evaluate(async (ms) => {
+      const old = document.getElementById('world-injection')!;
+      const a = old.getAnimations().find((x) => (x as CSSAnimation).animationName === 'world-zoom-out')!;
+      a.pause();
+      a.currentTime = ms;
+      const f = getComputedStyle(old).filter;
+      a.play();
+      return f;
+    }, ms);
+  const early = await blurAt(100);
+  expect(['blur(0px)', 'none']).toContain(early);
+  const late = await blurAt(450);
+  const px = Number(/blur\(([\d.]+)px\)/.exec(late)?.[1]);
+  expect(px, late).toBeGreaterThan(2);
+});
+
 test('ALL WORLDS zoom-out lasts 600 ms', async ({ page }) => {
   await page.goto('/#world-injection');
   const world = page.locator('section.world#world-injection');
