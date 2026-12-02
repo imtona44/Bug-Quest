@@ -341,13 +341,24 @@ Deviations from the spec above, found while building it.
 - **Sprite reference.** `designs3.js` (the approved sprite reference) has a one-character change: the Venom Cobra's drip row ` ........g` became `.........g`, which removes a stray pixel. The golden test still compares against it.
 - **Win and lose sounds.** They play after the defeat animations finish, not at the moment of the last answer.
 - **Retake draw.** `retakeIds` includes the questions Swap skipped, so they count as already seen.
-- **Question ids.** The ids in the rewritten banks are new. `LEGACY_IDS` is kept (never edit it) only to migrate old saves. Ids are unique per bank, as the content test checks, and renaming one resets that question's solved state.
+- **Question ids.** The ids in the rewritten banks are new. `LEGACY_IDS` is kept (never edit it) only to migrate old saves. Ids are unique across the whole site, which is what the content test checks, and renaming one resets that question's solved state.
 - **Long tokens.** Battle text wraps long tokens with `overflow-wrap: anywhere`, which fixed a horizontal overflow on phones.
 - **E2E bug hook.** The `?bug=<kind>` hook is compiled in only when the build-time `PUBLIC_E2E` is `1`, which the Playwright web server sets. A normal build leaves it out. This replaces the `DEV` / `MODE === 'test'` gate in §5.2.
-- **Item chip.** The header chip shows icons and counts with no "ITEMS" word, and Heal is a heart icon, not a cross. Below 600px the chip sits on its own line under the header row.
+- **Item chip.** The header chip shows icons and counts with no "ITEMS" word, and Heal is a heart icon, not a cross. Below 600px the chip sits on its own line under the header row. It is a plain Astro element, not a React island: an inline script fills the counts before first paint and a small module script keeps them live (`items-change` and `storage`).
 - **Item buttons.** At count 0 the buttons are dimmed (`is-empty`) instead of using `aria-disabled`, so they still announce why they can't be used.
 - **Bug facing.** Bugs flip to face their direction of travel per path segment, using an inner `.bug-face` wrapper animated with `scaleX(±1)`.
 - **Boss HP at the end.** On a win the HUD shows boss HP 0 even when questions were missed. During the fight, HP is `total - right`.
 - **Swap flash.** While the skipped answer flashes, the new prompt is already shown, and the "Skipped" line sits under the options.
 - **Storage reads.** `items.ts` and the cleared list return their in-memory copy only when `getItem` throws or a write failed. Reading a missing key after `localStorage.clear()` gives empty, unlike `best.ts`.
-- **Sounds.** The `clear` and `gameover` sounds were replaced by `win` and `lose`.
+- **Sounds.** The `clear` and `gameover` sounds were replaced by `win` and `lose`. The old `correct` and `wrong` sounds were removed, since nothing plays them any more.
+- **Battle state.** It lives in `src/lib/battle.ts` (`Battle`, `startBattle`, `choose`, `advance`, `battleStars`, `useFifty`, `useSwap`, `useHeal`, `endSwap`), not in `run.ts` as `RunState` / `answer` / `next` / `runStars`. `Question` is in `src/lib/questions.ts`.
+- **Taunts.** They live in `BOSS_INFO` in `src/lib/sprites/index.ts`, not in `src/lib/bosses.ts`.
+- **Boss name.** The server-side boss is "Daemon Crab", not "Daemon Crab Mk II".
+- **Arena.** The sky is dark, the ground mid-tone and the horizon strip light, not §3.1's dark ground with a mid-tone horizon.
+- **Blink.** Only bosses have a blink variant; the hero has none. The blink layer holds only the eye pixels that change and stacks exactly on the base sprite.
+- **Sprite markup.** Sprites are drawn as one `<path>` per colour, not one `<rect>` per run, to keep the quiz page small. The pixel grid from `make()` is unchanged.
+- **Reduced motion.** There are no slashes, ribbons or shakes. A right answer stays marked (`is-right`) for 400 ms, then the next question shows; a win sets the boss to its defeated look (`is-defeated`, reduced opacity) before the dialog. Swap still shows the skipped answer for 1.5 s: it is information, not motion.
+- **Keys.** Keys 1-4 and A-D work anywhere in the dialog box, including on the item buttons.
+- **Bug path.** The green bug now ends with an off-screen exit point, like the blue and gold ones.
+- **E2E build.** Playwright builds into `dist-e2e/` (via the `BQ_OUT_DIR` env read by `astro.config.mjs`), so the `?bug=` hook never reaches `dist/`.
+- **Live region.** The toast live region is a static `.toast-live` element in `BaseLayout.astro`, so screen readers already know it when the first toast arrives.
