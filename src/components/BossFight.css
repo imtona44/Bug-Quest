@@ -4,14 +4,15 @@
 .boss-loading { font-size: 0.7rem; color: var(--console-muted); padding: 1rem; background: var(--console); border: 3px solid var(--console-deep); }
 
 /* The arena: a solid sky, a solid ground and a horizon strip, in the world's own tones (WORLD_PALETTES: dark, mid, light). */
+.screen { border: 4px solid var(--shadow); background: var(--card); box-shadow: 5px 5px 0 var(--shadow); }
 .arena {
   --sky: #1b625c;
   --ground: #3f8f87;
   --horizon: #7fd1c7;
+  --platform: #2c6b64;
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
-  border: 4px solid var(--shadow);
   background: var(--sky);
 }
 .arena::before {
@@ -32,12 +33,17 @@
   height: 6px;
   background: var(--horizon);
 }
-[data-world='basics'] .arena { --sky: #1b625c; --ground: #3f8f87; --horizon: #7fd1c7; }
-[data-world='client-side'] .arena { --sky: #7a5a00; --ground: #c4912b; --horizon: #ffcf4a; }
-[data-world='injection'] .arena { --sky: #5a1a10; --ground: #8a2a1a; --horizon: #c4412b; }
-[data-world='server-side'] .arena { --sky: #3b3557; --ground: #6f6894; --horizon: #b9b2d4; }
-[data-world='logic'] .arena { --sky: #8f8466; --ground: #c9bfa3; --horizon: #f4efe1; }
-[data-world='method'] .arena { --sky: #2f5e1c; --ground: #5a9e3a; --horizon: #9fe17a; }
+[data-world='basics'] .arena { --sky: #1b625c; --ground: #3f8f87; --horizon: #7fd1c7; --platform: #2c6b64; }
+[data-world='client-side'] .arena { --sky: #7a5a00; --ground: #c4912b; --horizon: #ffcf4a; --platform: #8f6618; }
+[data-world='injection'] .arena { --sky: #5a1a10; --ground: #8a2a1a; --horizon: #c4412b; --platform: #5f1b10; }
+[data-world='server-side'] .arena { --sky: #3b3557; --ground: #6f6894; --horizon: #b9b2d4; --platform: #4f4872; }
+[data-world='logic'] .arena { --sky: #8f8466; --ground: #c9bfa3; --horizon: #f4efe1; --platform: #968b6d; }
+[data-world='method'] .arena { --sky: #2f5e1c; --ground: #5a9e3a; --horizon: #9fe17a; --platform: #3f7527; }
+
+/* Two flat slabs the fighters stand on. */
+.platform { position: absolute; z-index: 0; height: 6%; background: var(--platform); border-top: 4px solid var(--horizon); }
+.platform--boss { right: 3%; width: 40%; top: 62%; }
+.platform--hero { left: 4%; width: 32%; bottom: 3%; }
 
 .fighter { position: absolute; z-index: 1; }
 .fighter--boss { right: 6%; top: 6%; width: 34%; animation: idle-bob 1.4s steps(2) infinite; }
@@ -109,38 +115,53 @@
   100% { transform: rotate(90deg) translateY(20%); }
 }
 
-/* The HUD under the arena: boss name and HP, hearts, question counter, XP. */
-.battle-hud {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  align-items: center;
-  margin: 0.6rem 0 0.5rem;
-  font-size: 0.7rem;
-  line-height: 1.8;
-  color: var(--muted);
-}
-/* On the page background, so it follows the theme: 5.56:1 on day cream, 11.5:1 on night. */
-.boss-name { color: var(--star); }
 .battle:focus { outline: none; }
-.boss-hp { display: inline-flex; gap: 3px; }
-.hp-seg { display: block; width: 14px; height: 12px; background: var(--action); border: 2px solid var(--shadow); }
-.hp-seg.is-empty { background: transparent; border-color: var(--muted); }
-.boss-hearts { color: var(--action); font-family: var(--font-sans); font-size: 1.1rem; letter-spacing: 2px; }
-.heart { display: inline-block; }
-.heart.is-lost { color: var(--muted); }
-.heart.is-losing { animation: heart-lose 520ms ease-out both; }
-.boss-hearts.is-healing { animation: heal-flash 450ms steps(3) 1; }
-@keyframes heart-lose {
-  0% { transform: scale(1); color: var(--action); }
-  20% { transform: scale(1.4) rotate(-12deg); color: var(--action); }
-  40% { transform: translateX(-4px) rotate(8deg); }
-  60% { transform: translateX(4px); }
-  100% { transform: none; color: var(--muted); }
+
+/* The two info cards inside the arena: light panels, dark text, a hard offset shadow. */
+.card {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  background: var(--card);
+  color: var(--card-ink);
+  border: 3px solid var(--shadow);
+  box-shadow: 3px 3px 0 var(--shadow);
+  font-size: 0.55rem;
+  line-height: 1.4;
+}
+.boss-card { left: 3%; top: 5%; width: 36%; }
+.hero-card { right: 3%; bottom: 4%; width: 38%; }
+.card-name { color: var(--card-link); }
+.card-row { display: flex; align-items: center; gap: 0.4rem; }
+.card-stats { justify-content: space-between; gap: 0.3rem; }
+.hp-label { flex: none; }
+
+/* An HP bar: a dark trough with one fill that slides to its new width. */
+.hp-bar { position: relative; flex: 1; min-width: 0; height: 0.8rem; background: var(--shadow); border: 2px solid var(--shadow); }
+.hp-fill { display: block; height: 100%; background: #5fb83a; transition: width 500ms ease-out; }
+.hp-bar[data-tone='warn'] .hp-fill { background: #e6b422; }
+.hp-bar[data-tone='low'] .hp-fill { background: #d8452f; }
+/* The hero's three parts: two dark 2 px dividers. */
+.hero-hp::before,
+.hero-hp::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--shadow); z-index: 1; }
+.hero-hp::before { left: 33.333%; }
+.hero-hp::after { left: 66.667%; }
+.hero-hp.is-losing { animation: hp-jolt 520ms steps(6) 1; }
+.hero-hp.is-healing .hp-fill { animation: heal-flash 450ms steps(3) 1; }
+@keyframes hp-jolt {
+  0%, 100% { transform: none; }
+  17% { transform: translateX(-4px); }
+  33% { transform: translateX(4px); }
+  50% { transform: translateX(-4px); }
+  67% { transform: translateX(3px); }
+  83% { transform: translateX(-2px); }
 }
 @keyframes heal-flash {
-  0%, 100% { color: var(--action); }
-  33%, 66% { color: #7fe08a; }
+  0%, 100% { background: #5fb83a; }
+  33%, 66% { background: #b9f5a8; }
 }
 
 /* The dialog box: the boss's line, four attacks, the explanation, the items. */
@@ -150,9 +171,23 @@
   box-shadow: 5px 5px 0 var(--shadow);
   padding: 1rem;
 }
-.boss-says { margin: 0 0 0.9rem; font-weight: 600; overflow-wrap: anywhere; }
-.boss-says b { color: var(--console-gold); font-family: var(--font-pixel); font-weight: 400; font-size: 0.7rem; }
-.taunt { display: block; margin-bottom: 0.4rem; color: var(--console-teal); }
+.dialog-box { margin-top: 0.9rem; }
+/* The boss's line: the bottom of the screen. Its height is fixed, in em, for the longest prompt (239 characters) plus the opening taunt. */
+.boss-says {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  min-height: 10em;
+  background: var(--card);
+  color: var(--card-ink);
+  border-top: 4px solid var(--shadow);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.boss-says b { color: var(--card-link); font-family: var(--font-pixel); font-weight: 400; font-size: 0.7rem; }
+.taunt { display: block; margin-bottom: 0.25rem; color: var(--card-muted); }
+.untyped { color: transparent; }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
 .option {
   display: flex;
@@ -194,11 +229,16 @@
   .arena { aspect-ratio: 4 / 3; }
   .fighter--boss { top: 9%; width: 42%; }
   .fighter--hero { width: 30%; }
+  .platform--boss { top: 63%; }
+  .card { font-size: 0.45rem; padding: 0.3rem 0.4rem; gap: 0.25rem; border-width: 2px; box-shadow: 2px 2px 0 var(--shadow); }
+  .hp-bar { height: 0.6rem; }
+  .boss-says { min-height: 16em; font-size: 0.9rem; }
   .options { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fighter { animation: none !important; }
+  .hp-fill { transition: none; }
   .fighter.is-defeated { opacity: 0.35; }
 }
 

@@ -1,4 +1,4 @@
-export type SoundName = 'click' | 'squash' | 'slash' | 'strike' | 'win' | 'lose';
+export type SoundName = 'click' | 'squash' | 'slash' | 'strike' | 'win' | 'lose' | 'blip';
 export const SOUND_KEY = 'bq-sound';
 
 const MASTER_VOLUME = 0.3;
@@ -72,23 +72,23 @@ function getAudio(): Audio | null {
 }
 
 /** A gain node with a 5 ms attack and an exponential release, wired to the master. */
-function envelope(a: Audio, start: number, dur: number): GainNode {
+function envelope(a: Audio, start: number, dur: number, peak = 1): GainNode {
   const g = a.ctx.createGain();
   const t = a.ctx.currentTime + start;
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(1, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(peak, t + 0.005);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   g.connect(a.master);
   return g;
 }
 
-function tone(a: Audio, type: OscillatorType, f0: number, f1: number, start: number, dur: number): void {
+function tone(a: Audio, type: OscillatorType, f0: number, f1: number, start: number, dur: number, peak = 1): void {
   const o = a.ctx.createOscillator();
   const t = a.ctx.currentTime + start;
   o.type = type;
   o.frequency.setValueAtTime(f0, t);
   if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  o.connect(envelope(a, start, dur));
+  o.connect(envelope(a, start, dur, peak));
   o.start(t);
   o.stop(t + dur + 0.02);
 }
@@ -117,6 +117,10 @@ export function play(name: SoundName): void {
     switch (name) {
       case 'click':
         tone(a, 'square', 880, 880, 0, 0.04);
+        break;
+      case 'blip':
+        // The typewriter's tick: 30 ms, quiet.
+        tone(a, 'square', 880, 880, 0, 0.03, 0.15);
         break;
       case 'squash':
         noise(a, 0, 0.06);

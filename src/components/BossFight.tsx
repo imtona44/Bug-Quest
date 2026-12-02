@@ -50,6 +50,11 @@ const HERO_DEFEAT_MS = 500;
 const BOSS_DEFEAT_MS = 900;
 const SWAP_MS = 1500;
 const RIGHT_MARK_MS = 400;
+/** The boss's line types at 45 characters per second, with a blip every 3rd character. */
+const TYPE_MS = 1000 / 45;
+const BLIP_EVERY = 3;
+/** "Everything is shown": any count at least the text's length. */
+const ALL = 1e9;
 const KEYS = ['A', 'B', 'C', 'D'] as const;
 const ITEM_LABEL: Record<ItemKind, string> = { fifty: '50/50', swap: 'SWAP', heal: 'HEAL' };
 const ITEM_NAME: Record<ItemKind, string> = { fifty: '50/50', swap: 'Swap', heal: 'Heal' };
@@ -64,6 +69,32 @@ const NO_FX = {
   blink: false,
 };
 type Fx = typeof NO_FX;
+
+/** Above half is green, above a third yellow, otherwise red. */
+const tone = (hp: number, max: number) => (hp / max > 0.5 ? 'good' : hp / max > 0.34 ? 'warn' : 'low');
+/** The first `n` characters, then the rest transparent (still in the DOM, so the box never reflows). */
+function Typed({ text, n }: { text: string; n: number }) {
+  const at = Math.max(0, Math.min(n, text.length));
+  return (
+    <>
+      {text.slice(0, at)}
+      {at < text.length && <span className="untyped">{text.slice(at)}</span>}
+    </>
+  );
+}
+function HpBar({ className, hp, max, onAnimationEnd }: { className: string; hp: number; max: number; onAnimationEnd?: (name: string) => void }) {
+  return (
+    <span
+      className={className}
+      data-hp={hp}
+      data-tone={tone(hp, max)}
+      aria-hidden="true"
+      onAnimationEnd={onAnimationEnd && ((e) => onAnimationEnd(e.animationName))}
+    >
+      <i className="hp-fill" style={{ width: `${(hp / max) * 100}%` }} />
+    </span>
+  );
+}
 
 const hearts = (n: number) => `${n} ${n === 1 ? 'heart' : 'hearts'}`;
 const right = (q: Question) => q.options[q.correct];
@@ -90,11 +121,18 @@ export default function BossFight({
   // The boss's opening line shows until the player first acts.
   const [fought, setFought] = useState(false);
   const [showEnd, setShowEnd] = useState(false);
-  // The heart that was just lost is jolting; a healed heart flashes green.
+  // The hero bar jolts when a heart is lost and flashes green when one is healed.
   const [losing, setLosing] = useState(false);
   const [healing, setHealing] = useState(false);
   const shownHearts = useRef(HEARTS);
   const [say, setSay] = useState('');
+  // How much of the strip's line is typed, for one question (the key says which).
+  const [typed, setTyped] = useState({ key: '', n: 0 });
+  const typeGen = useRef(0);
+  const typeKey = useRef('');
+  const typeLen = useRef(0);
+  // Bumped on a retake, so the same first question still types again.
+  const [round, setRound] = useState(0);
   const [ribbon, setRibbon] = useState<string | null>(null);
   const [items, setItems] = useState<Items>({ fifty: 0, swap: 0, heal: 0 });
   const timers = useRef<number[]>([]);
@@ -128,6 +166,12 @@ export default function BossFight({
     timers.current = [];
   };
 
+  // Show the whole line now: an answer, an item, any key or a press on the screen.
+  const finishTyping = () => {
+    typeGen.current++;
+    setTyped({ key: typeKey.current, n: ALL });
+  };
+
   // The boss blinks for 130 ms every 2.6-4 s. No blink under reduced motion.
   const startBlink = () => {
     if (reduce.current) return;
@@ -149,6 +193,28 @@ export default function BossFight({
     return clearTimers;
     // Once per bank.
   }, [bank]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new question (or a swapped one): type its line from the start. The strip's text is all in the DOM from the first frame.
+  const key = b ? `${round}:${current(b).id}#${b.index}` : '';
+  // The taunt leads the line on the first question, until the player acts.
+  const lead = b && b.index === 0 && !fought ? boss.taunt.length + 1 : 0;
+  typeKey.current = key;
+  typeLen.current = b ? lead + current(b).prompt.length : 0;
+  useEffect(() => {
+    if (!key) return;
+    const gen = ++typeGen.current;
+    if (reduce.current) return;
+    const step = (n: number) =>
+      later(() => {
+        if (gen !== typeGen.current) return;
+        setTyped({ key, n });
+        if (n % BLIP_EVERY === 0) play('blip');
+        if (n < typeLen.current) step(n + 1);
+      }, TYPE_MS);
+    setTyped({ key, n: 0 });
+    step(1);
+    // The loop stops at the end of the text, or when the generation moves on.
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     setItems(getItems());
@@ -223,6 +289,7 @@ export default function BossFight({
 
   function pick(slot: number) {
     interacted.current = true;
+    finishTyping();
     const s = bRef.current;
     if (!s) return;
     if (s.phase === 'swapping') return announce('Wait for the new question');
@@ -290,6 +357,7 @@ export default function BossFight({
 
   function tryItem(kind: ItemKind) {
     interacted.current = true;
+    finishTyping();
     const s = bRef.current;
     if (!s) return;
     setFought(true);
@@ -348,6 +416,7 @@ export default function BossFight({
     setLosing(false);
     setHealing(false);
     setFx(NO_FX);
+    setRound((r) => r + 1);
     shownHearts.current = HEARTS;
     commit(startBattle(bank, last));
     startBlink();
@@ -358,67 +427,85 @@ export default function BossFight({
   const lostAnswer = b.phase === 'over' ? right(q) : undefined;
   const swapping = b.phase === 'swapping' && b.skipped;
 
-  return (
-    <div className="battle on-console" data-testid="boss" data-world={world} ref={rootRef} tabIndex={-1}>
-      <div className="arena" aria-hidden="true">
-        <div
-          className={`fighter fighter--boss${fx.bossAtk ? ' is-attacking' : ''}${fx.bossHurt ? ' is-hurt' : ''}${fx.bossDead ? ' is-defeated' : ''}${fx.blink ? ' is-blinking' : ''}`}
-        >
-          <div className="sprite" dangerouslySetInnerHTML={{ __html: bossSvg }} />
-          <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
-        </div>
-        <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
-        {ribbon && <div className="boss-ribbon pixel">{ribbon}</div>}
-        <div
-          className={`fighter fighter--hero${fx.heroAtk ? ' is-attacking' : ''}${fx.heroHurt ? ' is-hurt' : ''}${fx.heroDead ? ' is-defeated' : ''}`}
-        >
-          <div className="sprite" dangerouslySetInnerHTML={{ __html: heroSvg }} />
-        </div>
-      </div>
+  // Under reduced motion nothing types.
+  const n = reduce.current ? ALL : typed.key === key ? typed.n : 0;
+  const endLine = b.phase === 'clear' ? `${bossName} fell!` : b.phase === 'over' ? 'You were defeated…' : null;
 
-      <div className="battle-hud pixel">
-        <span className="boss-name">{bossName}</span>
-        <span className="boss-hp" data-hp={hp} aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => (
-            <i key={i} className={`hp-seg${i < hp ? '' : ' is-empty'}`} />
-          ))}
-        </span>
-        <span className={`boss-hearts${healing ? ' is-healing' : ''}`} aria-hidden="true" onAnimationEnd={(e) => e.animationName === 'heal-flash' && setHealing(false)}>
-          {Array.from({ length: HEARTS }, (_, i) =>
-            i < b.hearts ? (
-              <span key={i} className="heart">
-                ♥
+  return (
+    <div className="battle on-console" data-testid="boss" data-world={world} ref={rootRef} tabIndex={-1} onKeyDown={finishTyping}>
+      <div className="screen" onPointerDown={finishTyping}>
+        <div className="arena" aria-hidden="true">
+          <div className="platform platform--boss" />
+          <div className="platform platform--hero" />
+          <div
+            className={`fighter fighter--boss${fx.bossAtk ? ' is-attacking' : ''}${fx.bossHurt ? ' is-hurt' : ''}${fx.bossDead ? ' is-defeated' : ''}${fx.blink ? ' is-blinking' : ''}`}
+          >
+            <div className="sprite" dangerouslySetInnerHTML={{ __html: bossSvg }} />
+            <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
+          </div>
+          <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
+          {ribbon && <div className="boss-ribbon pixel">{ribbon}</div>}
+          <div
+            className={`fighter fighter--hero${fx.heroAtk ? ' is-attacking' : ''}${fx.heroHurt ? ' is-hurt' : ''}${fx.heroDead ? ' is-defeated' : ''}`}
+          >
+            <div className="sprite" dangerouslySetInnerHTML={{ __html: heroSvg }} />
+          </div>
+          <div className="card boss-card pixel">
+            <span className="card-name">{bossName}</span>
+            <span className="card-row">
+              <span className="hp-label">HP</span>
+              <HpBar className="hp-bar boss-hp" hp={hp} max={total} />
+            </span>
+          </div>
+          <div className="card hero-card pixel">
+            <span className="card-name">HUNTER</span>
+            <span className="card-row">
+              <span className="hp-label">HP</span>
+              <HpBar
+                className={`hp-bar hero-hp${losing ? ' is-losing' : ''}${healing ? ' is-healing' : ''}`}
+                hp={b.hearts}
+                max={HEARTS}
+                onAnimationEnd={(name) => {
+                  if (name === 'hp-jolt') setLosing(false);
+                  if (name === 'heal-flash') setHealing(false);
+                }}
+              />
+            </span>
+            <span className="card-row card-stats">
+              <span>+{b.xp} XP</span>
+              <span>
+                Q {shownQ}/{total}
               </span>
-            ) : (
-              <span
-                key={i}
-                className={`heart is-lost${i === b.hearts && losing ? ' is-losing' : ''}`}
-                onAnimationEnd={i === b.hearts ? () => setLosing(false) : undefined}
-              >
-                ♡
+            </span>
+          </div>
+        </div>
+        <p className="boss-says">
+          {endLine ? (
+            <span className="end-line">{endLine}</span>
+          ) : (
+            <>
+              <b>{bossName}:</b>{' '}
+              {lead > 0 && (
+                <span className="taunt">
+                  <Typed text={boss.taunt} n={n} />{' '}
+                </span>
+              )}
+              <span className="prompt">
+                <Typed text={q.prompt} n={n - lead} />
               </span>
-            ),
+            </>
           )}
-        </span>
-        <span aria-hidden="true">
-          Q {shownQ}/{total}
-        </span>
-        <span>+{b.xp} XP this run</span>
-        <span className="sr-only">
-          Boss HP {hp} of {total}, {hearts(b.hearts)} left, question {shownQ} of {total}
-        </span>
+        </p>
       </div>
+      <p className="sr-only">
+        Boss HP {hp} of {total}, {hearts(b.hearts)} left, question {shownQ} of {total}
+      </p>
       <p className="sr-only" aria-live="polite">
         {say}
       </p>
 
       {b.phase !== 'clear' && (
         <div className="dialog-box" ref={boxRef} data-question={q.id} onKeyDown={onKey}>
-          <p className="boss-says">
-            <b>{bossName}:</b>{' '}
-            {b.index === 0 && !fought && <span className="taunt">{boss.taunt} </span>}
-            <span className="prompt">{q.prompt}</span>
-          </p>
           <div className="options" role="group" aria-label="Answers">
             {[0, 1, 2, 3].map((slot) => {
               const option = b.order[slot];

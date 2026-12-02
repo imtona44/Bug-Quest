@@ -843,14 +843,106 @@ test('wrong answers cost hearts and lower the stars', async ({ page }) => {
   expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), BEST_KEY)).toEqual({ 'open-redirect': 1 });
 });
 
-test('a lost heart jolts once, then rests as an empty heart', async ({ page }) => {
+test('a lost heart jolts the hero bar once, then the bar rests one part lower', async ({ page }) => {
   await seed(page, {});
   await page.goto('/rooms/xss/quiz/');
   await currentQuestion(page);
   await pick(page, 'xss', false);
-  await expect(page.locator('.heart.is-losing')).toHaveCount(1);
-  await expect(page.locator('.heart.is-losing')).toHaveCount(0);
-  await expect(page.locator('.heart.is-lost')).toHaveCount(1);
+  await expect(page.locator('.hero-hp.is-losing')).toHaveCount(1);
+  await expect(page.locator('.hero-hp.is-losing')).toHaveCount(0);
+  await expect(page.locator('.hero-hp')).toHaveAttribute('data-hp', '2');
+});
+
+test.describe('the battle screen layout', () => {
+  test('cards live inside the arena and the dialog strip inside the screen', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await expect(page.locator('.arena .boss-card')).toHaveCount(1);
+    await expect(page.locator('.arena .hero-card')).toHaveCount(1);
+    await expect(page.locator('.screen .boss-says')).toHaveCount(1);
+    await expect(page.locator('.dialog-box .boss-says')).toHaveCount(0);
+    await expect(page.locator('.battle-hud, .boss-hearts, .heart')).toHaveCount(0);
+    await expect(page.locator('.hero-card')).toContainText('HUNTER');
+    await expect(page.locator('.hero-card')).toContainText('Q 1/5');
+  });
+  test('the boss bar drops after a right answer and turns low at 1', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    const n = runSizeOf('xss');
+    await expect(page.locator('.boss-hp')).toHaveAttribute('data-tone', 'good');
+    for (let i = 1; i < n; i++) {
+      const prompt = await currentPrompt(page);
+      await pick(page, 'xss', true);
+      await expect.poll(() => currentPrompt(page)).not.toBe(prompt);
+      await expect(page.locator('.boss-hp')).toHaveAttribute('data-hp', String(n - i));
+    }
+    await expect(page.locator('.boss-hp')).toHaveAttribute('data-tone', 'low');
+    expect(await page.locator('.boss-hp .hp-fill').evaluate((el) => (el as HTMLElement).style.width)).toBe(`${(1 / n) * 100}%`);
+  });
+  test('the hero bar drops after a wrong answer', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await expect(page.locator('.hero-hp')).toHaveAttribute('data-hp', '3');
+    await pick(page, 'xss', false);
+    await expect(page.locator('.hero-hp')).toHaveAttribute('data-hp', '2');
+  });
+  test('the strip holds the full prompt in the first frame and types the rest', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    const len = (await currentPrompt(page)).length;
+    expect(len).toBeGreaterThan(20);
+    await page.waitForTimeout(200);
+    const mid = await page.evaluate(() => (document.querySelector('.boss-says .untyped')?.textContent ?? '').length);
+    expect(mid).toBeGreaterThan(0); // still typing 200 ms in
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('x'); // any key inside the battle
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+    expect((await currentPrompt(page)).length).toBe(len);
+  });
+  test('a pointer press on the screen shows the whole text', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await page.locator('.screen').dispatchEvent('pointerdown');
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+  });
+  test('the strip keeps its height when the question changes', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    const h = async () => (await page.locator('.boss-says').boundingBox())!.height;
+    const first = await h();
+    const prompt = await currentPrompt(page);
+    await pick(page, 'xss', true);
+    await expect.poll(() => currentPrompt(page)).not.toBe(prompt);
+    expect(await h()).toBe(first);
+  });
+  test('a click on option A works in the first frame', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    const opt = page.locator('.option[data-slot="0"]');
+    await expect(opt).toBeVisible();
+    await opt.click();
+    await expect(page.locator('.option.is-right, .option.is-wrong')).not.toHaveCount(0);
+  });
+  test('a key press that picks also finishes the typing', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('c');
+    await expect(page.locator('.option[data-slot="2"].is-right, .option[data-slot="2"].is-wrong')).toHaveCount(1);
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+  });
+  test('the end states read in the strip', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await playRun(page, 'xss');
+    await expect(endScreen(page)).toContainText('LEVEL CLEAR!');
+    await expect(page.locator('.screen .boss-says')).toContainText(/fell!$/);
+    await page.goto('/rooms/sqli/quiz/');
+    await currentQuestion(page);
+    for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
+    await expect(page.locator('.screen .boss-says')).toContainText('You were defeated…');
+  });
 });
 
 test('three misses end the run, and a retake starts a fresh one', async ({ page }) => {
@@ -924,7 +1016,7 @@ test('a missed question cannot be answered again from DevTools', async ({ page }
   await pick(page, 'xss', true);
   await pick(page, 'xss', false);
   await expect(boss).toContainText('2 hearts left');
-  await expect(boss).toContainText('+0 XP this run');
+  await expect(boss.locator('.hero-card')).toContainText('+0 XP');
   await expect(boss.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss')));
   await expect(page.getByTestId('hud')).toContainText('XP 00000');
   expect(await page.evaluate((k) => localStorage.getItem(k), STORAGE_KEY)).toBeNull();
@@ -1219,9 +1311,9 @@ test.describe('reduced motion', () => {
     expect(await page.locator('.boss-ribbon').count()).toBe(0);
     await pick(page, 'xss', false);
     await expect(page.getByTestId('explain')).toBeVisible();
-    expect(await page.locator('.heart.is-losing').count()).toBe(0);
+    expect(await page.locator('.hero-hp.is-losing').count()).toBe(0);
     await page.getByTestId('boss').getByRole('button', { name: '▶ NEXT' }).click();
-    expect(await page.locator('.heart.is-losing').count()).toBe(0);
+    expect(await page.locator('.hero-hp.is-losing').count()).toBe(0);
     await playRun(page, 'xss');
     await expect(page.locator('.boss-ribbon')).toHaveCount(0);
     await expect(endScreen(page)).toContainText('LEVEL CLEAR!');
@@ -1634,17 +1726,23 @@ test.describe('boss battle, reduced motion', () => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
     expect(await pickRightAndCountMark(page, 'xss')).toBe(1);
-    await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
+    await expect(page.locator('.hero-card')).toContainText('Q 2/5');
     await playRun(page, 'xss');
     await expect(page.getByRole('dialog')).toContainText('LEVEL CLEAR');
     await expect(page.locator('.fighter--boss')).toHaveClass(/is-defeated/);
+  });
+  test('the boss line never types: nothing is left untyped at load', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await expect(page.locator('.boss-says .prompt')).not.toHaveText('');
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
   });
   test('answers apply at once with no attack animation', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
     await pick(page, 'xss', true);
     expect(await page.locator('.is-attacking').count()).toBe(0);
-    await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
+    await expect(page.locator('.hero-card')).toContainText('Q 2/5');
   });
 });
 
