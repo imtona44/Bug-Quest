@@ -72,6 +72,31 @@ async function pick(page: Page, slug: string, right: boolean) {
   await buttons.nth(i).click();
 }
 
+/**
+ * Click the right option and, in the same page task, count the `.option.is-right` marks.
+ * The mark lives only RIGHT_MARK_MS (400 ms) under reduced motion, so a Playwright poll can miss it on a slow runner.
+ */
+async function pickRightAndCountMark(page: Page, slug: string): Promise<number> {
+  const bank = bankOf(fileOf(slug));
+  const prompt = await currentPrompt(page);
+  const q = bank.find((x) => x.prompt.trim() === prompt)!;
+  expect(q, `no bank question with the prompt "${prompt}"`).toBeDefined();
+  const want = rightText(q);
+  const texts = await page.locator('.option:not(.is-removed)').allInnerTexts();
+  const i = texts.findIndex((t) => t.replace(/^[A-D]\s*/, '').trim() === want);
+  expect(i, `no right option among ${JSON.stringify(texts)}`).toBeGreaterThanOrEqual(0);
+  return page.evaluate(async (index) => {
+    const buttons = document.querySelectorAll<HTMLElement>('.option:not(.is-removed)');
+    buttons[index].click();
+    const count = () => document.querySelectorAll('.option.is-right').length;
+    await Promise.resolve();
+    if (count() > 0) return count();
+    // React may not have committed yet: wait one frame (far under the 400 ms the mark stays).
+    await new Promise<void>((r) => requestAnimationFrame(() => r()));
+    return count();
+  }, i);
+}
+
 /** Answer wrong once (one try per question), see why, and press NEXT unless that was the last heart. */
 async function missQuestion(page: Page, slug: string) {
   const prompt = await currentPrompt(page);
@@ -1040,11 +1065,10 @@ test.describe('reduced motion', () => {
     await seed(page, {});
     await page.goto('/rooms/xss/quiz/');
     const first = await currentQuestion(page);
-    await pick(page, 'xss', true);
     // Reduced motion skips the 900 ms slash and ribbon: the right answer is marked for a moment (400 ms), then the next question shows and no ribbon ever does.
-    await expect(page.locator('.option.is-right')).toHaveCount(1);
+    expect(await pickRightAndCountMark(page, 'xss')).toBe(1);
     await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', first, { timeout: 600 });
-    // A one-shot check (no retry): right after the instant advance, no ribbon exists.
+    // A one-shot check (no retry): right after the advance, no ribbon exists.
     expect(await page.locator('.boss-ribbon').count()).toBe(0);
     await pick(page, 'xss', false);
     await expect(page.getByTestId('explain')).toBeVisible();
@@ -1462,8 +1486,7 @@ test.describe('boss battle, reduced motion', () => {
   test('a right answer is marked before the next question, and a win shows the boss down', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
-    await pick(page, 'xss', true);
-    await expect(page.locator('.option.is-right')).toHaveCount(1);
+    expect(await pickRightAndCountMark(page, 'xss')).toBe(1);
     await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
     await playRun(page, 'xss');
     await expect(page.getByRole('dialog')).toContainText('LEVEL CLEAR');
