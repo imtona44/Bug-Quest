@@ -242,3 +242,23 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.5; cursor: not-allowe
   button:active, .btn:active { transform: none !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* Toast: a short pixel label (bug drops, the lesson bonus). Same colours in both themes, so contrast never changes. */
+.toast {
+  position: fixed;
+  z-index: 30;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.6rem;
+  line-height: 1.6;
+  color: #ffcf4a;
+  background: #0e0c1a;
+  border: 3px solid #ffcf4a;
+  box-shadow: 4px 4px 0 #0e0c1a;
+  pointer-events: none;
+  animation: toast-rise 1.2s steps(6) forwards;
+}
+.toast-home { left: 50%; bottom: 1.5rem; transform: translateX(-50%); }
+@keyframes toast-rise { to { translate: 0 -12px; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

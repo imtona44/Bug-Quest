@@ -114,6 +114,7 @@ async function expectNoOverlap(page: Page) {
     await page.locator('.music-toggle').boundingBox(),
     await page.locator('.sound-toggle').boundingBox(),
     await page.locator('.theme-toggle').boundingBox(),
+    await page.locator('.items-chip').boundingBox(),
   ];
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
@@ -1068,6 +1069,12 @@ test.describe('top bar on a phone', () => {
     expect(sameRow(brand!, music!)).toBe(true);
     expect(sameRow(brand!, sound!)).toBe(true);
     expect(sameRow(brand!, toggle!)).toBe(true);
+    // The chip has its own line below on a phone, inside the header and not overlapping anything.
+    const chip = (await page.locator('.items-chip').boundingBox())!;
+    const header = (await page.locator('.site-header').boundingBox())!;
+    expect(chip.y).toBeGreaterThanOrEqual(toggle!.y + toggle!.height);
+    expect(chip.y + chip.height).toBeLessThanOrEqual(header.y + header.height);
+    expect(chip.x + chip.width).toBeLessThanOrEqual(375);
     await expectNoOverlap(page);
   });
 });
@@ -1257,7 +1264,7 @@ test.describe('attack diagram on a phone', () => {
 });
 
 test.describe('wandering bug', () => {
-  test('crawls along the map and squashes on click', async ({ page }) => {
+  test('flies along the map and squashes on click', async ({ page }) => {
     await page.clock.install();
     await page.goto('/');
     await expect(page.locator('.wander-bug')).toHaveCount(0);
@@ -1267,10 +1274,10 @@ test.describe('wandering bug', () => {
     await expect(page.locator('.bug-host')).toHaveAttribute('aria-hidden', 'true');
     // Click and inspect in one synchronous round-trip, so the 450 ms squash timer can't remove it first.
     const state = await bug.evaluate((b) => {
-      // Pause the crawl mid-screen and check the bug is really what a click at its position would hit.
-      const crawl = b.getAnimations().find((a) => (a as CSSAnimation).animationName.startsWith('bug-crawl'))!;
-      crawl.pause();
-      crawl.currentTime = 8000;
+      // Pause the flight mid-screen and check the bug is really what a click at its position would hit.
+      const flight = b.getAnimations().find((a) => !('animationName' in a))!;
+      flight.pause();
+      flight.currentTime = 4000;
       const r = b.getBoundingClientRect();
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.wander-bug') === b;
       b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -1425,5 +1432,82 @@ test.describe('boss battle, reduced motion', () => {
     await pick(page, 'xss', true);
     expect(await page.locator('.is-attacking').count()).toBe(0);
     await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
+  });
+});
+
+test.describe('bug drops, the item chip and the lesson bonus', () => {
+  test('squashing a gold bug grants a Heal with a toast', async ({ page }) => {
+    await page.goto('/?bug=gold');
+    const bug = page.locator('.wander-bug');
+    await expect(bug).toBeVisible({ timeout: 5000 });
+    await bug.click({ force: true });
+    await expect(page.locator('.toast')).toContainText('+1 HEAL');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).heal)).toBe(1);
+    await expect(page.locator('.items-chip')).toHaveAttribute('aria-label', 'Items: 0 50/50, 0 Swap, 1 Heal');
+  });
+  test('a full Heal stack says HEAL FULL', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 3 })));
+    await page.goto('/?bug=gold');
+    await page.locator('.wander-bug').click({ force: true, timeout: 5000 });
+    await expect(page.locator('.toast')).toContainText('HEAL FULL');
+  });
+  test('reaching the boss call grants the lesson bonus once', async ({ page }) => {
+    await page.goto('/rooms/xss/');
+    await page.locator('.boss-call').scrollIntoViewIfNeeded();
+    await expect(page.locator('.toast')).toContainText('Lesson complete');
+    await page.reload();
+    await page.locator('.boss-call').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(500);
+    expect(await page.locator('.toast').count()).toBe(0);
+  });
+  test('no bugs on boss pages', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/?bug=gold');
+    await page.waitForTimeout(800);
+    expect(await page.locator('.wander-bug').count()).toBe(0);
+  });
+  test('each colour drops its own item', async ({ page }) => {
+    for (const [kind, label, key] of [['green', '+1 50/50', 'fifty'], ['blue', '+1 SWAP', 'swap']] as const) {
+      await page.goto(`/?bug=${kind}`);
+      await page.locator('.wander-bug').click({ force: true, timeout: 5000 });
+      await expect(page.locator('.toast')).toContainText(label);
+      expect(await page.evaluate((k) => JSON.parse(localStorage.getItem('bq-items-v1')!)[k], key)).toBe(1);
+    }
+  });
+  test('the chip starts empty, is on every page with the header, and follows a drop live', async ({ page }) => {
+    for (const path of ['/', '/rooms/xss/', '/rooms/xss/quiz/']) {
+      await page.goto(path);
+      await expect(page.locator('.items-chip')).toHaveAttribute('aria-label', 'Items: 0 50/50, 0 Swap, 0 Heal');
+    }
+    await page.evaluate(() => {
+      localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 2, swap: 0, heal: 1 }));
+      window.dispatchEvent(new CustomEvent('items-change'));
+    });
+    await expect(page.locator('.items-chip')).toHaveAttribute('aria-label', 'Items: 2 50/50, 0 Swap, 1 Heal');
+    await expect(page.locator('.items-chip')).toContainText('2');
+  });
+  test('a toast is announced through a polite live region', async ({ page }) => {
+    await page.goto('/?bug=gold');
+    await page.locator('.wander-bug').click({ force: true, timeout: 5000 });
+    await expect(page.locator('[role="status"][aria-live="polite"]')).toHaveText('+1 HEAL');
+    // The visible label is hidden from assistive tech, so it is not read twice.
+    await expect(page.locator('.toast')).toHaveAttribute('aria-hidden', 'true');
+  });
+});
+
+test.describe('bug layer on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+  test('a flying bug never makes the page scroll sideways', async ({ page }) => {
+    await page.goto('/?bug=blue');
+    await expect(page.locator('.wander-bug')).toBeVisible({ timeout: 5000 });
+    const host = await page.locator('.bug-host').evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { position: s.position, overflow: s.overflow, pointer: s.pointerEvents };
+    });
+    expect(host).toEqual({ position: 'fixed', overflow: 'hidden', pointer: 'none' });
+    for (let i = 0; i < 6; i++) {
+      await page.waitForTimeout(400);
+      const o = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(o).toBeLessThanOrEqual(0);
+    }
   });
 });

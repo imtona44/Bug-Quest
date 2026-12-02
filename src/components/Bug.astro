@@ -1,18 +1,29 @@
 <div class="bug-host" aria-hidden="true"></div>
 
 <script>
-  import { startBug } from '../lib/bug';
+  import { startBug, type BugKind } from '../lib/bug';
   const host = document.querySelector<HTMLElement>('.bug-host');
-  if (host) startBug(host);
+  if (host) {
+    // Test hook: `?bug=green|blue|gold` sends that bug after 300 ms. It exists only in builds made with
+    // PUBLIC_E2E=1 (the Playwright web server sets it); in every other build this branch is compiled out.
+    let kind: BugKind | undefined;
+    if (import.meta.env.PUBLIC_E2E === '1') {
+      const asked = new URLSearchParams(location.search).get('bug');
+      if (asked === 'green' || asked === 'blue' || asked === 'gold') kind = asked;
+    }
+    if (kind) startBug(host, window, Math.random, { first: [300, 300], kind });
+    else startBug(host);
+  }
 </script>
 
 <style is:global>
-  /* A clipped strip along the bottom of the screen, so the crawling bug can never cause page scroll. */
-  .bug-host { position: fixed; left: 0; right: 0; bottom: 0; height: 48px; overflow: hidden; pointer-events: none; z-index: 5; }
+  /* A fixed full-screen layer. It clips what flies off the edge, so it can never cause page scroll,
+     and lets every click through except the bug's own. */
+  .bug-host { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
   .wander-bug {
     position: absolute;
     left: 0;
-    bottom: 12px;
+    top: 0;
     margin: 0;
     padding: 0;
     background: none;
@@ -21,21 +32,25 @@
     color: var(--action);
     cursor: pointer;
     pointer-events: auto;
-    animation: bug-crawl 16s linear 1 forwards;
   }
-  .wander-bug.is-left { animation-name: bug-crawl-left; }
-  .wander-bug.is-squashed { animation-play-state: paused; cursor: default; }
+  .wander-bug.is-squashed { cursor: default; }
+  /* A hard 1px outline in the ink colour keeps the pale bugs readable on the day theme. */
   .wander-bug svg { display: block; transform: rotate(90deg); }
+  .wander-bug .bug-squish svg { filter: drop-shadow(1px 0 0 var(--shadow)) drop-shadow(-1px 0 0 var(--shadow)) drop-shadow(0 1px 0 var(--shadow)) drop-shadow(0 -1px 0 var(--shadow)); }
   .bug-squish { display: block; transform-origin: 50% 100%; transition: transform 120ms ease-out; }
   .is-squashed .bug-squish { transform: scaleY(0.3); }
   .is-squashed .bug-legs-a, .is-squashed .bug-legs-b { animation-play-state: paused; }
-  /* Two leg frames, 150 ms each, for the 16 s crawl: 16 / 0.3 = 53 cycles. */
-  .bug-legs-a { animation: bug-legs-a 0.3s steps(1) 53; }
-  .bug-legs-b { opacity: 0; animation: bug-legs-b 0.3s steps(1) 53; }
+  /* Two leg frames, 150 ms each, for the longest flight (16 s): 16 / 0.3 = 54 cycles. */
+  .bug-legs-a { animation: bug-legs-a 0.3s steps(1) 54; }
+  .bug-legs-b { opacity: 0; animation: bug-legs-b 0.3s steps(1) 54; }
   .bug-bit { position: absolute; left: 14px; top: 12px; width: 4px; height: 4px; background: var(--star-fill); animation: bug-bit 400ms ease-out forwards; }
-  @keyframes bug-crawl { from { transform: translateX(-40px); } to { transform: translateX(calc(100vw + 40px)); } }
-  @keyframes bug-crawl-left { from { transform: translateX(calc(100vw + 40px)) scaleX(-1); } to { transform: translateX(-40px) scaleX(-1); } }
+  /* The gold bug's two stars take turns: this is the one animation that never ends (stopped under reduced motion). */
+  .bug-spark { position: absolute; transform: none !important; animation: bug-spark 0.6s steps(1) infinite; }
+  .wander-bug .bug-spark-a { left: -6px; top: -4px; }
+  .wander-bug .bug-spark-b { right: -6px; bottom: -4px; animation-delay: -0.3s; }
+  @media (prefers-reduced-motion: reduce) { .bug-spark { animation: none; } }
   @keyframes bug-legs-a { 0% { opacity: 1; } 50% { opacity: 0; } }
   @keyframes bug-legs-b { 0% { opacity: 0; } 50% { opacity: 1; } }
   @keyframes bug-bit { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+  @keyframes bug-spark { 0% { opacity: 1; } 50% { opacity: 0; } }
 </style>

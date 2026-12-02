@@ -43,7 +43,7 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
 
   {
     level.total > 0 && (
-      <section class="boss-call on-console" aria-label="Boss">
+      <section class="boss-call on-console" aria-label="Boss" data-room={room.id}>
         <a class="btn boss-cta" href={`${level.href}quiz/`}>▶ FIGHT THE BOSS</a>
         <p class="boss-note">{Math.min(RUN_SIZE, level.total)} questions · {HEARTS} hearts · +100 XP each</p>
       </section>
@@ -86,6 +86,28 @@ const chapterLabel = d.chapter.includes('–') ? `BOOK CHAPTERS ${d.chapter}` : 
     }
   </nav>
 </BaseLayout>
+
+<script>
+  // Reading all the way down to the boss pays a one-time bonus item per level.
+  import { claimLessonBonus } from '../lib/items';
+  import { toast } from '../lib/toast';
+
+  const call = document.querySelector<HTMLElement>('.boss-call');
+  if (call?.dataset.room && 'IntersectionObserver' in window) {
+    const room = call.dataset.room;
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        seen.disconnect();
+        const bonus = claimLessonBonus(room);
+        if (!bonus) return;
+        toast(bonus.kind ? `Lesson complete: +1 ${bonus.kind === 'fifty' ? '50/50' : bonus.kind.toUpperCase()}` : 'Lesson complete. Items full');
+      },
+      { threshold: 0.6 },
+    );
+    seen.observe(call);
+  }
+</script>
 
 <style>
   .boss-call { margin: 2rem 0 0; padding: 1.25rem; text-align: center; background: var(--console); border: 3px solid var(--console-deep); box-shadow: 6px 6px 0 var(--shadow); }

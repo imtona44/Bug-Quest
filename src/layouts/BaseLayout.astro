@@ -7,6 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import { BOOK, SITE_NAME, url } from '../lib/site';
 import Hud from '../components/Hud.tsx';
+import Items from '../components/Items.tsx';
 import Sky from '../components/Sky.astro';
 import PixelWipe from '../components/PixelWipe.astro';
 import Bug from '../components/Bug.astro';
@@ -67,6 +68,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       <div class="wrap header-row">
         <a class="brand" href={url('/')}>BUG <span>QUEST</span></a>
         <Hud client:load levels={levels} />
+        <Items client:load />
         <button class="music-toggle" type="button" aria-pressed="false" aria-label="Music">
           <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
             <path d="M6 3h7v2H8v7H7v1H4v-1H3v-2h1v-1h3V3z M12 5h1v6h-1v1H9v-1H8V9h1V8h3z" />

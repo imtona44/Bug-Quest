@@ -7,6 +7,8 @@ export default defineConfig({
     url: 'http://localhost:4321/',
     timeout: 180 * 1000,
     reuseExistingServer: false,
+    // Compiles in the `?bug=<kind>` test hook (see Bug.astro). A normal build leaves it out.
+    env: { PUBLIC_E2E: '1' },
   },
   use: { baseURL: 'http://localhost:4321/' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],

@@ -1,0 +1,21 @@
+.items-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0.1rem;
+  font-size: 0.6rem;
+  line-height: 1;
+  color: var(--bar-ink);
+  white-space: nowrap;
+}
+/* On a phone the header row is already full: the chip takes its own line under it, at the right. */
+@media (max-width: 599px) {
+  .items-chip { order: 5; flex-basis: 100%; justify-content: flex-end; }
+}
+.items-slot { display: inline-flex; align-items: center; gap: 0.2rem; }
+.items-icon { display: block; flex: none; }
+.items-fifty { color: #7fd1c7; }
+.items-swap { color: #41a6f6; }
+.items-heal { color: #ff8a73; }
+.items-n { color: var(--bar-gold); font-variant-numeric: tabular-nums; min-width: 1ch; }
