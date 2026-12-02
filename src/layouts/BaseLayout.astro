@@ -14,14 +14,15 @@ import Sky from '../components/Sky.astro';
 import PixelWipe from '../components/PixelWipe.astro';
 import Bug from '../components/Bug.astro';
 import { getLevels } from '../lib/rooms';
+import type { SongId } from '../lib/songs';
 
 interface Props {
   title: string;
   description: string;
   bug?: boolean;
-  music?: 'boss';
+  song?: SongId;
 }
-const { title, description, bug = false, music } = Astro.props;
+const { title, description, bug = false, song } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
 const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 ---
@@ -65,7 +66,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     </script>
     <slot name="head" />
   </head>
-  <body data-music={music}>
+  <body data-song={song ?? 'title'}>
     <Sky />
     <PixelWipe />
     <a class="skip" href="#main">Skip to content</a>

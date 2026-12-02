@@ -233,6 +233,14 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
     focusTarget(true);
   });
   focusTarget(false);
+  // The page names its song: the open world's track, otherwise the title theme.
+  const syncSong = () => {
+    const id = location.hash.slice(1);
+    const world = id.startsWith('world-') ? document.getElementById(id) : null;
+    document.body.dataset.song = world?.classList.contains('world') ? id.slice('world-'.length) : 'title';
+  };
+  syncSong();
+  addEventListener('hashchange', syncSong);
   // The CSS scroll-margin already handles scroll; this only moves Chrome's fragment focus from the section to its h2,
   // and only if the user has not moved focus elsewhere by the time load fires.
   addEventListener(
