@@ -71,8 +71,26 @@
 .fighter--boss.is-attacking { animation: boss-attack 450ms linear; }
 .fighter--boss.is-hurt { animation: hurt-boss 400ms ease-out; }
 .fighter--hero.is-hurt { animation: hurt-hero 400ms ease-out; }
-.fighter--boss.is-defeated { animation: boss-defeat 900ms ease-in-out forwards; }
+.fighter--boss.is-defeated { animation: boss-defeat 450ms linear forwards; }
 .fighter--hero.is-defeated { animation: hero-defeat 500ms ease-in forwards; }
+
+/* The intro. The idle motion above shares `transform` with the slide-in, so while .is-intro is on these rules replace it;
+   when the class goes, the idle animations start (from their rest pose, which is where the slide ends). */
+.screen.is-intro .fighter--boss { animation: intro-boss 600ms ease-out 300ms backwards; }
+.screen.is-intro .fighter--hero { animation: intro-hero 600ms ease-out 300ms backwards; }
+.screen.is-intro .boss-card { animation: intro-card-left 400ms ease-out 700ms backwards; }
+.screen.is-intro .hero-card { animation: intro-card-right 400ms ease-out 700ms backwards; }
+@keyframes intro-boss { from { transform: translateX(120%); } }
+@keyframes intro-hero { from { transform: translateX(-120%); } }
+@keyframes intro-card-left { from { transform: translateX(-130%); } }
+@keyframes intro-card-right { from { transform: translateX(130%); } }
+/* Two dark halves that slide apart over the first 400 ms, uncovering the arena. */
+.intro { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.intro i { position: absolute; top: 0; bottom: 0; width: 50%; background: #0b0a14; }
+.intro i:first-child { left: 0; animation: intro-half-left 400ms ease-in both; }
+.intro i:last-child { right: 0; animation: intro-half-right 400ms ease-in both; }
+@keyframes intro-half-left { to { transform: translateX(-100%); } }
+@keyframes intro-half-right { to { transform: translateX(100%); } }
 
 @keyframes idle-bob {
   0%, 100% { transform: translateY(0); }
@@ -155,18 +173,34 @@
   60% { opacity: 1; transform: rotate(-30deg) scaleX(1); }
   100% { opacity: 0; transform: rotate(-30deg) scaleX(1); }
 }
+/* The boss flashes white three times over 450 ms (held silhouettes, like the hurt flash), then is gone. */
 @keyframes boss-defeat {
-  0% { transform: translateX(0); clip-path: inset(0 0 0 0); }
-  15% { transform: translateX(-6px); }
-  30% { transform: translateX(6px); }
-  45% { transform: translateX(-6px); }
-  60% { transform: translateX(0) translateY(0); clip-path: inset(0 0 0 0); }
-  100% { transform: translateY(10%); clip-path: inset(0 0 100% 0); }
+  0%, 16.6% { filter: brightness(0) invert(1); }
+  16.7%, 33.3% { filter: none; }
+  33.4%, 50% { filter: brightness(0) invert(1); }
+  50.1%, 66.6% { filter: none; }
+  66.7%, 99.9% { filter: brightness(0) invert(1); opacity: 1; }
+  100% { filter: brightness(0) invert(1); opacity: 0; }
 }
+/* The hero kneels: drops, squashes and tilts, easing in. */
 @keyframes hero-defeat {
   0% { transform: none; }
-  100% { transform: rotate(90deg) translateY(20%); }
+  100% { transform: translateY(12%) scaleY(0.8) rotate(-8deg); }
 }
+
+/* Sixteen square shards from the boss's centre, in the world's three tones. They fly out (ease-out), then fall and fade (ease-in), all inside BOSS_DEFEAT_MS. */
+.shards { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.shards i { position: absolute; left: 0; top: 0; width: 8px; height: 8px; outline: 2px solid var(--card); background: var(--sky); animation: shard-fly 420ms ease-out both; }
+.shards i:nth-child(3n + 2) { background: var(--ground); }
+.shards i:nth-child(3n) { background: var(--horizon); }
+@keyframes shard-fly {
+  0% { opacity: 1; transform: translate(-50%, -50%); }
+  60% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); animation-timing-function: ease-in; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)); }
+}
+/* The loss: the arena dims to 50% black over the hero's fall. It sits above the fighters and below the cards, so the cards stay readable. */
+.dim { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; animation: dim-in 500ms ease-in forwards; }
+@keyframes dim-in { to { opacity: 0.5; } }
 
 .battle:focus { outline: none; }
 
@@ -295,6 +329,7 @@
   .dmg { display: none; }
   .hp-fill { transition: none; }
   .fighter.is-defeated { opacity: 0.35; }
+  .intro, .shards, .dim { display: none; }
 }
 
 /* The red "CORRECT!" ribbon: centred on screen, flashes, then floats away. */

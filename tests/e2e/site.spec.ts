@@ -1928,8 +1928,244 @@ test.describe('boss battle, glide and hit effects', () => {
     expect(z.ribbon).toBeLessThanOrEqual(z.hero);
   });
 });
+test.describe('boss battle, intro and finales', () => {
+  type IntroLog = { seen?: number; gone?: number; bossLeft?: number; arenaRight?: number; heroRight?: number; arenaLeft?: number };
+  /** Stamp when `.screen.is-intro` first appears and when it goes, and where the fighters stood at the first frame. */
+  const introLog = (page: Page) =>
+    page.addInitScript(() => {
+      const w = window as unknown as { __intro: IntroLog };
+      w.__intro = {};
+      const scan = () => {
+        const s = document.querySelector('.screen');
+        if (!s) return;
+        const on = s.classList.contains('is-intro');
+        if (on && w.__intro.seen === undefined) {
+          w.__intro.seen = performance.now();
+          w.__intro.bossLeft = document.querySelector('.fighter--boss')!.getBoundingClientRect().left;
+          w.__intro.heroRight = document.querySelector('.fighter--hero')!.getBoundingClientRect().right;
+          w.__intro.arenaRight = document.querySelector('.arena')!.getBoundingClientRect().right;
+          w.__intro.arenaLeft = document.querySelector('.arena')!.getBoundingClientRect().left;
+        }
+        if (!on && w.__intro.seen !== undefined && w.__intro.gone === undefined) w.__intro.gone = performance.now();
+      };
+      new MutationObserver(scan).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    });
+  const introOf = (page: Page) => page.evaluate(() => (window as unknown as { __intro: IntroLog }).__intro);
+  const anim = (page: Page, sel: string) => page.locator(sel).evaluate((el) => getComputedStyle(el).animationName);
+
+  test('the intro is on at load, the fighters start off screen, and it is gone by 1400 ms', async ({ page }) => {
+    await introLog(page);
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 1400 });
+    const log = await introOf(page);
+    expect(log.gone! - log.seen!).toBeGreaterThanOrEqual(1100);
+    expect(log.gone! - log.seen!).toBeLessThanOrEqual(1400);
+    // The boss starts just right of the arena and the hero almost entirely left of it.
+    expect(log.bossLeft!).toBeGreaterThanOrEqual(log.arenaRight! - 1);
+    // (-120% of its own width leaves the hero's right edge a few percent inside the arena, under the dark halves.)
+    expect(log.heroRight! - log.arenaLeft!).toBeLessThan((log.arenaRight! - log.arenaLeft!) * 0.1);
+  });
+  test('the idle bob and breathe wait for the intro to end', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    expect(await anim(page, '.fighter--boss')).not.toBe('idle-bob');
+    expect(await anim(page, '.fighter--hero')).not.toBe('idle-breathe');
+    expect(await page.locator('.intro').count()).toBe(1);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 1600 });
+    expect(await anim(page, '.fighter--boss')).toBe('idle-bob');
+    expect(await anim(page, '.fighter--hero')).toBe('idle-breathe');
+    await expect(page.locator('.intro')).toHaveCount(0);
+  });
+  test('the strip types NAME appears! first, then the taunt and the question, and .prompt is always the whole prompt', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    const id = await currentQuestion(page);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA appears! VENOM COBRA rears up to strike! \S/);
+    expect(await page.locator('.boss-says .prompt .appears, .boss-says .prompt .taunt').count()).toBe(0);
+    expect(await page.locator('.boss-says .appears').innerText()).toBe('VENOM COBRA appears!');
+    await page.waitForTimeout(150);
+    expect(await page.locator('.boss-says .untyped').count()).toBeGreaterThan(0);
+    // After the intro the strip reads NAME: taunt prompt again, and the prompt is still whole.
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 1600 });
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA: VENOM COBRA rears up to strike! \S/);
+    expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
+    // The typing carried on across the change: it is not restarted, and it still finishes.
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0, { timeout: 8000 });
+    expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
+  });
+  test('any key skips the intro at once and finishes the typing', async ({ page }) => {
+    await introLog(page);
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('x');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 300 });
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+    const log = await introOf(page);
+    expect(log.gone! - log.seen!).toBeLessThan(900);
+  });
+  test('a press on the screen skips the intro', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    await page.locator('.screen').dispatchEvent('pointerdown');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 300 });
+  });
+  test('an item skips the intro', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 1, swap: 0, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    await page.locator('[data-item="fifty"]').click();
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 300 });
+  });
+  test('a click on option A in the first frame answers and ends the intro', async ({ page }) => {
+    await introLog(page);
+    await page.goto('/rooms/xss/quiz/');
+    const opt = page.locator('.option[data-slot="0"]');
+    await expect(opt).toBeVisible();
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    await opt.click();
+    await expect(page.locator('.option.is-right, .option.is-wrong')).not.toHaveCount(0);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0);
+    const log = await introOf(page);
+    expect(log.gone! - log.seen!).toBeLessThan(900);
+  });
+
+  test('a win breaks the boss into 16 shards in the world tones, then the dialog opens', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await playRun(page, 'xss');
+    await expect(page.locator('.arena .shards i')).toHaveCount(16);
+    const shards = await page.locator('.arena .shards i').evaluateAll((els) => {
+      const arena = getComputedStyle(document.querySelector('.arena')!);
+      return {
+        tones: ['--sky', '--ground', '--horizon'].map((v) => {
+          const probe = document.createElement('i');
+          probe.style.color = arena.getPropertyValue(v);
+          document.body.append(probe);
+          const c = getComputedStyle(probe).color;
+          probe.remove();
+          return c;
+        }),
+        items: els.map((el) => ({
+          bg: getComputedStyle(el).backgroundColor,
+          w: getComputedStyle(el).width,
+          dx: parseFloat((el as HTMLElement).style.getPropertyValue('--dx')),
+          dy: parseFloat((el as HTMLElement).style.getPropertyValue('--dy')),
+        })),
+      };
+    });
+    shards.items.forEach((s, i) => {
+      expect(s.bg, `shard ${i}`).toBe(shards.tones[i % 3]);
+      expect(s.w).toBe('8px');
+      const d = Math.hypot(s.dx, s.dy);
+      expect(d).toBeGreaterThanOrEqual(59);
+      expect(d).toBeLessThanOrEqual(111);
+      const a = (Math.atan2(s.dy, s.dx) * 180) / Math.PI;
+      expect((((a - i * 22.5) % 360) + 540) % 360 - 180).toBeCloseTo(0, 0);
+    });
+    await expect(page.locator('.fighter--boss.is-defeated')).toHaveCount(1);
+    await expect(endScreen(page)).toBeVisible();
+    // Retake clears the shards and replays the intro.
+    await endScreen(page).getByRole('button', { name: '↻ RETAKE' }).click();
+    await expect(page.locator('.shards')).toHaveCount(0);
+    await expect(page.locator('.fighter--boss.is-defeated')).toHaveCount(0);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+  });
+  test('the boss flashes white 3 times before it vanishes, and the shards come after the flash', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { __win: { t0?: number; flashes: number; goneAt?: number; shardsAt?: number; last: string } };
+      w.__win = { flashes: 0, last: 'none' };
+      const tick = () => {
+        const boss = document.querySelector('.fighter--boss.is-defeated');
+        if (boss) {
+          w.__win.t0 ??= performance.now();
+          const f = getComputedStyle(boss).filter;
+          if (f !== 'none' && w.__win.last === 'none') w.__win.flashes++;
+          w.__win.last = f;
+          if (Number(getComputedStyle(boss).opacity) === 0) w.__win.goneAt ??= performance.now() - w.__win.t0;
+          if (document.querySelector('.shards i')) w.__win.shardsAt ??= performance.now() - w.__win.t0;
+        }
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await playRun(page, 'xss');
+    await expect(endScreen(page)).toBeVisible();
+    const win = await page.evaluate(() => (window as unknown as { __win: { flashes: number; goneAt?: number; shardsAt?: number } }).__win);
+    expect(win.flashes).toBe(3);
+    expect(win.goneAt!).toBeGreaterThanOrEqual(400);
+    expect(win.goneAt!).toBeLessThan(600);
+    expect(win.shardsAt!).toBeGreaterThanOrEqual(400);
+    expect(win.shardsAt!).toBeLessThan(600);
+  });
+  test('a loss kneels the hero and dims the arena before the dialog opens', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/sqli/quiz/');
+    await currentQuestion(page);
+    await missQuestion(page, 'sqli');
+    await missQuestion(page, 'sqli');
+    await page.evaluate(() => {
+      const w = window as unknown as { __dim: { dialogAtDim?: boolean } };
+      w.__dim = {};
+      const tick = () => {
+        const dim = document.querySelector('.arena .dim');
+        if (dim && Number(getComputedStyle(dim).opacity) > 0) w.__dim.dialogAtDim ??= !!document.querySelector('[data-testid="run-dialog"]');
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await missQuestion(page, 'sqli');
+    await expect(endScreen(page)).toContainText('GAME OVER');
+    expect((await page.evaluate(() => (window as unknown as { __dim: { dialogAtDim?: boolean } }).__dim)).dialogAtDim).toBe(false);
+    const end = await page.evaluate(() => {
+      const dim = getComputedStyle(document.querySelector('.arena .dim')!);
+      return { opacity: Number(dim.opacity), bg: dim.backgroundColor, hero: getComputedStyle(document.querySelector('.fighter--hero')!).transform };
+    });
+    expect(end.opacity).toBeCloseTo(0.5, 1);
+    expect(end.bg).toBe('rgb(0, 0, 0)');
+    // The hero ends tilted (a rotation in the matrix), squashed and dropped.
+    const m = /matrix\(([^)]+)\)/.exec(end.hero)!;
+    const [a, b, , d] = m[1].split(',').map(Number);
+    expect(b).toBeLessThan(0);
+    expect(a).toBeLessThan(1);
+    expect(d).toBeLessThan(0.85);
+    // Retake removes the dim and the kneel, and replays the intro.
+    await endScreen(page).getByRole('button', { name: '↻ RETAKE' }).click();
+    await expect(page.locator('.dim')).toHaveCount(0);
+    await expect(page.locator('.fighter--hero.is-defeated')).toHaveCount(0);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+  });
+});
 test.describe('boss battle, reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+  test('no intro at load, and no shards or dim at the end of a fight', async ({ page }) => {
+    await seed(page, {});
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await expect(page.locator('.screen')).toHaveCount(1);
+    await page.waitForTimeout(150);
+    await expect(page.locator('.screen.is-intro, .intro')).toHaveCount(0);
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA: VENOM COBRA rears up to strike! \S/);
+    await playRun(page, 'xss');
+    await expect(page.locator('.shards, .dim')).toHaveCount(0);
+    await expect(page.locator('.fighter--boss')).toHaveClass(/is-defeated/);
+    expect(await page.locator('.fighter--boss').evaluate((el) => getComputedStyle(el).opacity)).toBe('0.35');
+    await page.goto('/rooms/sqli/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
+    await expect(endScreen(page)).toContainText('GAME OVER');
+    await expect(page.locator('.shards, .dim')).toHaveCount(0);
+    expect(await page.locator('.fighter--hero').evaluate((el) => getComputedStyle(el).opacity)).toBe('0.35');
+    await endScreen(page).getByRole('button', { name: '↻ RETAKE' }).click();
+    await page.waitForTimeout(150);
+    await expect(page.locator('.screen.is-intro')).toHaveCount(0);
+  });
   test('no floating number and no shake ever appear', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { getProgress, getSolved, markSolved } from '../lib/progress';
 import { getBest, markCleared, recordRun } from '../lib/best';
 import {
@@ -50,6 +50,11 @@ const HERO_DEFEAT_MS = 500;
 const BOSS_DEFEAT_MS = 900;
 const SWAP_MS = 1500;
 const RIGHT_MARK_MS = 400;
+/** The battle intro: dark halves part, the fighters and the cards slide in, then the idle motion starts. */
+const INTRO_MS = 1200;
+/** The boss flashes white for this long; the shards burst then and finish with BOSS_DEFEAT_MS. */
+const FLASH_MS = 450;
+const SHARDS = 16;
 /** Contact is where the attack keyframes reach their hold (55%): the hit lands then, not when the lunge ends. */
 const CONTACT = 0.55;
 const HERO_CONTACT_MS = Math.round(HERO_ATTACK_MS * CONTACT);
@@ -71,6 +76,7 @@ const NO_FX = {
   bossDead: false,
   heroDead: false,
   blink: false,
+  shards: false,
 };
 type Fx = typeof NO_FX;
 type Shake = '' | 'is-shaking' | 'is-shaking-hard';
@@ -79,6 +85,14 @@ interface Dmg {
   id: number;
   at: 'boss' | 'hero';
 }
+
+/** The shards' flight: one angle per shard (i x 22.5 degrees) and a distance of 60-110 px, drawn once per fight. */
+const shardFlight = () =>
+  Array.from({ length: SHARDS }, (_, i) => {
+    const a = (i * 22.5 * Math.PI) / 180;
+    const d = 60 + Math.random() * 50;
+    return { dx: Math.round(Math.cos(a) * d * 100) / 100, dy: Math.round(Math.sin(a) * d * 100) / 100 };
+  });
 
 /** Above half is green, above a third yellow, otherwise red. */
 const tone = (hp: number, max: number) => (hp / max > 0.5 ? 'good' : hp / max > 0.34 ? 'warn' : 'low');
@@ -122,6 +136,7 @@ export default function BossFight({
   mapHref,
   sparkleSrc,
 }: Props) {
+  const APPEARS = `${boss.name.toUpperCase()} appears!`;
   // Drawn on the client only (random), so the server renders a loading line.
   const [b, setB] = useState<Battle | null>(null);
   // The latest state, for timers that fire after a render.
@@ -141,12 +156,23 @@ export default function BossFight({
   const shownHearts = useRef(HEARTS);
   const [say, setSay] = useState('');
   // How much of the strip's line is typed, for one question (the key says which).
-  const [typed, setTyped] = useState({ key: '', n: 0 });
+  // `off` is how many characters of the "<BOSS> appears!" lead-in this line started with (0 when it did not start in the intro).
+  const [typed, setTyped] = useState({ key: '', n: 0, off: 0 });
   const typeGen = useRef(0);
   const typeKey = useRef('');
   const typeLen = useRef(0);
+  const typeLead = useRef(0);
+  const typeOff = useRef(0);
+  // The battle intro (about 1.2 s): never under reduced motion; any act skips it.
+  const [intro, setIntro] = useState(false);
+  const introRef = useRef(false);
   // Bumped on a retake, so the same first question still types again.
   const [round, setRound] = useState(0);
+  // Where the boss's centre is (percent of the arena), for the shards.
+  const [shardAt, setShardAt] = useState({ x: 70, y: 25 });
+  // One flight per fight: drawn again on a retake.
+  const flight = useMemo(shardFlight, [round]);
+  const bossRef = useRef<HTMLDivElement>(null);
   const [ribbon, setRibbon] = useState<string | null>(null);
   const [items, setItems] = useState<Items>({ fifty: 0, swap: 0, heal: 0 });
   const timers = useRef<number[]>([]);
@@ -186,10 +212,21 @@ export default function BossFight({
     timers.current = [];
   };
 
-  // Show the whole line now: an answer, an item, any key or a press on the screen.
+  const endIntro = () => {
+    introRef.current = false;
+    setIntro(false);
+  };
+  const startIntro = () => {
+    if (reduce.current) return;
+    introRef.current = true;
+    setIntro(true);
+    later(endIntro, INTRO_MS);
+  };
+  // Show the whole line now, and skip the intro: an answer, an item, any key or a press on the screen.
   const finishTyping = () => {
     typeGen.current++;
-    setTyped({ key: typeKey.current, n: ALL });
+    setTyped({ key: typeKey.current, n: ALL, off: typeOff.current });
+    if (introRef.current) endIntro();
   };
 
   // The boss blinks for 130 ms every 2.6-4 s. No blink under reduced motion.
@@ -210,6 +247,7 @@ export default function BossFight({
     reduce.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     commit(startBattle(bank));
     startBlink();
+    startIntro();
     return clearTimers;
     // Once per bank.
   }, [bank]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -220,18 +258,22 @@ export default function BossFight({
   const lead = b && b.index === 0 && !fought ? boss.taunt.length + 1 : 0;
   typeKey.current = key;
   typeLen.current = b ? lead + current(b).prompt.length : 0;
+  typeLead.current = lead;
   useEffect(() => {
     if (!key) return;
     const gen = ++typeGen.current;
     if (reduce.current) return;
+    // The opening line types "<BOSS> appears!" first, then the taunt and the question, as one string.
+    const off = introRef.current && typeLead.current > 0 ? APPEARS.length + 1 : 0;
+    typeOff.current = off;
     const step = (n: number) =>
       later(() => {
         if (gen !== typeGen.current) return;
-        setTyped({ key, n });
+        setTyped({ key, n, off });
         if (n % BLIP_EVERY === 0) play('blip');
-        if (n < typeLen.current) step(n + 1);
+        if (n < off + typeLen.current) step(n + 1);
       }, TYPE_MS);
-    setTyped({ key, n: 0 });
+    setTyped({ key, n: 0, off });
     step(1);
     // The loop stops at the end of the text, or when the generation moves on.
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -290,6 +332,18 @@ export default function BossFight({
       setShowEnd(true);
       return;
     }
+    // The boss flashes white, then breaks into shards from FLASH_MS on (they fly for the rest of BOSS_DEFEAT_MS).
+    later(() => {
+      const el = bossRef.current;
+      const arena = el?.parentElement;
+      if (el && arena && arena.offsetWidth > 0) {
+        setShardAt({
+          x: ((el.offsetLeft + el.offsetWidth / 2) / arena.offsetWidth) * 100,
+          y: ((el.offsetTop + el.offsetHeight / 2) / arena.offsetHeight) * 100,
+        });
+      }
+      patch({ shards: true });
+    }, FLASH_MS);
     // The fanfare follows the boss's defeat.
     later(() => {
       play('win');
@@ -449,6 +503,7 @@ export default function BossFight({
     shownHearts.current = HEARTS;
     commit(startBattle(bank, last));
     startBlink();
+    startIntro();
   }
 
   const best: Stars = ended ? (getBest(getProgress())[room] ?? 0) : 0;
@@ -458,12 +513,15 @@ export default function BossFight({
 
   // Under reduced motion nothing types.
   const n = reduce.current ? ALL : typed.key === key ? typed.n : 0;
+  // While the intro plays on the opening line, the strip leads with "<BOSS> appears!"; the typed count then includes it.
+  const introLine = intro && lead > 0;
+  const off = reduce.current ? 0 : typed.key === key ? typed.off : introLine ? APPEARS.length + 1 : 0;
   const endLine = b.phase === 'clear' ? `${bossName} fell!` : b.phase === 'over' ? 'You were defeated…' : null;
 
   return (
     <div className="battle on-console" data-testid="boss" data-world={world} ref={rootRef} tabIndex={-1} onKeyDown={finishTyping}>
       <div
-        className={`screen${shake ? ` ${shake}` : ''}`}
+        className={`screen${shake ? ` ${shake}` : ''}${intro ? ' is-intro' : ''}`}
         onPointerDown={finishTyping}
         onAnimationEnd={(e) => {
           // Only the screen's own shake (animations of the children bubble up here too).
@@ -474,12 +532,27 @@ export default function BossFight({
           <div className="platform platform--boss" />
           <div className="platform platform--hero" />
           <div
+            ref={bossRef}
             className={`fighter fighter--boss${fx.bossAtk ? ' is-attacking' : ''}${fx.bossHurt ? ' is-hurt' : ''}${fx.bossDead ? ' is-defeated' : ''}${fx.blink ? ' is-blinking' : ''}`}
           >
             <div className="sprite" dangerouslySetInnerHTML={{ __html: bossSvg }} />
             <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
           </div>
           <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
+          {fx.shards && (
+            <div className="shards" style={{ left: `${shardAt.x}%`, top: `${shardAt.y}%` }}>
+              {flight.map((f, i) => (
+                <i key={i} style={{ '--dx': `${f.dx}px`, '--dy': `${f.dy}px` } as CSSProperties} />
+              ))}
+            </div>
+          )}
+          {fx.heroDead && !reduce.current && <div className="dim" />}
+          {intro && (
+            <div className="intro">
+              <i />
+              <i />
+            </div>
+          )}
           {dmgs.map((d) => (
             <div
               key={d.id}
@@ -529,14 +602,24 @@ export default function BossFight({
             <span className="end-line">{endLine}</span>
           ) : (
             <>
-              <b>{bossName}:</b>{' '}
+              {introLine ? (
+                <>
+                  <b className="appears">
+                    <Typed text={APPEARS} n={n} />
+                  </b>{' '}
+                </>
+              ) : (
+                <>
+                  <b>{bossName}:</b>{' '}
+                </>
+              )}
               {lead > 0 && (
                 <span className="taunt">
-                  <Typed text={boss.taunt} n={n} />{' '}
+                  <Typed text={boss.taunt} n={n - off} />{' '}
                 </span>
               )}
               <span className="prompt">
-                <Typed text={q.prompt} n={n - lead} />
+                <Typed text={q.prompt} n={n - off - lead} />
               </span>
             </>
           )}
