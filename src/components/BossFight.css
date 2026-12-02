@@ -46,8 +46,8 @@
 .platform--hero { left: 4%; width: 32%; bottom: 3%; }
 
 .fighter { position: absolute; z-index: 1; }
-.fighter--boss { right: 6%; top: 6%; width: 34%; animation: idle-bob 1.4s steps(2) infinite; }
-.fighter--hero { left: 8%; bottom: 6%; width: 24%; animation: idle-breathe 1.6s steps(2) infinite; }
+.fighter--boss { right: 6%; top: 6%; width: 34%; animation: idle-bob 2.4s ease-in-out infinite; }
+.fighter--hero { left: 8%; bottom: 6%; width: 24%; animation: idle-breathe 2s ease-in-out infinite; transform-origin: 50% 100%; }
 .sprite { position: relative; }
 .sprite svg { display: block; width: 100%; height: auto; image-rendering: pixelated; }
 .sprite--blink { position: absolute; left: 0; top: 0; width: 100%; opacity: 0; }
@@ -65,37 +65,86 @@
   transform: rotate(-30deg) scaleX(0);
   pointer-events: none;
 }
-.slash-fx.is-on { animation: slash 300ms steps(4) both; }
+.slash-fx.is-on { animation: slash 300ms ease-out both; }
 
-.fighter--hero.is-attacking { animation: hero-attack 450ms steps(6); }
-.fighter--boss.is-attacking { animation: boss-attack 450ms steps(6); }
-.fighter.is-hurt { animation: hurt 400ms steps(6); }
-.fighter--boss.is-defeated { animation: boss-defeat 900ms steps(6) forwards; }
-.fighter--hero.is-defeated { animation: hero-defeat 500ms steps(3) forwards; }
+.fighter--hero.is-attacking { animation: hero-attack 450ms linear; }
+.fighter--boss.is-attacking { animation: boss-attack 450ms linear; }
+.fighter--boss.is-hurt { animation: hurt-boss 400ms ease-out; }
+.fighter--hero.is-hurt { animation: hurt-hero 400ms ease-out; }
+.fighter--boss.is-defeated { animation: boss-defeat 900ms ease-in-out forwards; }
+.fighter--hero.is-defeated { animation: hero-defeat 500ms ease-in forwards; }
 
 @keyframes idle-bob {
-  0%, 49.9% { transform: translateY(0); }
-  50%, 100% { transform: translateY(-4px); }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
 }
 @keyframes idle-breathe {
-  0%, 49.9% { transform: translateY(0); }
-  50%, 100% { transform: translateY(-2px); }
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(1.02); }
 }
+/* Wind up, dash with ease-in, hold on the hit (the hit-stop), return with ease-out. */
 @keyframes hero-attack {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(150%, -60%); }
+  0% { transform: translate(0, 0); animation-timing-function: ease-out; }
+  25% { transform: translate(-6%, 3%); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  55%, 70% { transform: translate(150%, -60%); animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1); }
+  100% { transform: translate(0, 0); }
 }
 @keyframes boss-attack {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-150%, 60%); }
+  0% { transform: translate(0, 0); animation-timing-function: ease-out; }
+  25% { transform: translate(6%, -3%); animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5); }
+  55%, 70% { transform: translate(-150%, 60%); animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1); }
+  100% { transform: translate(0, 0); }
 }
-@keyframes hurt {
-  0%, 100% { opacity: 1; transform: translateX(0); }
-  16% { opacity: 0; transform: translateX(-4px); }
-  33% { opacity: 1; transform: translateX(4px); }
-  50% { opacity: 0; transform: translateX(-4px); }
-  66% { opacity: 1; transform: translateX(4px); }
-  83% { opacity: 0; transform: translateX(-4px); }
+/* Two white flashes and a knockback away from the attacker. */
+@keyframes hurt-boss {
+  0% { filter: brightness(3); transform: translateX(0); }
+  25% { filter: none; }
+  50% { filter: brightness(3); transform: translateX(8px); }
+  75% { filter: none; }
+  100% { filter: none; transform: translateX(0); }
+}
+@keyframes hurt-hero {
+  0% { filter: brightness(3); transform: translateX(0); }
+  25% { filter: none; }
+  50% { filter: brightness(3); transform: translateX(-8px); }
+  75% { filter: none; }
+  100% { filter: none; transform: translateX(0); }
+}
+/* The screen's shake: five beats of 6 px (hard, when the boss hits) or 3 px (light, at the slash), ending at rest. */
+.screen.is-shaking-hard { animation: shake-hard 300ms ease-out 1; }
+.screen.is-shaking { animation: shake-light 200ms ease-out 1; }
+@keyframes shake-hard {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 2px); }
+  40% { transform: translate(6px, -2px); }
+  60% { transform: translate(-6px, 0); }
+  80% { transform: translate(6px, 2px); }
+}
+@keyframes shake-light {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-3px, 1px); }
+  40% { transform: translate(3px, -1px); }
+  60% { transform: translate(-3px, 0); }
+  80% { transform: translate(3px, 1px); }
+}
+/* The floating -1: over whoever was hit, rises 24 px and fades. */
+.dmg {
+  position: absolute;
+  z-index: 4;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.9rem, 3.2vw, 1.4rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000;
+  pointer-events: none;
+  animation: dmg-rise 600ms ease-out both;
+}
+.dmg--boss { left: 77%; top: 16%; }
+.dmg--hero { left: 20%; top: 40%; }
+@keyframes dmg-rise {
+  0% { opacity: 1; transform: translate(-50%, 0); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -24px); }
 }
 @keyframes slash {
   0% { opacity: 1; transform: rotate(-30deg) scaleX(0); }
@@ -150,7 +199,7 @@
 .hero-hp::before { left: 33.333%; }
 .hero-hp::after { left: 66.667%; }
 .hero-hp.is-losing { animation: hp-jolt 520ms ease-out 1; }
-.hero-hp.is-healing .hp-fill { animation: heal-flash 450ms steps(3) 1; }
+.hero-hp.is-healing .hp-fill { animation: heal-flash 450ms ease-out 1; }
 @keyframes hp-jolt {
   0%, 100% { transform: none; }
   17% { transform: translateX(-4px); }
@@ -237,7 +286,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fighter { animation: none !important; }
+  .fighter { animation: none !important; filter: none !important; }
+  .screen { animation: none !important; }
+  .dmg { display: none; }
   .hp-fill { transition: none; }
   .fighter.is-defeated { opacity: 0.35; }
 }

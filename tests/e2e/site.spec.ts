@@ -1795,6 +1795,63 @@ test.describe('boss battle', () => {
     await expect(page.locator('.boss-hp')).toHaveAttribute('data-hp', String(runSizeOf('xss')));
   });
 });
+test.describe('boss battle, glide and hit effects', () => {
+  test('no battle animation uses steps()', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    await expect(page.locator('.fighter--hero.is-attacking')).toHaveCount(1);
+    const steps = await page.evaluate(() =>
+      [...document.querySelectorAll('.battle *')]
+        .map((el) => getComputedStyle(el).animationTimingFunction)
+        .filter((f) => f.includes('steps')),
+    );
+    expect(steps).toEqual([]);
+  });
+  test('a right answer shows a floating -1 over the boss, gone within a second', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    const dmg = page.locator('.arena .dmg');
+    await expect(dmg).toHaveCount(1);
+    await expect(dmg).toHaveText('−1');
+    const d = (await dmg.boundingBox())!;
+    const boss = (await page.locator('.fighter--boss').boundingBox())!;
+    expect(d.x + d.width / 2).toBeGreaterThan(boss.x);
+    expect(d.x + d.width / 2).toBeLessThan(boss.x + boss.width);
+    await expect(dmg).toHaveCount(0, { timeout: 1000 });
+  });
+  test('a wrong answer shakes the screen hard, then the class is gone', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', false);
+    await expect(page.locator('.screen')).toHaveClass(/is-shaking-hard/);
+    await expect(page.locator('.arena .dmg')).toHaveCount(1);
+    await expect(page.locator('.screen')).not.toHaveClass(/is-shaking-hard/, { timeout: 600 + 1000 });
+    await expect(page.locator('.arena .dmg')).toHaveCount(0, { timeout: 1000 });
+  });
+});
+test.describe('boss battle, reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('no floating number and no shake ever appear', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.evaluate(() => {
+      const w = window as unknown as { __seen: number };
+      w.__seen = 0;
+      const tick = () => {
+        if (document.querySelector('.dmg, .is-shaking, .is-shaking-hard')) w.__seen++;
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    await pick(page, 'xss', true);
+    await page.waitForTimeout(1000);
+    await pick(page, 'xss', false);
+    await page.waitForTimeout(1000);
+    expect(await page.evaluate(() => (window as unknown as { __seen: number }).__seen)).toBe(0);
+  });
+});
 test.describe('boss battle, reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
   test('Swap still shows the skipped answer, then the new question', async ({ page }) => {

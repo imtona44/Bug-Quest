@@ -69,6 +69,12 @@ const NO_FX = {
   blink: false,
 };
 type Fx = typeof NO_FX;
+type Shake = '' | 'is-shaking' | 'is-shaking-hard';
+/** A floating -1 over the fighter that was hit. */
+interface Dmg {
+  id: number;
+  at: 'boss' | 'hero';
+}
 
 /** Above half is green, above a third yellow, otherwise red. */
 const tone = (hp: number, max: number) => (hp / max > 0.5 ? 'good' : hp / max > 0.34 ? 'warn' : 'low');
@@ -117,6 +123,10 @@ export default function BossFight({
   // The latest state, for timers that fire after a render.
   const bRef = useRef<Battle | null>(null);
   const [fx, setFx] = useState<Fx>(NO_FX);
+  // The screen's shake, and the floating -1s (each with its own id, so two in a row both show).
+  const [shake, setShake] = useState<Shake>('');
+  const [dmgs, setDmgs] = useState<Dmg[]>([]);
+  const dmgId = useRef(0);
   const [picked, setPicked] = useState<OptionIndex | null>(null);
   // The boss's opening line shows until the player first acts.
   const [fought, setFought] = useState(false);
@@ -149,6 +159,12 @@ export default function BossFight({
     setB(s);
   };
   const patch = (p: Partial<Fx>) => setFx((f) => ({ ...f, ...p }));
+  // Never called under reduced motion: pick() returns before any of this.
+  const hit = (at: Dmg['at'], hard: boolean) => {
+    if (reduce.current) return;
+    setShake(hard ? 'is-shaking-hard' : 'is-shaking');
+    setDmgs((d) => [...d, { id: ++dmgId.current, at }]);
+  };
   const later = (fn: () => void, ms: number) => {
     const id = window.setTimeout(() => {
       timers.current = timers.current.filter((t) => t !== id);
@@ -316,7 +332,10 @@ export default function BossFight({
       // No XP gained means this question was already solved on an earlier run.
       setRibbon(state.xp === s.xp ? 'CORRECT!' : 'CORRECT! +100 XP');
       patch({ heroAtk: true });
-      later(() => patch({ heroAtk: false, slash: true, bossHurt: true }), HERO_ATTACK_MS);
+      later(() => {
+        patch({ heroAtk: false, slash: true, bossHurt: true });
+        hit('boss', false);
+      }, HERO_ATTACK_MS);
       later(() => patch({ slash: false, bossHurt: false }), HERO_ATTACK_MS + HURT_MS);
       later(() => {
         setRibbon(null);
@@ -341,7 +360,10 @@ export default function BossFight({
       return;
     }
     patch({ bossAtk: true });
-    later(() => patch({ heroHurt: true }), 200);
+    later(() => {
+      patch({ heroHurt: true });
+      hit('hero', true);
+    }, 200);
     later(() => {
       patch({ bossAtk: false });
       if (over) patch({ heroHurt: false, heroDead: true });
@@ -416,6 +438,8 @@ export default function BossFight({
     setLosing(false);
     setHealing(false);
     setFx(NO_FX);
+    setShake('');
+    setDmgs([]);
     setRound((r) => r + 1);
     shownHearts.current = HEARTS;
     commit(startBattle(bank, last));
@@ -433,7 +457,14 @@ export default function BossFight({
 
   return (
     <div className="battle on-console" data-testid="boss" data-world={world} ref={rootRef} tabIndex={-1} onKeyDown={finishTyping}>
-      <div className="screen" onPointerDown={finishTyping}>
+      <div
+        className={`screen${shake ? ` ${shake}` : ''}`}
+        onPointerDown={finishTyping}
+        onAnimationEnd={(e) => {
+          // Only the screen's own shake (animations of the children bubble up here too).
+          if (e.target === e.currentTarget && e.animationName.startsWith('shake-')) setShake('');
+        }}
+      >
         <div className="arena" aria-hidden="true">
           <div className="platform platform--boss" />
           <div className="platform platform--hero" />
@@ -444,6 +475,15 @@ export default function BossFight({
             <div className="sprite sprite--blink" dangerouslySetInnerHTML={{ __html: bossBlinkSvg }} />
           </div>
           <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
+          {dmgs.map((d) => (
+            <div
+              key={d.id}
+              className={`dmg dmg--${d.at}`}
+              onAnimationEnd={() => setDmgs((all) => all.filter((x) => x.id !== d.id))}
+            >
+              −1
+            </div>
+          ))}
           {ribbon && <div className="boss-ribbon pixel">{ribbon}</div>}
           <div
             className={`fighter fighter--hero${fx.heroAtk ? ' is-attacking' : ''}${fx.heroHurt ? ' is-hurt' : ''}${fx.heroDead ? ' is-defeated' : ''}`}
