@@ -773,6 +773,11 @@ test('every page names its song', async ({ page }) => {
   await expect(song).toHaveAttribute('data-song', 'title');
   await page.getByRole('link', { name: /^World 3: Injection/ }).click();
   await expect(song).toHaveAttribute('data-song', 'injection');
+  await page.locator('#world-injection a.world-next').click();
+  await expect(song).toHaveAttribute('data-song', 'server-side');
+  await page.goto('/#world-nope');
+  await expect(song).toHaveAttribute('data-song', 'title');
+  await page.goto('/#world-injection');
   await page.goBack();
   await expect(song).toHaveAttribute('data-song', 'title');
   await page.goto('/rooms/xss/');
@@ -780,6 +785,16 @@ test('every page names its song', async ({ page }) => {
   await page.goto('/rooms/xss/quiz/');
   await expect(song).toHaveAttribute('data-song', 'boss-injection');
   await expect(page.locator('body[data-music]')).toHaveCount(0);
+});
+
+test('a world opened by its link names its song before the music starts', async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState === 'interactive') (window as any).__songAtParse = document.body.dataset.song;
+    });
+  });
+  await page.goto('/#world-injection');
+  expect(await page.evaluate(() => (window as any).__songAtParse)).toBe('injection');
 });
 
 test('a clean boss fight clears the level with three stars', async ({ page }) => {

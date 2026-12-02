@@ -50,6 +50,14 @@ const refs = levels.map(({ id, total }) => ({ id, total }));
       }
     </ul>
     {worlds.map((w, i) => <WorldView world={w} index={i} refs={refs} prev={worlds[i - 1]} next={worlds[i + 1]} />)}
+    <script is:inline>
+      // Name the song while parsing, before the music script starts: a direct /#world-x load resumes that song.
+      (function () {
+        var id = location.hash.slice(1);
+        var w = id.indexOf('world-') === 0 ? document.getElementById(id) : null;
+        if (w && w.classList.contains('world')) document.body.dataset.song = id.slice(6);
+      })();
+    </script>
   </div>
 </BaseLayout>
 

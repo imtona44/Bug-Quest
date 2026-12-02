@@ -10,6 +10,6 @@ function files(dir: string): string[] {
 }
 
 it('the old data-music attribute no longer appears anywhere in src', () => {
-  const hits = files('src').filter((f) => /data-music/.test(readFileSync(f, 'utf8')));
+  const hits = files('src').filter((f) => /data-music|dataset\.music/.test(readFileSync(f, 'utf8')));
   expect(hits).toEqual([]);
 });
