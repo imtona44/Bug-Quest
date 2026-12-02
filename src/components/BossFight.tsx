@@ -86,12 +86,11 @@ interface Dmg {
   at: 'boss' | 'hero';
 }
 
-/** The shards' flight: one angle per shard (i x 22.5 degrees) and a distance of 60-110 px, drawn once per fight. */
+/** The shards' flight: a unit vector per shard (angle i x 22.5 degrees) and a reach of 0.45-0.85 boss widths, drawn once per fight. */
 const shardFlight = () =>
   Array.from({ length: SHARDS }, (_, i) => {
     const a = (i * 22.5 * Math.PI) / 180;
-    const d = 60 + Math.random() * 50;
-    return { dx: Math.round(Math.cos(a) * d * 100) / 100, dy: Math.round(Math.sin(a) * d * 100) / 100 };
+    return { ux: Math.cos(a), uy: Math.sin(a), k: 0.45 + Math.random() * 0.4 };
   });
 
 /** Above half is green, above a third yellow, otherwise red. */
@@ -169,7 +168,7 @@ export default function BossFight({
   // Bumped on a retake, so the same first question still types again.
   const [round, setRound] = useState(0);
   // Where the boss's centre is (percent of the arena), for the shards.
-  const [shardAt, setShardAt] = useState({ x: 70, y: 25 });
+  const [shardAt, setShardAt] = useState({ x: 70, y: 25, w: 120 });
   // One flight per fight: drawn again on a retake.
   const flight = useMemo(shardFlight, [round]);
   const bossRef = useRef<HTMLDivElement>(null);
@@ -340,6 +339,7 @@ export default function BossFight({
         setShardAt({
           x: ((el.offsetLeft + el.offsetWidth / 2) / arena.offsetWidth) * 100,
           y: ((el.offsetTop + el.offsetHeight / 2) / arena.offsetHeight) * 100,
+          w: el.offsetWidth,
         });
       }
       patch({ shards: true });
@@ -514,8 +514,10 @@ export default function BossFight({
   // Under reduced motion nothing types.
   const n = reduce.current ? ALL : typed.key === key ? typed.n : 0;
   // While the intro plays on the opening line, the strip leads with "<BOSS> appears!"; the typed count then includes it.
-  const introLine = intro && lead > 0;
-  const off = reduce.current ? 0 : typed.key === key ? typed.off : introLine ? APPEARS.length + 1 : 0;
+  // A line that started in the intro keeps its lead-in to the end, so the strip never jumps when the intro ends.
+  const startedInIntro = !reduce.current && (typed.key === key ? typed.off > 0 : intro && lead > 0);
+  const introLine = lead > 0 && startedInIntro;
+  const off = startedInIntro ? APPEARS.length + 1 : 0;
   const endLine = b.phase === 'clear' ? `${bossName} fell!` : b.phase === 'over' ? 'You were defeated…' : null;
 
   return (
@@ -540,9 +542,15 @@ export default function BossFight({
           </div>
           <div className={`slash-fx${fx.slash ? ' is-on' : ''}`} />
           {fx.shards && (
-            <div className="shards" style={{ left: `${shardAt.x}%`, top: `${shardAt.y}%` }}>
+            <div
+              className="shards"
+              style={{ left: `${shardAt.x}%`, top: `${shardAt.y}%`, '--s': `${Math.max(8, Math.round(shardAt.w / 10))}px` } as CSSProperties}
+            >
               {flight.map((f, i) => (
-                <i key={i} style={{ '--dx': `${f.dx}px`, '--dy': `${f.dy}px` } as CSSProperties} />
+                <i
+                  key={i}
+                  style={{ '--dx': `${Math.round(f.ux * f.k * shardAt.w * 100) / 100}px`, '--dy': `${Math.round(f.uy * f.k * shardAt.w * 100) / 100}px` } as CSSProperties}
+                />
               ))}
             </div>
           )}

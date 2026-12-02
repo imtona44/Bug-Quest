@@ -947,7 +947,8 @@ test.describe('the battle screen layout', () => {
     await page.goto('/rooms/xss/quiz/');
     await currentQuestion(page);
     expect(await page.locator('.taunt').evaluate((el) => getComputedStyle(el).display)).toBe('inline');
-    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA: VENOM COBRA rears up to strike! \S/);
+    // The opening line started in the intro, so it keeps its "appears!" lead-in (design change, fix wave 1): NAME: or NAME appears!.
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA(:| appears!) VENOM COBRA rears up to strike! \S/);
   });
   test('a Swap restarts the typing on the new question', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
@@ -1929,7 +1930,7 @@ test.describe('boss battle, glide and hit effects', () => {
   });
 });
 test.describe('boss battle, intro and finales', () => {
-  type IntroLog = { seen?: number; gone?: number; bossLeft?: number; arenaRight?: number; heroRight?: number; arenaLeft?: number };
+  type IntroLog = { pop?: boolean; seen?: number; gone?: number; bossLeft?: number; arenaRight?: number; heroRight?: number; arenaLeft?: number };
   /** Stamp when `.screen.is-intro` first appears and when it goes, and where the fighters stood at the first frame. */
   const introLog = (page: Page) =>
     page.addInitScript(() => {
@@ -1938,6 +1939,7 @@ test.describe('boss battle, intro and finales', () => {
       const scan = () => {
         const s = document.querySelector('.screen');
         if (!s) return;
+        if (w.__intro.pop === undefined && document.querySelector('.fighter--boss')) w.__intro.pop = !!document.querySelector('.screen.is-intro');
         const on = s.classList.contains('is-intro');
         if (on && w.__intro.seen === undefined) {
           w.__intro.seen = performance.now();
@@ -1959,6 +1961,7 @@ test.describe('boss battle, intro and finales', () => {
     await expect(page.locator('.screen.is-intro')).toHaveCount(1);
     await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 1400 });
     const log = await introOf(page);
+    expect(log.pop, 'the fighters never exist without .is-intro').toBe(true);
     expect(log.gone! - log.seen!).toBeGreaterThanOrEqual(1100);
     expect(log.gone! - log.seen!).toBeLessThanOrEqual(1400);
     // The boss starts just right of the arena and the hero almost entirely left of it.
@@ -1989,11 +1992,37 @@ test.describe('boss battle, intro and finales', () => {
     expect(await page.locator('.boss-says .untyped').count()).toBeGreaterThan(0);
     // After the intro the strip reads NAME: taunt prompt again, and the prompt is still whole.
     await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 1600 });
-    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA: VENOM COBRA rears up to strike! \S/);
+    // Design change (fix wave 1): the lead-in stays for the whole opening line, so the strip never jumps at 1200 ms.
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA appears! VENOM COBRA rears up to strike! \S/);
     expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
     // The typing carried on across the change: it is not restarted, and it still finishes.
     await expect(page.locator('.boss-says .untyped')).toHaveCount(0, { timeout: 8000 });
     expect(await currentPrompt(page)).toBe(bankQuestion('xss', id).prompt.trim());
+  });
+  test('the strip keeps its prefix when the intro times out in the middle of typing', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.screen.is-intro')).toHaveCount(1);
+    const seen = await page.evaluate(
+      () =>
+        new Promise<{ frames: number; bad: string[]; introEnded: boolean; untypedAtEnd: number }>((resolve) => {
+          const bad: string[] = [];
+          let frames = 0;
+          let introEnded = false;
+          const t0 = performance.now();
+          const tick = () => {
+            const says = document.querySelector<HTMLElement>('.boss-says')!;
+            frames++;
+            if (!document.querySelector('.screen.is-intro')) introEnded = true;
+            if (!says.innerText.startsWith('VENOM COBRA appears! VENOM COBRA rears up')) bad.push(says.innerText.slice(0, 40));
+            if (performance.now() - t0 < 1600) requestAnimationFrame(tick);
+            else resolve({ frames, bad, introEnded, untypedAtEnd: says.querySelectorAll('.untyped').length });
+          };
+          tick();
+        }),
+    );
+    expect(seen.introEnded).toBe(true);
+    expect(seen.untypedAtEnd).toBeGreaterThan(0); // still typing when the intro ended
+    expect(seen.bad).toEqual([]);
   });
   test('any key skips the intro at once and finishes the typing', async ({ page }) => {
     await introLog(page);
@@ -2041,28 +2070,26 @@ test.describe('boss battle, intro and finales', () => {
     const shards = await page.locator('.arena .shards i').evaluateAll((els) => {
       const arena = getComputedStyle(document.querySelector('.arena')!);
       return {
-        tones: ['--sky', '--ground', '--horizon'].map((v) => {
-          const probe = document.createElement('i');
-          probe.style.color = arena.getPropertyValue(v);
-          document.body.append(probe);
-          const c = getComputedStyle(probe).color;
-          probe.remove();
-          return c;
-        }),
+        // Design change (fix wave 1): white, --horizon, --ground (no --sky), sized and flung by the boss's width.
+        tones: ['#fff', arena.getPropertyValue('--horizon').trim().toLowerCase(), arena.getPropertyValue('--ground').trim().toLowerCase()],
+        bossW: (document.querySelector('.fighter--boss') as HTMLElement).offsetWidth,
         items: els.map((el) => ({
-          bg: getComputedStyle(el).backgroundColor,
-          w: getComputedStyle(el).width,
+          c: getComputedStyle(el).getPropertyValue('--c').trim().toLowerCase(),
+          s: parseFloat(getComputedStyle(el.parentElement!).getPropertyValue('--s')),
+          outline: getComputedStyle(el).outlineWidth + ' ' + getComputedStyle(el).outlineColor,
           dx: parseFloat((el as HTMLElement).style.getPropertyValue('--dx')),
           dy: parseFloat((el as HTMLElement).style.getPropertyValue('--dy')),
         })),
       };
     });
     shards.items.forEach((s, i) => {
-      expect(s.bg, `shard ${i}`).toBe(shards.tones[i % 3]);
-      expect(s.w).toBe('8px');
-      const d = Math.hypot(s.dx, s.dy);
-      expect(d).toBeGreaterThanOrEqual(59);
-      expect(d).toBeLessThanOrEqual(111);
+      expect(s.c, `shard ${i}`).toBe(shards.tones[i % 3]);
+      expect(s.s).toBeGreaterThanOrEqual(8);
+      expect(Math.abs(s.s - shards.bossW / 10)).toBeLessThanOrEqual(1);
+      expect(s.outline.startsWith('2px')).toBe(true);
+      const d = Math.hypot(s.dx, s.dy) / shards.bossW;
+      expect(d).toBeGreaterThanOrEqual(0.449);
+      expect(d).toBeLessThanOrEqual(0.851);
       const a = (Math.atan2(s.dy, s.dx) * 180) / Math.PI;
       expect((((a - i * 22.5) % 360) + 540) % 360 - 180).toBeCloseTo(0, 0);
     });
@@ -2111,10 +2138,12 @@ test.describe('boss battle, intro and finales', () => {
     await missQuestion(page, 'sqli');
     await missQuestion(page, 'sqli');
     await page.evaluate(() => {
-      const w = window as unknown as { __dim: { dialogAtDim?: boolean } };
+      const w = window as unknown as { __dim: { dialogAtDim?: boolean; t0?: number; reach?: number } };
       w.__dim = {};
       const tick = () => {
+        if (document.querySelector('.fighter--hero.is-defeated')) w.__dim.t0 ??= performance.now();
         const dim = document.querySelector('.arena .dim');
+        if (dim && Number(getComputedStyle(dim).opacity) >= 0.499) w.__dim.reach ??= performance.now() - w.__dim.t0!;
         if (dim && Number(getComputedStyle(dim).opacity) > 0) w.__dim.dialogAtDim ??= !!document.querySelector('[data-testid="run-dialog"]');
         requestAnimationFrame(tick);
       };
@@ -2122,7 +2151,26 @@ test.describe('boss battle, intro and finales', () => {
     });
     await missQuestion(page, 'sqli');
     await expect(endScreen(page)).toContainText('GAME OVER');
-    expect((await page.evaluate(() => (window as unknown as { __dim: { dialogAtDim?: boolean } }).__dim)).dialogAtDim).toBe(false);
+    const dimLog = await page.evaluate(() => (window as unknown as { __dim: { dialogAtDim?: boolean; reach?: number } }).__dim);
+    expect(dimLog.dialogAtDim).toBe(false);
+    // The pose and the dim are reached at 70% of the 500 ms and held (about 150 ms), so the finished kneel is seen.
+    expect(dimLog.reach!).toBeGreaterThanOrEqual(300);
+    expect(dimLog.reach!).toBeLessThanOrEqual(430);
+    // The fallen hero paints above the dim (same z-index, later in the DOM) and below the cards.
+    const layers = await page.evaluate(() => {
+      const hero = document.querySelector('.fighter--hero')!;
+      const dim = document.querySelector('.arena .dim')!;
+      const card = document.querySelector('.arena .hero-card')!;
+      return {
+        hero: Number(getComputedStyle(hero).zIndex),
+        dim: Number(getComputedStyle(dim).zIndex),
+        card: Number(getComputedStyle(card).zIndex),
+        heroAfterDim: !!(dim.compareDocumentPosition(hero) & Node.DOCUMENT_POSITION_FOLLOWING),
+      };
+    });
+    expect(layers.hero).toBeGreaterThanOrEqual(layers.dim);
+    expect(layers.heroAfterDim).toBe(true);
+    expect(layers.hero).toBeLessThan(layers.card);
     const end = await page.evaluate(() => {
       const dim = getComputedStyle(document.querySelector('.arena .dim')!);
       return { opacity: Number(dim.opacity), bg: dim.backgroundColor, hero: getComputedStyle(document.querySelector('.fighter--hero')!).transform };

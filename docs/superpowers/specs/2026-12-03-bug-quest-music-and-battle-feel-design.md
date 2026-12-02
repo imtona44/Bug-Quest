@@ -177,7 +177,9 @@ export const SONGS: Record<SongId, Song>;
 
 - **Win (`BOSS_DEFEAT_MS` = 900 ms).**
   - The boss flashes white 3 times in the first 450 ms, then disappears.
-  - 16 square pixel shards in the world's three tones burst outwards from the boss's centre and fall as they fade.
+  - 16 square pixel shards (angle i × 22.5°) burst from the boss's body and fall as they fade, over 440 ms from 450 ms in (so they finish inside 900 ms).
+    - *Amendment (task 6 fix wave 1, from the original "8 px, world's three tones, 60–110 px"):* shards scale with the boss's measured width `bw`: side `max(8, bw/10)` px (about 27 px at 1280, 12 px at 375), reach 0.45–0.85 × `bw` picked once per fight, starting at 35% of the path so they begin spread over the white silhouette.
+    - Each starts white and tints to white / `--horizon` / `--ground` (`--sky` is dropped: it is the arena's own colour), with a 2 px `var(--shadow)` outline. Motion: burst on `translate` (ease-out), a small upward kick then gravity on `transform` (ease-in), scale down to 0.4, then fade.
   - The fanfare and RunDialog follow, as today.
 - **Loss (`HERO_DEFEAT_MS` = 500 ms).**
   - The hero kneels, with ease-in: it drops about 12% and squashes to `scaleY(0.8)`, tilting −8°.

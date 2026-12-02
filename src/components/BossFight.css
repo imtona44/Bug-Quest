@@ -72,7 +72,7 @@
 .fighter--boss.is-hurt { animation: hurt-boss 400ms ease-out; }
 .fighter--hero.is-hurt { animation: hurt-hero 400ms ease-out; }
 .fighter--boss.is-defeated { animation: boss-defeat 450ms linear forwards; }
-.fighter--hero.is-defeated { animation: hero-defeat 500ms ease-in forwards; }
+.fighter--hero.is-defeated { animation: hero-defeat 500ms ease-in forwards; z-index: 2; }
 
 /* The intro. The idle motion above shares `transform` with the slide-in, so while .is-intro is on these rules replace it;
    when the class goes, the idle animations start (from their rest pose, which is where the slide ends). */
@@ -185,22 +185,44 @@
 /* The hero kneels: drops, squashes and tilts, easing in. */
 @keyframes hero-defeat {
   0% { transform: none; }
-  100% { transform: translateY(12%) scaleY(0.8) rotate(-8deg); }
+  70%, 100% { transform: translateY(12%) scaleY(0.8) rotate(-8deg); }
 }
 
-/* Sixteen square shards from the boss's centre, in the world's three tones. They fly out (ease-out), then fall and fade (ease-in), all inside BOSS_DEFEAT_MS. */
+/* Sixteen square shards burst from the boss's body. Size and reach scale with the boss's width (--s is a tenth of it).
+   Each starts white (the flash carries on), starts spread over the silhouette (35% of its path), bursts out on 'translate' (ease-out),
+   rises a little then falls on 'transform' (ease-in) while shrinking to 0.4, tints to white / --horizon / --ground and fades. 440 ms in all. */
 .shards { position: absolute; z-index: 4; width: 0; height: 0; pointer-events: none; }
-.shards i { position: absolute; left: 0; top: 0; width: 8px; height: 8px; outline: 2px solid var(--card); background: var(--sky); animation: shard-fly 420ms ease-out both; }
-.shards i:nth-child(3n + 2) { background: var(--ground); }
-.shards i:nth-child(3n) { background: var(--horizon); }
-@keyframes shard-fly {
-  0% { opacity: 1; transform: translate(-50%, -50%); }
-  60% { opacity: 1; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); animation-timing-function: ease-in; }
-  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)); }
+.shards i {
+  --c: #fff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--s, 8px);
+  height: var(--s, 8px);
+  margin: calc(var(--s, 8px) / -2) 0 0 calc(var(--s, 8px) / -2);
+  background: var(--c);
+  outline: 2px solid var(--shadow);
+  animation: shard-burst 440ms ease-out both, shard-fall 440ms cubic-bezier(0.55, 0, 1, 0.45) both, shard-tint 440ms linear both;
 }
-/* The loss: the arena dims to 50% black over the hero's fall. It sits above the fighters and below the cards, so the cards stay readable. */
+.shards i:nth-child(3n + 2) { --c: var(--horizon); }
+.shards i:nth-child(3n) { --c: var(--ground); }
+@keyframes shard-burst {
+  from { translate: calc(var(--dx) * 0.35) calc(var(--dy) * 0.35); }
+  60%, to { translate: var(--dx) var(--dy); }
+}
+@keyframes shard-fall {
+  0% { transform: translateY(0) scale(1); }
+  25% { transform: translateY(-12px) scale(1); }
+  100% { transform: translateY(calc(var(--s, 8px) * 2 + 30px)) scale(0.4); }
+}
+@keyframes shard-tint {
+  0%, 20% { background: #fff; }
+  65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* The loss: the arena dims to 50% black over the hero's fall. It sits above the boss and the stage; the fallen hero (z-index 2, later in the DOM) is lifted above it, and the cards stay on top. */
 .dim { position: absolute; inset: 0; z-index: 2; background: #000; opacity: 0; pointer-events: none; animation: dim-in 500ms ease-in forwards; }
-@keyframes dim-in { to { opacity: 0.5; } }
+@keyframes dim-in { 70%, 100% { opacity: 0.5; } }
 
 .battle:focus { outline: none; }
 
