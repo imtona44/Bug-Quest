@@ -452,7 +452,11 @@ for (const [w, h, id] of [
         new Promise<T>((r) => setTimeout(() => r(fn()), Math.max(0, ms - (performance.now() - t0))));
       const a = await at(100, top);
       const b = await at(400, top);
-      const settling = await at(650, () => ({ cls: main.classList.contains('is-settling'), mh: main.style.minHeight }));
+      // The settle starts some time after the click: wait for it instead of sampling one instant.
+      await at(450, () => null);
+      const t1 = performance.now();
+      while (!main.classList.contains('is-settling') && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 5));
+      const settling = { cls: main.classList.contains('is-settling'), mh: main.style.minHeight };
       return { before, samples: [a, b], settling };
     }, id);
     for (const y of samples) expect(Math.abs(y - before)).toBeLessThanOrEqual(2);
@@ -1037,8 +1041,9 @@ test.describe('reduced motion', () => {
     await page.goto('/rooms/xss/quiz/');
     const first = await currentQuestion(page);
     await pick(page, 'xss', true);
-    // Reduced motion skips the 900 ms slash and ribbon: the next question is there at once and no ribbon ever shows.
-    await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', first, { timeout: 300 });
+    // Reduced motion skips the 900 ms slash and ribbon: the right answer is marked for a moment (400 ms), then the next question shows and no ribbon ever does.
+    await expect(page.locator('.option.is-right')).toHaveCount(1);
+    await expect(page.locator('.dialog-box')).not.toHaveAttribute('data-question', first, { timeout: 600 });
     // A one-shot check (no retry): right after the instant advance, no ribbon exists.
     expect(await page.locator('.boss-ribbon').count()).toBe(0);
     await pick(page, 'xss', false);
@@ -1337,7 +1342,7 @@ test.describe('boss battle', () => {
     await expect(page.locator('.option.is-removed')).toHaveCount(2);
     await expect(page.locator('.option.is-removed').first()).toHaveAttribute('aria-disabled', 'true');
     await page.locator('[data-item="heal"]').click();
-    await expect(page.locator('[aria-live="polite"]').first()).toContainText(/one item per question|hearts are full/i);
+    await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toContainText(/one item per question|hearts are full/i);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).fifty)).toBe(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-items-v1')!).heal)).toBe(1);
   });
@@ -1346,7 +1351,7 @@ test.describe('boss battle', () => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
     await page.locator('[data-item="fifty"]').click();
-    await expect(page.locator('[aria-live="polite"]').first()).toContainText('Used 50/50');
+    await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toContainText('Used 50/50');
     await page.evaluate(() => {
       const w = window as unknown as { __said: string[] };
       w.__said = [];
@@ -1376,7 +1381,7 @@ test.describe('boss battle', () => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 0, heal: 0 })));
     await page.goto('/rooms/xss/quiz/');
     await page.locator('[data-item="heal"]').click();
-    await expect(page.locator('[aria-live="polite"]').first()).toContainText('No Heal left');
+    await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toContainText('No Heal left');
     await expect(page.locator('.option.is-removed')).toHaveCount(0);
   });
   test('Heal after a hit refills a heart, and a win after 3 hits gives 0 stars but clears the level', async ({ page }) => {
@@ -1394,6 +1399,9 @@ test.describe('boss battle', () => {
     await expect(page.getByRole('dialog')).toContainText('LEVEL CLEAR');
     await expect(page.getByRole('dialog')).toContainText('0 of 3 stars');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bq-cleared-v1')!))).toContain('xss');
+    // The map counts it as cleared too.
+    await page.goto('/');
+    await expect(page.getByTestId('hud')).toContainText('1/19 cleared');
   });
   test('Swap shows the skipped answer, then a new question', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
@@ -1406,7 +1414,7 @@ test.describe('boss battle', () => {
     // While the skipped answer shows, the options are locked and say so.
     await expect(page.locator('.option').first()).toHaveAttribute('aria-disabled', 'true');
     await page.locator('.option').first().click({ force: true });
-    await expect(page.locator('[aria-live="polite"]').first()).toContainText('Wait for the new question');
+    await expect(page.getByTestId('boss').locator('[aria-live="polite"]')).toContainText('Wait for the new question');
     expect(await page.locator('.option.is-right, .option.is-wrong').count()).toBe(0);
     await expect.poll(() => currentPrompt(page)).not.toBe(before);
     await expect(page.locator('.dialog-box')).not.toContainText('Skipped');
@@ -1441,6 +1449,26 @@ test.describe('boss battle', () => {
 });
 test.describe('boss battle, reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
+  test('Swap still shows the skipped answer, then the new question', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
+    await page.goto('/rooms/xss/quiz/');
+    const before = await currentPrompt(page);
+    const skipped = rightText(bankOf(fileOf('xss')).find((x) => x.prompt.trim() === before)!);
+    await page.locator('[data-item="swap"]').click();
+    await expect(page.locator('.skipped')).toContainText(skipped);
+    await expect.poll(() => currentPrompt(page)).not.toBe(before);
+    await expect(page.locator('.skipped')).toHaveCount(0);
+  });
+  test('a right answer is marked before the next question, and a win shows the boss down', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    await expect(page.locator('.option.is-right')).toHaveCount(1);
+    await expect(page.locator('.battle-hud')).toContainText('Q 2/5');
+    await playRun(page, 'xss');
+    await expect(page.getByRole('dialog')).toContainText('LEVEL CLEAR');
+    await expect(page.locator('.fighter--boss')).toHaveClass(/is-defeated/);
+  });
   test('answers apply at once with no attack animation', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
@@ -1467,17 +1495,29 @@ test.describe('bug drops, the item chip and the lesson bonus', () => {
     await expect(page.locator('.toast')).toContainText('HEAL FULL');
   });
   test('reaching the boss call grants the lesson bonus once', async ({ page }) => {
+    const state = () =>
+      page.evaluate(() => {
+        const items = JSON.parse(localStorage.getItem('bq-items-v1') ?? '{}') as Record<string, number>;
+        return {
+          bonus: JSON.parse(localStorage.getItem('bq-lesson-bonus-v1') ?? '[]') as string[],
+          items: Object.values(items).reduce((a, b) => a + b, 0),
+        };
+      });
     await page.goto('/rooms/xss/');
     await page.locator('.boss-call').scrollIntoViewIfNeeded();
     await expect(page.locator('.toast')).toContainText('Lesson complete');
+    expect(await state()).toEqual({ bonus: ['xss'], items: 1 });
     await page.reload();
     await page.locator('.boss-call').scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     expect(await page.locator('.toast').count()).toBe(0);
+    expect(await state()).toEqual({ bonus: ['xss'], items: 1 });
   });
   test('no bugs on boss pages', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/?bug=gold');
-    await page.waitForTimeout(800);
+    // QuizLayout never renders the bug layer at all.
+    await expect(page.getByTestId('boss')).toBeVisible();
+    expect(await page.locator('.bug-host').count()).toBe(0);
     expect(await page.locator('.wander-bug').count()).toBe(0);
   });
   test('each colour drops its own item', async ({ page }) => {
