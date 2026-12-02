@@ -186,6 +186,8 @@ const ch = (c: string) => `${c}*16`;
 const ch2 = (c: string) => `${c}*8 ${c}*8`;
 /** Eight notes of two steps each. */
 const e8 = (notes: string) => notes.split(' ').map((n) => `${n}*2`).join(' ');
+/** The answer to a climb: the top three notes of its chord held long (6-6-4), or after an eighth rest in another shape. */
+const soar = (t: string[], shape = [6, 6, 4]) => (shape.length === 3 ? t.slice(1).map((n, i) => `${n}*${shape[i]}`) : ['.*2', ...t.slice(1).map((n, i) => `${n}*${shape[i + 1]}`)]).join(' ');
 /** A sixteenth-note burst of a four-note arpeggio, then four eighths: the boss choruses' climb. */
 const climb = (t: string[]) => [...t, ...t, t[1], t[2], t[3], t[2]].map((n, i) => (i < 8 ? n : `${n}*2`)).join(' ');
 /** One note per step, cycling a shape over the notes: a mechanical arpeggio. */
@@ -196,11 +198,15 @@ const arp = (notes: string[], shape = [0, 1, 2, 1]) => Array.from({ length: 16 }
 const bMarch = (r: string) => `${r}*2 .*2 ${tr(r, 7)}*2 .*2 ${r}*2 .*2 ${tr(r, 7)}*2 .*2`;
 /** Eighth notes bouncing between the root and its octave. */
 const bOct = (r: string) => Array<string>(4).fill(`${r}*2 ${tr(r, 12)}*2`).join(' ');
-/** Root, third, fifth, then a half step into the next root. */
+/** Root, third, fifth, then the nearest tone of this chord at least a whole step from the next root, so beat 4 never clashes with the held chord. */
 const bWalk = (r: string, third: number, next: string) => {
-  const fifth = tr(r, 7);
-  const approach = midiOf(next) < midiOf(fifth) ? tr(next, 1) : tr(next, -1);
-  return `${r}*4 ${tr(r, third)}*4 ${fifth}*4 ${approach}*4`;
+  const root = midiOf(r);
+  const n = midiOf(next);
+  const near = [-12, 0, 12]
+    .flatMap((o) => [0, third, 7].map((i) => root + i + o))
+    .filter((m) => Math.abs(m - n) >= 2 && Math.abs(m - n) <= 5)
+    .sort((a, b) => Math.abs(a - n) - Math.abs(b - n) || a - b)[0];
+  return `${r}*4 ${tr(r, third)}*4 ${tr(r, 7)}*4 ${tr(r, near - root)}*4`;
 };
 /** A gallop: two eighths of root, a sixteenth pair, then the octave. */
 const bGallop = (r: string) => Array<string>(2).fill(`${r}*2 ${r} ${r} ${tr(r, 12)}*2 ${r}*2`).join(' ');
@@ -307,7 +313,7 @@ const BASICS: Song = {
   intro: [
     pat({
       lead: ['G5*2 B5*2 D6*4 B5*2 G5*2 D5*4', 'F#5*2 A5*2 D6*6 .*2 D5*4'],
-      harm: [ch('G@3'), ch('D@3')],
+      harm: [ch('G@4'), ch('D@4')],
       bass: [bOct('G2'), bWalk('D3', 4, 'G2')],
       drums: [ROCK, FILL],
     }),
@@ -315,7 +321,7 @@ const BASICS: Song = {
   loop: [
     pat({
       lead: BASICS_A,
-      harm: [ch('G@3'), ch('D@3'), '.*8 B4*2 A4*2 G4*2 E4*2', 'C4*2 E4*2 G4*4 E4*2 D4*2 C4*4', ch('G@3'), ch('D@3'), ch('C@3'), ch('D@3')],
+      harm: [ch('G@4'), ch('D@4'), '.*8 B4*2 A4*2 G4*2 E4*2', 'C4*2 E4*2 G4*4 E4*2 D4*2 C4*4', ch('G@4'), ch('D@4'), ch('C@4'), ch('D@4')],
       bass: [bOct('G2'), bWalk('D3', 4, 'E3'), bMarch('E3'), bWalk('C3', 4, 'G2'), bOct('G2'), bWalk('D3', 4, 'C3'), bOct('C3'), bWalk('D3', 4, 'C3')],
       drums: verse(ROCK, ROCKB),
     }),
@@ -430,7 +436,7 @@ const INJECTION: Song = {
         'B5*4 G#5*4 E5*4 A5*4',
       ],
       harm: ['F@4', 'G@4', 'Am@4', 'Am@4', 'F@4', 'G@4', 'E@4', 'E@4'].map(ch2),
-      bass: [bGallop('F2'), bGallop('G2'), bGallop('A2'), bGallop('A2'), bGallop('F2'), bGallop('G2'), bGallop('E2'), bWalk('E2', 4, 'A2')],
+      bass: [bGallop('F2'), bGallop('G2'), bGallop('A2'), bGallop('A2'), bGallop('F2'), bGallop('G2'), bGallop('E2'), bGallop('E2')],
       drums: chorus(DRVB, FILL),
     }),
   ],
@@ -497,16 +503,16 @@ const SERVER: Song = {
   ],
 };
 
-// Castle of Rules: D Dorian, 116 bpm, pulse50 march. The hook stomps "D D F F A B A | G G F F E~ D" with the Dorian B in it.
+// Castle of Rules: D Dorian, 116 bpm, pulse50 march. The hook stomps "D D F A D' C A | G A B G E~ D" with the Dorian B in bar 2.
 const LOGIC_A = [
-  'D5*3 D5 F5*3 F5 A5*4 B5*2 A5*2',
-  'G5*3 G5 F5*3 F5 E5*4 D5*4',
+  'D5*3 D5 F5*3 A5 D6*4 C6*2 A5*2',
+  'G5*3 A5 B5*3 G5 E5*4 D5*4',
   'E5*8 .*8',
   '.*16',
-  'D5*3 D5 F5*3 F5 A5*4 B5*2 A5*2',
-  'G5*3 G5 F5*3 F5 E5*2 F5*2 G5*4',
+  'D5*3 D5 F5*3 A5 D6*4 C6*2 A5*2',
+  'G5*3 A5 B5*3 G5 E5*2 F5*2 G5*4',
   'E5*3 E5 G5*3 G5 C6*4 B5*2 A5*2',
-  'A5*3 A5 G5*3 G5 E5*4 A5*2 B5*2',
+  'A5*3 B5 C6*3 A5 E5*4 A5*2 B5*2',
 ];
 const LOGIC: Song = {
   id: 'logic',
@@ -515,8 +521,8 @@ const LOGIC: Song = {
   lead: 'pulse50',
   intro: [
     pat({
-      lead: ['D5*3 D5 F5*3 F5 A5*8', 'G5*3 G5 F5*3 F5 E5*4 A5*4'],
-      harm: [ch('Dm@3'), ch('G@3')],
+      lead: ['D5*3 D5 F5*3 A5 D6*8', 'G5*3 A5 B5*3 G5 E5*4 A5*4'],
+      harm: [ch('Dm@4'), ch('G@4')],
       bass: [bMarch('D3'), bWalk('G2', 4, 'D3')],
       drums: [ROCK, FILL],
     }),
@@ -524,7 +530,7 @@ const LOGIC: Song = {
   loop: [
     pat({
       lead: LOGIC_A,
-      harm: [ch('Dm@3'), ch('G@3'), '.*8 G4*2 E4*2 C4*2 E4*2', 'A3*2 C4*2 E4*4 C4*2 A3*2 E3*4', ch('Dm@3'), ch('G@3'), ch('C@3'), ch('Am@3')],
+      harm: [ch('Dm@4'), ch('G@4'), '.*8 G4*2 E4*2 C4*2 E4*2', 'A3*2 C4*2 E4*4 C4*2 A3*2 E3*4', ch('Dm@4'), ch('G@4'), ch('C@4'), ch('Am@4')],
       bass: [bMarch('D3'), bMarch('G2'), bMarch('C3'), bWalk('A2', 3, 'D3'), bMarch('D3'), bMarch('G2'), bMarch('C3'), bWalk('A2', 3, 'G2')],
       drums: verse(ROCK, ROCKB),
     }),
@@ -539,8 +545,8 @@ const LOGIC: Song = {
         'A5*4 C6*4 E6*8',
         'D6*4 B5*4 G5*4 D5*4',
       ],
-      harm: ['G@4', 'C@4', 'Dm@4', 'Am@4', 'G@4', 'C@4', 'Am@4', 'C@4'].map(ch2),
-      bass: [bOct('G2'), bOct('C3'), bOct('D3'), bOct('A2'), bOct('G2'), bOct('C3'), bOct('A2'), bWalk('C3', 4, 'D3')],
+      harm: ['G@4', 'C@4', 'Dm@4', 'Am@4', 'G@4', 'C@4', 'Am@4', 'G@4'].map(ch2),
+      bass: [bOct('G2'), bOct('C3'), bOct('D3'), bOct('A2'), bOct('G2'), bOct('C3'), bOct('A2'), bWalk('G2', 4, 'D3')],
       drums: chorus(CHOR, FILL),
     }),
   ],
@@ -565,7 +571,7 @@ const METHOD: Song = {
   intro: [
     pat({
       lead: ['.*4 C5*2 .*2 Eb5*2 .*2 G5*4', 'D5*3 .*1 F5*3 .*1 G5*4 B4*2 C5*2'],
-      harm: [ch('Cm7@3'), ch('G7@3')],
+      harm: [ch('Cm7@4'), ch('G7@3')],
       bass: [bSpy('C3'), bSpy('G2')],
       drums: [SPY, FILL],
     }),
@@ -573,7 +579,7 @@ const METHOD: Song = {
   loop: [
     pat({
       lead: METHOD_A,
-      harm: [ch('Cm7@3'), ch('Fm7@3'), '.*6 G3*2 B3*2 D4*2 F4*2 D4*2', 'C4*2 Eb4*2 G4*2 Eb4*2 C4*4 G3*4', ch('Cm7@3'), ch('Fm7@3'), ch('G7@3'), ch('Cm7@3')],
+      harm: [ch('Cm7@4'), ch('Fm7@3'), '.*6 G3*2 B3*2 D4*2 F4*2 D4*2', 'C4*2 Eb4*2 G4*2 Eb4*2 C4*4 G3*4', ch('Cm7@4'), ch('Fm7@3'), ch('G7@3'), ch('Cm7@4')],
       bass: [bSpy('C3'), bSpy('F2'), bSpy('G2'), bWalk('C3', 3, 'C3'), bSpy('C3'), bSpy('F2'), bSpy('G2'), bWalk('C3', 3, 'Ab2')],
       drums: verse(SPY, SPYB),
     }),
@@ -588,7 +594,7 @@ const METHOD: Song = {
         'Eb6*6 C6*4 G5*6',
         'D6*2 B5*2 G5*2 F5*2 D5*4 B4*2 C5*2',
       ],
-      harm: ['Ab@4', 'Bb7@4', 'Cm7@4', 'G7@4', 'Fm7@4', 'G7@4', 'Cm7@4', 'G7@4'].map(ch2),
+      harm: ['Ab@3', 'Bb7@3', 'Cm7@4', 'G7@3', 'Fm7@3', 'G7@3', 'Cm7@4', 'G7@3'].map(ch2),
       bass: [bSpy('Ab2'), bSpy('Bb2'), bSpy('C3'), bSpy('G2'), bSpy('F2'), bSpy('G2'), bSpy('C3'), bWalk('G2', 4, 'C3')],
       drums: chorus(SPYB, FILL),
     }),
@@ -612,7 +618,7 @@ const BOSS_BASICS: Song = {
   intro: [
     pat({
       lead: ['G5*4 Bb5*4 D6*4 .*4', 'A5*4 F#5*4 D5*8'],
-      harm: [ch('Gm@3'), ch('D@3')],
+      harm: [ch('Gm@4'), ch('D@4')],
       bass: [bGallop('G2'), bGallop('D3')],
       drums: [BK, BFILL],
     }),
@@ -625,18 +631,18 @@ const BOSS_BASICS: Song = {
         mode(BASICS_A[4], BASICS_DARK), mode(BASICS_A[5], BASICS_DARK),
         e8('Eb5 G5 Bb5 G5 Eb5 G5 Bb5 Eb6'), e8('A5 D6 F#6 D6 A5 D6 F#6 A6'),
       ],
-      harm: [ch('Gm@3'), ch('D@3'), '.*8 Bb4*2 G4*2 Eb4*2 G4*2', 'C4*2 Eb4*2 G4*4 Eb4*2 D4*2 C4*4', ch('Gm@3'), ch('D@3'), ch('Eb@3'), ch('D@3')],
-      bass: [bGallop('G2'), bGallop('D3'), bGallop('Eb3'), bGallop('C3'), bGallop('G2'), bGallop('D3'), bGallop('Eb3'), bWalk('D3', 4, 'C3')],
+      harm: [ch('Gm@4'), ch('Bb@3'), '.*8 Bb4*2 G4*2 Eb4*2 G4*2', 'C4*2 Eb4*2 G4*4 Eb4*2 D4*2 C4*4', ch('Gm@4'), ch('Bb@3'), ch('Eb@4'), ch('D@4')],
+      bass: [bGallop('G2'), bGallop('Bb2'), bGallop('Eb3'), bGallop('C3'), bGallop('G2'), bGallop('Bb2'), bGallop('Eb3'), bWalk('D3', 4, 'C3')],
       drums: bossA,
     }),
     pat({
       lead: [
-        climb(['C5', 'Eb5', 'G5', 'C6']), climb(['C5', 'Eb5', 'Ab5', 'C6']),
-        climb(['D5', 'F5', 'Bb5', 'D6']), climb(['D5', 'F#5', 'A5', 'D6']),
-        climb(['G5', 'C6', 'Eb6', 'G6']), climb(['Ab5', 'C6', 'Eb6', 'Ab6']),
+        climb(['C5', 'Eb5', 'G5', 'C6']), soar(['C5', 'Eb5', 'Ab5', 'C6'], [2, 4, 6, 4]),
+        climb(['D5', 'F5', 'Bb5', 'D6']), soar(['D5', 'F#5', 'A5', 'D6'], [2, 4, 6, 4]),
+        climb(['G5', 'C6', 'Eb6', 'G6']), soar(['Ab5', 'C6', 'Eb6', 'Ab6'], [2, 4, 6, 4]),
         climb(['Bb5', 'D6', 'F6', 'Bb6']), e8('A5 F#5 D6 A5 F#5 A5 D5 D5'),
       ],
-      harm: ['Cm@4', 'Ab@4', 'Bb@4', 'D@4', 'Cm@4', 'Ab@4', 'Bb@4', 'D@4'].map(ch2),
+      harm: ['Cm@4', 'Ab@3', 'Bb@3', 'D@4', 'Cm@4', 'Ab@3', 'Bb@3', 'D@4'].map(ch2),
       bass: [bGallop('C3'), bGallop('Ab2'), bGallop('Bb2'), bGallop('D3'), bGallop('C3'), bGallop('Ab2'), bGallop('Bb2'), bWalk('D3', 4, 'G2')],
       drums: bossB,
     }),
@@ -666,16 +672,16 @@ const BOSS_CLIENT: Song = {
         mode(CLIENT_A[4], CLIENT_DARK), mode(CLIENT_A[5], CLIENT_DARK),
         e8('Bb5 Db6 F6 Db6 Bb5 Db6 F6 Ab6'), e8('C6 E6 G6 F6 E6 C6 G5 E5'),
       ],
-      harm: [ch('Fm@4'), ch('Db@4'), '.*8 C4*2 E4*2 G4*2 E4*2', 'F3*2 Ab3*2 C4*4 Ab3*2 C4*2 F4*4', ch('Fm@4'), ch('Db@4'), ch('Bbm@4'), ch('C@4')],
-      bass: [bGallop('F2'), bGallop('Db3'), bGallop('C3'), bWalk('F2', 3, 'F2'), bGallop('F2'), bGallop('Db3'), bGallop('Bb2'), bWalk('C3', 4, 'Db3')],
+      harm: [ch('Fm@4'), ch('Eb@4'), '.*8 C4*2 E4*2 G4*2 E4*2', 'F3*2 Ab3*2 C4*4 Ab3*2 C4*2 F4*4', ch('Fm@4'), ch('Eb@4'), ch('Bbm@4'), ch('C@4')],
+      bass: [bGallop('F2'), bGallop('Eb3'), bGallop('C3'), bWalk('F2', 3, 'F2'), bGallop('F2'), bGallop('Eb3'), bGallop('Bb2'), bWalk('C3', 4, 'Db3')],
       drums: bossA,
     }),
     pat({
       lead: [
-        climb(['Db5', 'F5', 'Ab5', 'Db6']), climb(['Eb5', 'G5', 'Bb5', 'Eb6']),
-        climb(['F5', 'Ab5', 'C6', 'F6']), climb(['G5', 'C6', 'E6', 'G6']),
-        climb(['Ab5', 'Db6', 'F6', 'Ab6']), climb(['Bb5', 'Eb6', 'G6', 'Bb6']),
-        climb(['C6', 'F6', 'Ab6', 'F6']), e8('E6 C6 G5 E5 G5 C6 G5 Ab5'),
+        climb(['Db5', 'F5', 'Ab5', 'Db6']), soar(['Eb5', 'G5', 'Bb5', 'Eb6'], [2, 6, 4, 4]),
+        climb(['F5', 'Ab5', 'C6', 'F6']), soar(['G5', 'C6', 'E6', 'G6'], [2, 6, 4, 4]),
+        climb(['Ab5', 'Db6', 'F6', 'Ab6']), soar(['Bb5', 'Eb6', 'G6', 'Bb6'], [2, 6, 4, 4]),
+        climb(['C6', 'F6', 'Ab6', 'F6']), e8('E6 C6 G5 E5 G5 C6 E6 G5'),
       ],
       harm: ['Db@4', 'Eb@4', 'Fm@4', 'C@4', 'Db@4', 'Eb@4', 'Fm@4', 'C@4'].map(ch2),
       bass: [bGallop('Db3'), bGallop('Eb3'), bGallop('F2'), bGallop('C3'), bGallop('Db3'), bGallop('Eb3'), bGallop('F2'), bWalk('C3', 4, 'F2')],
@@ -712,13 +718,13 @@ const BOSS_INJECTION: Song = {
     }),
     pat({
       lead: [
-        climb(['Db5', 'Gb5', 'Bb5', 'Db6']), climb(['Eb5', 'Ab5', 'C6', 'Eb6']),
-        climb(['F5', 'Bb5', 'Db6', 'F6']), climb(['A5', 'C6', 'F6', 'A6']),
-        climb(['Bb5', 'Db6', 'Gb6', 'Bb6']), climb(['C6', 'Eb6', 'Ab6', 'Eb6']),
+        climb(['Db5', 'Gb5', 'Bb5', 'Db6']), soar(['Eb5', 'Ab5', 'C6', 'Eb6']),
+        climb(['F5', 'Bb5', 'Db6', 'F6']), soar(['A5', 'C6', 'F6', 'A6']),
+        climb(['Bb5', 'Db6', 'Gb6', 'Bb6']), soar(['C6', 'Eb6', 'Ab6', 'Eb6']),
         climb(['Db6', 'F6', 'Bb6', 'F6']), e8('A5 C6 F6 C6 A5 F5 A5 Bb5'),
       ],
-      harm: ['Gb@4', 'Ab@4', 'Bbm@4', 'F@4', 'Gb@4', 'Ab@4', 'Bbm@4', 'F@4'].map(ch2),
-      bass: [bGallop('Gb2'), bGallop('Ab2'), bGallop('Bb2'), bGallop('F2'), bGallop('Gb2'), bGallop('Ab2'), bGallop('Bb2'), bWalk('F2', 4, 'Bb2')],
+      harm: ['Gb@3', 'Ab@3', 'Bbm@3', 'F@4', 'Gb@3', 'Ab@3', 'Bbm@3', 'F@4'].map(ch2),
+      bass: [bGallop('Gb2'), bGallop('Ab2'), bGallop('Bb2'), bGallop('F2'), bGallop('Gb2'), bGallop('Ab2'), bGallop('Bb2'), bGallop('F2')],
       drums: bossB,
     }),
   ],
@@ -754,7 +760,7 @@ const BOSS_SERVER: Song = {
       harm: [
         arp(FM), arp(DB),
         'Bb3 C4 Db4 Eb4 F4 Eb4 Db4 C4 Bb3 C4 Db4 Eb4 F4 Gb4 F4 Eb4',
-        'C4 C4 E4 E4 G4 G4 Bb4 Bb4 C5 Bb4 G4 E4 Db4 E4 G4 C4',
+        'C4 C4 E4 E4 G4 G4 Bb4 Bb4 C5 Bb4 G4 E4 D4 E4 G4 C4',
         arp(FM), arp(DB), arp(BBM), arp(C7, [0, 1, 2, 3]),
       ],
       bass: [bPump('F2'), bPump('Db3'), bPump('Bb2'), bPump('C3'), bPump('F2'), bPump('Db3'), bPump('Bb2'), bPump('C3')],
@@ -762,9 +768,9 @@ const BOSS_SERVER: Song = {
     }),
     pat({
       lead: [
-        climb(['Db5', 'F5', 'Ab5', 'Db6']), climb(['Eb5', 'G5', 'Bb5', 'Eb6']),
-        climb(['F5', 'Ab5', 'C6', 'F6']), climb(['G5', 'Bb5', 'C6', 'E6']),
-        climb(['Ab5', 'Db6', 'F6', 'Ab6']), climb(['Bb5', 'Eb6', 'G6', 'Bb6']),
+        climb(['Db5', 'F5', 'Ab5', 'Db6']), soar(['Eb5', 'G5', 'Bb5', 'Eb6']),
+        climb(['F5', 'Ab5', 'C6', 'F6']), soar(['G5', 'Bb5', 'C6', 'E6']),
+        climb(['Ab5', 'Db6', 'F6', 'Ab6']), soar(['Bb5', 'Eb6', 'G6', 'Bb6']),
         climb(['Db6', 'F6', 'Bb6', 'F6']), e8('E6 C6 Bb5 G5 E5 G5 Bb5 F5'),
       ],
       harm: [arp(DB), arp(EB), arp(FM), arp(C7, [0, 1, 2, 3]), arp(DB), arp(EB), arp(BBM), arp(C7, [0, 1, 2, 3])],
@@ -784,7 +790,7 @@ const BOSS_LOGIC: Song = {
   intro: [
     pat({
       lead: ['D5*3 D5 F5*3 F5 A5*8', 'G5*3 G5 Bb5*3 Bb5 A5*4 D5*4'],
-      harm: [ch('Dm@3'), ch('A@3')],
+      harm: [ch('Dm@4'), ch('A@4')],
       bass: [bGallop('D3'), bGallop('A2')],
       drums: [BK, BFILL],
     }),
@@ -797,19 +803,19 @@ const BOSS_LOGIC: Song = {
         mode(LOGIC_A[4], LOGIC_DARK), mode(LOGIC_A[5], LOGIC_DARK),
         e8('Eb5 G5 Bb5 G5 Eb5 G5 Bb5 Eb6'), e8('A5 C#6 E6 C#6 A5 C#6 E6 A6'),
       ],
-      harm: [ch('Dm@3'), ch('Gm@3'), '.*8 Eb4*2 G4*2 Bb4*2 G4*2', 'C4*2 Eb4*2 G4*4 Eb4*2 D4*2 C4*4', ch('Dm@3'), ch('Gm@3'), ch('Eb@3'), ch('A@3')],
+      harm: [ch('Dm@4'), ch('Gm@4'), '.*8 Eb4*2 G4*2 Bb4*2 G4*2', 'C4*2 Eb4*2 G4*4 Eb4*2 D4*2 C4*4', ch('Dm@4'), ch('Gm@4'), ch('Eb@4'), ch('A@4')],
       bass: [bGallop('D3'), bGallop('G2'), bGallop('Eb3'), bGallop('C3'), bGallop('D3'), bGallop('G2'), bGallop('Eb3'), bWalk('A2', 4, 'G2')],
       drums: bossA,
     }),
     pat({
       lead: [
-        climb(['D5', 'G5', 'Bb5', 'D6']), climb(['Eb5', 'G5', 'Bb5', 'Eb6']),
-        climb(['F5', 'A5', 'D6', 'F6']), climb(['A5', 'C#6', 'E6', 'A6']),
-        climb(['Bb5', 'D6', 'G6', 'Bb6']), climb(['Bb5', 'Eb6', 'G6', 'Bb6']),
+        climb(['D5', 'G5', 'Bb5', 'D6']), soar(['Eb5', 'G5', 'Bb5', 'Eb6']),
+        climb(['F5', 'A5', 'D6', 'F6']), soar(['A5', 'C#6', 'E6', 'A6']),
+        climb(['Bb5', 'D6', 'G6', 'Bb6']), soar(['Bb5', 'Eb6', 'G6', 'Bb6']),
         climb(['C6', 'Eb6', 'G6', 'Eb6']), e8('E6 C#6 A5 E5 A5 C#6 A5 D5'),
       ],
-      harm: ['Gm@4', 'Eb@4', 'Dm@4', 'A@4', 'Gm@4', 'Eb@4', 'Cm@4', 'A@4'].map(ch2),
-      bass: [bGallop('G2'), bGallop('Eb3'), bGallop('D3'), bGallop('A2'), bGallop('G2'), bGallop('Eb3'), bGallop('C3'), bWalk('A2', 4, 'D3')],
+      harm: ['Gm@3', 'Eb@4', 'Dm@4', 'A@3', 'Gm@3', 'Eb@4', 'Cm@4', 'A@3'].map(ch2),
+      bass: [bGallop('G2'), bGallop('Eb3'), bGallop('D3'), bGallop('A2'), bGallop('G2'), bGallop('Eb3'), bGallop('C3'), bGallop('A2')],
       drums: bossB,
     }),
   ],
@@ -823,8 +829,8 @@ const BOSS_METHOD: Song = {
   lead: 'pulse25',
   intro: [
     pat({
-      lead: ['.*4 C5*2 .*2 Eb5*2 .*2 G5*4', 'Db5*3 .*1 F5*3 .*1 G5*4 B4*2 C5*2'],
-      harm: [ch('Cm@3'), ch('G7@3')],
+      lead: ['.*4 C5*2 .*2 Eb5*2 .*2 G5*4', 'D5*3 .*1 F5*3 .*1 G5*4 B4*2 C5*2'],
+      harm: [ch('Cm@4'), ch('G7@3')],
       bass: [bSpy('C3'), bSpy('G2')],
       drums: [BK, BFILL],
     }),
@@ -837,18 +843,18 @@ const BOSS_METHOD: Song = {
         mode(METHOD_A[4], { D: 'Db' }), mode(METHOD_A[5], { D: 'Db' }),
         e8('Ab5 Db6 F6 Ab6 F6 Db6 Ab5 F5'), e8('G5 B5 D6 F6 D6 B5 G5 B5'),
       ],
-      harm: [ch('Cm@3'), ch('Fm@3'), '.*8 Db4*2 F4*2 Ab4*2 F4*2', 'G3*2 B3*2 D4*4 F4*2 D4*2 B3*4', ch('Cm@3'), ch('Fm@3'), ch('Db@3'), ch('G7@3')],
+      harm: [ch('Cm@4'), ch('Fm@3'), '.*8 Db4*2 F4*2 Ab4*2 F4*2', 'G3*2 B3*2 D4*4 F4*2 D4*2 B3*4', ch('Cm@4'), ch('Fm@3'), ch('Db@4'), ch('G7@3')],
       bass: [bSpy('C3'), bSpy('F2'), bSpy('Db3'), bSpy('G2'), bSpy('C3'), bSpy('F2'), bSpy('Db3'), bSpy('G2')],
       drums: bossA,
     }),
     pat({
       lead: [
-        climb(['C5', 'Eb5', 'Ab5', 'C6']), climb(['D5', 'F5', 'Bb5', 'D6']),
-        climb(['Eb5', 'G5', 'C6', 'Eb6']), climb(['G5', 'B5', 'D6', 'F6']),
-        climb(['Ab5', 'C6', 'Eb6', 'Ab6']), climb(['Bb5', 'D6', 'F6', 'Bb6']),
+        climb(['C5', 'Eb5', 'Ab5', 'C6']), soar(['D5', 'F5', 'Bb5', 'D6']),
+        climb(['Eb5', 'G5', 'C6', 'Eb6']), soar(['G5', 'B5', 'D6', 'F6']),
+        climb(['Ab5', 'C6', 'Eb6', 'Ab6']), soar(['Bb5', 'D6', 'F6', 'Bb6']),
         climb(['C6', 'Eb6', 'G6', 'Eb6']), e8('D6 B5 G5 F5 D5 B4 D5 C5'),
       ],
-      harm: ['Ab@4', 'Bb@4', 'Cm@4', 'G7@4', 'Ab@4', 'Bb@4', 'Cm@4', 'G7@4'].map(ch2),
+      harm: ['Ab@3', 'Bb@3', 'Cm@4', 'G7@3', 'Ab@3', 'Bb@3', 'Cm@4', 'G7@3'].map(ch2),
       bass: [bGallop('Ab2'), bGallop('Bb2'), bGallop('C3'), bGallop('G2'), bGallop('Ab2'), bGallop('Bb2'), bGallop('C3'), bWalk('G2', 4, 'C3')],
       drums: bossB,
     }),

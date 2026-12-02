@@ -22,6 +22,7 @@ const rows = SONG_IDS.map((id) => {
   <meta name="robots" content="noindex" slot="head" />
   <h1>Jukebox</h1>
   <p>Development only. Play uses the real engine and turns the music on.</p>
+  <p><button type="button" data-stop class="jb-stop">Stop</button></p>
   <p id="jb-now" role="status">Stopped.</p>
   <ul class="jb">
     {
@@ -29,7 +30,6 @@ const rows = SONG_IDS.map((id) => {
         <li>
           <strong>{r.name}</strong> <code>{r.id}</code> {r.bpm} bpm, intro {r.intro} + loop {r.loop} bars
           <button type="button" data-play={r.id} data-name={r.name} aria-label={`Play ${r.name}`}>Play</button>
-          <button type="button" data-stop aria-label={`Stop ${r.name}`}>Stop</button>
         </li>
       ))
     }
@@ -37,7 +37,7 @@ const rows = SONG_IDS.map((id) => {
   <style>
     .jb { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
     .jb li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .jb button { font: inherit; padding: 0.25rem 0.75rem; border: 2px solid currentColor; background: transparent; color: inherit; border-radius: 0; cursor: pointer; }
+    .jb-stop, .jb button { font: inherit; padding: 0.25rem 0.75rem; border: 2px solid currentColor; background: transparent; color: inherit; border-radius: 0; cursor: pointer; }
   </style>
   <script>
     import { setMusicOn, startMusic, stopMusic } from '../lib/music';
@@ -51,11 +51,9 @@ const rows = SONG_IDS.map((id) => {
         if (now) now.textContent = `Playing: ${b.dataset.name}`;
       });
     });
-    document.querySelectorAll<HTMLButtonElement>('[data-stop]').forEach((b) => {
-      b.addEventListener('click', () => {
-        stopMusic();
-        if (now) now.textContent = 'Stopped.';
-      });
+    document.querySelector('[data-stop]')?.addEventListener('click', () => {
+      stopMusic();
+      if (now) now.textContent = 'Stopped.';
     });
   </script>
 </BaseLayout>

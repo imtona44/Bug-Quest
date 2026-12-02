@@ -281,4 +281,46 @@ describe('the 13 songs', () => {
       for (const s of [...p.intro, ...p.loop]) expect(Array.isArray(s.harmony), id).toBe(true);
     }
   });
+  it('never puts a bass note a semitone from a tone of the chord sounding with it', () => {
+    for (const id of SONG_IDS) {
+      const p = parseSong(SONGS[id]);
+      for (const [name, steps] of [['intro', p.intro], ['loop', p.loop]] as const) {
+        let chord: number[] = [];
+        steps.forEach((s, i) => {
+          if (Array.isArray(s.harmony)) chord = s.harmony;
+          else if (s.harmony === null) chord = [];
+          if (typeof s.bass !== 'number') return;
+          const bassMidi = 69 + 12 * Math.log2(s.bass / 440);
+          for (const h of chord) {
+            const d = (((69 + 12 * Math.log2(h / 440) - bassMidi) % 12) + 12) % 12;
+            expect([1, 11].includes(Math.round(d)), `${id} ${name} step ${i}`).toBe(false);
+          }
+        });
+      }
+    }
+  });
+
+  it('never doubles the lead in unison with a harmony note in a boss chorus', () => {
+    for (const w of WORLDS) {
+      const steps = parseSong(SONGS[`boss-${w}`]).loop.slice(128);
+      let chord: number[] = [];
+      let lead = 0;
+      steps.forEach((s, i) => {
+        if (Array.isArray(s.harmony)) chord = s.harmony;
+        if (typeof s.lead === 'number') lead = s.lead;
+        if (s.lead === null) lead = 0;
+        if (typeof s.lead === 'number') {
+          const unison = chord.filter((h) => Math.abs(Math.log2(h / lead)) < 0.01).length;
+          expect(unison, `boss-${w} chorus step ${i}`).toBe(0);
+        }
+      });
+    }
+  });
+
+  it('gives every boss chorus at least three different bar rhythms', () => {
+    for (const w of WORLDS) {
+      const bars = loopBars(`boss-${w}`).slice(8);
+      expect(new Set(bars.map((b) => onsets(b, 'lead').join())).size, w).toBeGreaterThanOrEqual(3);
+    }
+  });
 });
