@@ -295,6 +295,8 @@ test('a slow load never steals focus the user already moved', async ({ page }) =
   await page.goto('/#world-injection', { waitUntil: 'domcontentloaded' });
   const tile = page.locator('#world-injection .level-path a').first();
   await expect(tile).toBeVisible();
+  // Wait for the browser's own fragment focus on the world (it comes with the first frame) before the user moves focus.
+  await expect(page.locator('section.world#world-injection')).toBeFocused();
   await tile.focus();
   await expect(tile).toBeFocused();
   expect(heldCount).toBeGreaterThan(0);
