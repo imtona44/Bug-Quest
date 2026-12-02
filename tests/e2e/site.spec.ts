@@ -432,18 +432,26 @@ test('ALL WORLDS zooms the world out over the returning map', async ({ page }) =
   const world = page.locator('section.world#world-injection');
   await expect(world).toBeVisible();
   await world.getByRole('link', { name: '◀ ALL WORLDS' }).click();
-  const snap = await page.evaluate(() => {
+  const snap = await page.evaluate(async () => {
     const old = document.getElementById('world-injection')!;
     const planets = document.querySelector('.planets')!;
+    const title = document.querySelector('.title-screen')!;
+    await new Promise((r) => setTimeout(r, 100));
+    const op = (el: Element) => {
+      const cs = getComputedStyle(el);
+      const o = Number(cs.opacity);
+      return cs.display !== 'none' && o > 0 && o < 1;
+    };
     return {
       hash: location.hash,
-      planetsShown: getComputedStyle(planets).display !== 'none',
+      planetsFading: op(planets),
+      titleFading: op(title),
       leaving: old.classList.contains('is-leaving') && old.classList.contains('to-zoom'),
       anim: getComputedStyle(old).animationName,
     };
   });
-  // The map stays out of the way while the world leaves, and appears once the zoom-out is over (checked below).
-  expect(snap).toEqual({ hash: '#map', planetsShown: false, leaving: true, anim: 'world-zoom-out' });
+  // The map is already on its way in (fading) while the world is still zooming out.
+  expect(snap).toEqual({ hash: '#map', planetsFading: true, titleFading: true, leaving: true, anim: 'world-zoom-out' });
   await expect(page.locator('.is-leaving')).toHaveCount(0);
   await expect(page.locator('.planets')).toBeVisible();
 });
@@ -456,6 +464,84 @@ test('ALL WORLDS zoom-out lasts 600 ms', async ({ page }) => {
   expect(await world.evaluate((e) => getComputedStyle(e).animationDuration)).toBe('0.6s');
 });
 
+for (const [w, h, id, scroll] of [
+  [1280, 800, 'world-injection', 0],
+  [375, 812, 'world-injection', 0],
+  [375, 812, 'world-method', 0],
+  [375, 812, 'world-method', 300],
+] as const) {
+  test(`the zoom-out shrinks toward the centre of the view (${id} at ${w}px, scrolled ${scroll})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto(`/#${id}`);
+    await expect(page.locator(`section.world#${id}`)).toBeVisible();
+    const r = await page.evaluate(
+      async ([id, scroll]) => {
+        const old = document.getElementById(id)!;
+        await Promise.all(old.getAnimations().map((a) => a.finished)); // the zoom-in is over
+        scrollTo({ top: scroll, behavior: 'instant' });
+        const b = old.getBoundingClientRect();
+        // Where the world should shrink towards, in viewport coordinates.
+        const ox = b.left + b.width / 2;
+        const oy = b.top + Math.min(Math.max(innerHeight / 2 - b.top, 0), b.height);
+        (old.querySelector('a.world-back') as HTMLElement).click();
+        await new Promise((r) => setTimeout(r, 300));
+        const n = old.getBoundingClientRect();
+        const s = n.width / b.width;
+        return {
+          pos: getComputedStyle(old).position,
+          b: JSON.stringify(b),
+          n: JSON.stringify(n),
+          scrollY,
+          s,
+          cx: n.left + n.width / 2,
+          cy: n.top + n.height / 2,
+          // The origin is the fixed point of the scale, so the box centre sits at origin + (centre - origin) * s.
+          ex: ox + (b.left + b.width / 2 - ox) * s,
+          ey: oy + (b.top + b.height / 2 - oy) * s,
+        };
+      },
+      [id, scroll] as const,
+    );
+    expect(r.pos).toBe('fixed');
+    expect(r.s).toBeLessThan(0.95);
+    expect(r.s).toBeGreaterThan(0.25);
+    expect(Math.abs(r.cx - r.ex), JSON.stringify(r)).toBeLessThanOrEqual(3);
+    expect(Math.abs(r.cy - r.ey), JSON.stringify(r)).toBeLessThanOrEqual(3);
+    expect(r.scrollY).toBe(0); // the map is seen from the top
+  });
+}
+
+test('home and world overlap with no blank gap during the zoom-out', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/#world-injection');
+  await expect(page.locator('section.world#world-injection')).toBeVisible();
+  const frames = await page.evaluate(
+    () =>
+      new Promise<{ t: number; world: number; planets: number }[]>((resolve) => {
+        const old = document.getElementById('world-injection')!;
+        const planets = document.querySelector('.planets')!;
+        const shown = (el: Element) => {
+          const cs = getComputedStyle(el);
+          return cs.display === 'none' ? 0 : Number(cs.opacity);
+        };
+        const out: { t: number; world: number; planets: number }[] = [];
+        const t0 = performance.now();
+        (old.querySelector('a.world-back') as HTMLElement).click();
+        const tick = () => {
+          const t = performance.now() - t0;
+          out.push({ t, world: old.classList.contains('is-leaving') ? shown(old) : 0, planets: shown(planets) });
+          if (t < 700) requestAnimationFrame(tick);
+          else resolve(out);
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  expect(frames.length).toBeGreaterThan(20);
+  const gaps = frames.filter((f) => f.world <= 0.05 && f.planets <= 0.05);
+  expect(gaps).toEqual([]);
+  for (const f of frames.filter((f) => f.t >= 650)) expect(f.planets).toBe(1);
+});
+
 for (const [w, h, id] of [
   [1280, 800, 'world-injection'],
   [375, 812, 'world-basics'],
@@ -465,7 +551,7 @@ for (const [w, h, id] of [
     await page.setViewportSize({ width: w, height: h });
     await page.goto(`/#${id}`);
     await expect(page.locator(`section.world#${id}`)).toBeVisible();
-    // Footer top in page coordinates (viewport top + scroll), before the click and ~100 / ~400 ms into the zoom.
+    // Footer top in page coordinates (viewport top + scroll), before the click and ~100 / ~350 / ~580 ms into the zoom.
     const { before, samples, settling } = await page.evaluate(async (id) => {
       const f = document.querySelector('footer')!;
       const main = document.querySelector('main') as HTMLElement;
@@ -476,15 +562,19 @@ for (const [w, h, id] of [
       const at = <T,>(ms: number, fn: () => T) =>
         new Promise<T>((r) => setTimeout(() => r(fn()), Math.max(0, ms - (performance.now() - t0))));
       const a = await at(100, top);
-      const b = await at(400, top);
+      const b = await at(350, top);
+      const c = await at(580, top);
       // The settle starts some time after the click: wait for it instead of sampling one instant.
-      await at(450, () => null);
       const t1 = performance.now();
       while (!main.classList.contains('is-settling') && performance.now() - t1 < 3000) await new Promise((r) => setTimeout(r, 5));
       const settling = { cls: main.classList.contains('is-settling'), mh: main.style.minHeight };
-      return { before, samples: [a, b], settling };
+      return { before, samples: [a, b, c], settling };
     }, id);
-    for (const y of samples) expect(Math.abs(y - before)).toBeLessThanOrEqual(2);
+    // Between ~100 and ~580 ms the footer never moves. At the click itself it may move once, and only down, when the
+    // home page is taller than the world (the title screen and planets on a phone); on desktop it stays exactly put.
+    for (const y of samples) expect(Math.abs(y - samples[0])).toBeLessThanOrEqual(2);
+    expect(samples[0]).toBeGreaterThanOrEqual(before - 2);
+    if (w >= 900) expect(Math.abs(samples[0] - before)).toBeLessThanOrEqual(2);
     // Right after the zoom the page settles to the map's height...
     expect(settling.cls).toBe(true);
     expect(settling.mh).not.toBe('');
@@ -543,8 +633,8 @@ test('the map appears after the zoom-out instead of jumping, with focus on the p
   await expect(page.locator('section.world#world-injection')).toBeVisible();
   await page.evaluate(() => (document.querySelector('#world-injection a.world-back') as HTMLElement).click());
   await page.waitForTimeout(200);
-  // While the world zooms out, the planets stay out of the way.
-  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.planets')!).display)).toBe('none');
+  // The map is already showing (fading in) while the world zooms out.
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('.planets')!).display)).not.toBe('none');
   await expect.poll(() => page.locator('.is-leaving').count()).toBe(0);
   // The first reading comes only once the map has stopped moving by design: main's height settle is over
   // and the planets' own scale-in (on .planets or on the title screen that holds them) has finished.
