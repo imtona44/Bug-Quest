@@ -153,7 +153,7 @@ describe('kinds and paths', () => {
   });
 
   it('has the documented shapes: green 6 points, blue a loop then out, gold 6 then out', () => {
-    expect(pathFor('green', 1280, 800, () => 0.37)).toHaveLength(6);
+    expect(pathFor('green', 1280, 800, () => 0.37)).toHaveLength(7); // 6 on the zig-zag, then off the side it heads toward
     expect(pathFor('blue', 1280, 800, () => 0.37)).toHaveLength(18); // 16 on the circle, back to the start, exit
     const gold = pathFor('gold', 1280, 800, () => 0.37);
     expect(gold).toHaveLength(7);
@@ -196,6 +196,32 @@ describe('bug flight and drops', () => {
     await Promise.resolve();
     expect(host.querySelectorAll('.wander-bug')).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(1);
+    stop();
+  });
+
+  it('green leaves off-screen on the side it is heading toward', () => {
+    for (const r of [0.2, 0.7]) {
+      const p = pathFor('green', 1280, 800, () => r);
+      expect(p).toHaveLength(7);
+      const last = p[5];
+      const exit = p[6];
+      expect(exit.y).toBe(last.y);
+      expect(exit.x).toBe(last.x > 640 ? 1280 + 48 : -48);
+    }
+  });
+
+  it('each keyframe faces the direction of its own segment, including after a turn', () => {
+    vi.stubGlobal('matchMedia', media(false));
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+    const stop = startBug(host, window, rand, { first: [100, 100], kind: 'gold' });
+    vi.advanceTimersByTime(100);
+    const face = calls[calls.length - 1];
+    const flight = calls[calls.length - 2];
+    const xs = flight.keyframes.map((k) => Number(/translate\((-?[\d.]+)px/.exec(k.transform as string)![1]));
+    const want = xs.map((x, i) => ((i < xs.length - 1 ? xs[i + 1] - x : x - xs[i - 1]) < 0 ? 'scaleX(-1)' : 'scaleX(1)'));
+    expect(face.keyframes.map((k) => k.transform)).toEqual(want);
+    expect(new Set(want).size, 'the path turns at least once').toBe(2);
     stop();
   });
 

@@ -1,0 +1,56 @@
+---
+import { ITEM_CAP, ITEM_KINDS, ITEMS_KEY, type ItemKind } from '../lib/items';
+import './Items.css';
+
+// 8x8 pixel icons: a split square (50/50), two arrows (swap), a heart (heal).
+const ICONS: Record<ItemKind, string> = {
+  fifty: 'M1 1h3v6H1zM4 1h3v1H4zM4 6h3v1H4zM6 2h1v4H6z',
+  swap: 'M1 2h5v1H1zM5 1h1v3H5zM6 2h1v1H6zM2 5h5v1H2zM2 4h1v3H2zM1 5h1v1H1z',
+  heal: 'M1 0h2v1H1zM5 0h2v1H5zM0 1h8v2H0zM1 3h6v1H1zM2 4h4v1H2zM3 5h2v1H3z',
+};
+---
+{/* The header inventory: how many 50/50, Swap and Heal items you hold. Filled before first paint, then kept live. */}
+<p class="items-chip pixel" role="img" aria-label="Items: 0 50/50, 0 Swap, 0 Heal" data-items-chip>
+  {
+    ITEM_KINDS.map((kind) => (
+      <span class="items-slot">
+        <svg class={`items-icon items-${kind}`} viewBox="0 0 8 8" width="12" height="12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+          <path d={ICONS[kind]} />
+        </svg>
+        <span class="items-n" data-item-n={kind}>0</span>
+      </span>
+    ))
+  }
+</p>
+<script is:inline define:vars={{ key: ITEMS_KEY, cap: ITEM_CAP }}>
+  // Pre-paint: the same read as getItems(), so the chip never flashes 0.
+  try {
+    var chip = document.querySelector('[data-items-chip]');
+    var v = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    var n = function (k) {
+      var x = v[k];
+      return typeof x === 'number' && isFinite(x) ? Math.max(0, Math.min(cap, Math.floor(x))) : 0;
+    };
+    chip.querySelector('[data-item-n="fifty"]').textContent = n('fifty');
+    chip.querySelector('[data-item-n="swap"]').textContent = n('swap');
+    chip.querySelector('[data-item-n="heal"]').textContent = n('heal');
+    chip.setAttribute('aria-label', 'Items: ' + n('fifty') + ' 50/50, ' + n('swap') + ' Swap, ' + n('heal') + ' Heal');
+  } catch (e) {}
+</script>
+<script>
+  import { getItems, subscribeItems } from '../lib/items';
+
+  const chip = document.querySelector<HTMLElement>('[data-items-chip]');
+  if (chip) {
+    const update = () => {
+      const items = getItems();
+      for (const [kind, n] of Object.entries(items)) {
+        const el = chip.querySelector(`[data-item-n="${kind}"]`);
+        if (el) el.textContent = String(n);
+      }
+      chip.setAttribute('aria-label', `Items: ${items.fifty} 50/50, ${items.swap} Swap, ${items.heal} Heal`);
+    };
+    update();
+    subscribeItems(update);
+  }
+</script>

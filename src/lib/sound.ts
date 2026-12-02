@@ -1,4 +1,4 @@
-export type SoundName = 'click' | 'correct' | 'wrong' | 'squash' | 'slash' | 'strike' | 'win' | 'lose';
+export type SoundName = 'click' | 'squash' | 'slash' | 'strike' | 'win' | 'lose';
 export const SOUND_KEY = 'bq-sound';
 
 const MASTER_VOLUME = 0.3;
@@ -117,13 +117,6 @@ export function play(name: SoundName): void {
     switch (name) {
       case 'click':
         tone(a, 'square', 880, 880, 0, 0.04);
-        break;
-      case 'correct':
-        tone(a, 'square', 660, 660, 0, 0.07);
-        tone(a, 'square', 990, 990, 0.07, 0.11);
-        break;
-      case 'wrong':
-        tone(a, 'triangle', 220, 140, 0, 0.16);
         break;
       case 'squash':
         noise(a, 0, 0.06);

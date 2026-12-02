@@ -9,7 +9,7 @@ import pixelFont from '@fontsource/press-start-2p/files/press-start-2p-latin-400
 import sansFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
 import { BOOK, SITE_NAME, url } from '../lib/site';
 import Hud from '../components/Hud.tsx';
-import Items from '../components/Items.tsx';
+import Items from '../components/Items.astro';
 import Sky from '../components/Sky.astro';
 import PixelWipe from '../components/PixelWipe.astro';
 import Bug from '../components/Bug.astro';
@@ -68,11 +68,12 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     <Sky />
     <PixelWipe />
     <a class="skip" href="#main">Skip to content</a>
+    <div class="toast-live sr-only" role="status" aria-live="polite"></div>
     <header class="site-header">
       <div class="wrap header-row">
         <a class="brand" href={url('/')}>BUG <span>QUEST</span></a>
         <Hud client:load levels={levels} />
-        <Items client:load />
+        <Items />
         <button class="music-toggle" type="button" aria-pressed="false" aria-label="Music">
           <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
             <path d="M6 3h7v2H8v7H7v1H4v-1H3v-2h1v-1h3V3z M12 5h1v6h-1v1H9v-1H8V9h1V8h3z" />
@@ -173,7 +174,7 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
       document.addEventListener('click', (e) => {
         const target = e.target instanceof Element ? e.target : null;
         if (!target) return;
-        if (target.closest('[aria-disabled="true"]')) return; // a used Hint or spent flow button does nothing, so no blip
+        if (target.closest('[aria-disabled="true"]')) return; // a struck-out or locked option, or a spent flow button, does nothing, so no blip
         if (target.closest(CLICKY)) play('click');
       });
     </script>

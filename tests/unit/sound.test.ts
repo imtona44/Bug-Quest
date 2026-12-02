@@ -79,10 +79,10 @@ describe('sound', () => {
     expect(FakeCtx.made).toBe(0);
   });
 
-  it('builds one AudioContext and plays the four interface sounds', async () => {
+  it('builds one AudioContext and plays the interface sounds', async () => {
     vi.stubGlobal('AudioContext', FakeCtx);
     const { play } = await load();
-    const expected = { click: 1, correct: 2, wrong: 1, squash: 2 } as const;
+    const expected = { click: 1, squash: 2 } as const;
     for (const [name, n] of Object.entries(expected) as [keyof typeof expected, number][]) {
       const before = FakeCtx.starts;
       play(name);

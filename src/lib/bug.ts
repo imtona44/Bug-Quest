@@ -52,11 +52,13 @@ export function pathFor(kind: BugKind, w: number, h: number, rand: () => number)
   if (kind === 'green') {
     // Diagonal zig-zag: marches across while bouncing between a high and a low band.
     const ltr = rand() < 0.5;
-    return Array.from({ length: 6 }, (_, i) => {
+    const pts = Array.from({ length: 6 }, (_, i) => {
       const t = ltr ? i / 5 : 1 - i / 5;
       const band = i % 2 === 0 ? 0.2 * rand() : 0.8 + 0.2 * rand();
       return { x: xMin + spanX * t, y: yMin + spanY * band };
     });
+    // Then off the side it was marching toward, so it leaves instead of vanishing mid-screen.
+    return [...pts, { x: ltr ? w + 48 : -48, y: pts[5].y }];
   }
   if (kind === 'blue') {
     // One full lap of a circle, then off the side nearest where it started.
