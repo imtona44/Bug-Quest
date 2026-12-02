@@ -517,6 +517,21 @@ test('the map appears after the zoom-out instead of jumping, with focus on the p
   // While the world zooms out, the planets stay out of the way.
   expect(await page.evaluate(() => getComputedStyle(document.querySelector('.planets')!).display)).toBe('none');
   await expect.poll(() => page.locator('.is-leaving').count()).toBe(0);
+  // The first reading comes only once the map has stopped moving by design: main's height settle is over
+  // and the planets' own scale-in (on .planets or on the title screen that holds them) has finished.
+  await expect(page.locator('main.is-settling')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const planets = document.querySelector('.planets')!;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => {
+          const t = (a.effect as KeyframeEffect | null)?.target;
+          return t && t.contains(planets) && a.effect!.getComputedTiming().iterations !== Infinity;
+        })
+        .map((a) => a.finished),
+    );
+  });
   const top = () => page.evaluate(() => document.querySelector('.planets')!.getBoundingClientRect().top);
   const first = await top();
   await page.waitForTimeout(300);

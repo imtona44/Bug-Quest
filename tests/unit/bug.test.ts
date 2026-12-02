@@ -181,7 +181,7 @@ describe('bug flight and drops', () => {
   it('plays the path with steps(segments * 8) and the documented duration', () => {
     for (const [kind, ms] of [['green', 14_000], ['blue', 16_000], ['gold', 9_000]] as const) {
       const { stop } = spawnKind(kind);
-      const c = calls[calls.length - 1];
+      const c = calls[calls.length - 2]; // the flight; the facing flip is played right after it
       expect(c.options.duration).toBe(ms);
       expect(c.options.easing).toBe(`steps(${(c.keyframes.length - 1) * 8})`);
       stop();
@@ -197,6 +197,20 @@ describe('bug flight and drops', () => {
     expect(host.querySelectorAll('.wander-bug')).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(1);
     stop();
+  });
+
+  it('faces where it flies: flipped when a segment goes left, per segment', () => {
+    vi.stubGlobal('matchMedia', media(false));
+    for (const [r, want] of [[0.5, 'scaleX(-1)'], [0, 'scaleX(1)']] as const) {
+      const stop = startBug(host, window, () => r, { first: [100, 100], kind: 'green' });
+      vi.advanceTimersByTime(100);
+      const face = calls[calls.length - 1];
+      const flight = calls[calls.length - 2];
+      expect(face.options.duration).toBe(flight.options.duration);
+      expect(face.keyframes).toHaveLength(flight.keyframes.length);
+      expect(face.keyframes.every((k) => k.transform === want)).toBe(true);
+      stop();
+    }
   });
 
   it('only the gold bug sparkles', () => {

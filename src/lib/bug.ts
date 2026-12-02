@@ -82,11 +82,11 @@ export function pathFor(kind: BugKind, w: number, h: number, rand: () => number)
 
 // An 8x7 pixel bug: body, and two alternating leg frames. Rotated in CSS so the antennae lead.
 const SPRITE =
-  '<span class="bug-squish"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' +
+  '<span class="bug-face"><span class="bug-squish"><svg viewBox="0 0 8 7" width="32" height="28" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">' +
   '<path d="M2 0h1v1H2zM5 0h1v1H5zM3 1h2v1H3zM1 2h6v1H1zM0 3h3v1H0zM5 3h3v1H5zM1 4h6v1H1zM2 5h4v1H2z"/>' +
   '<path class="bug-legs-a" d="M0 5h1v1H0zM7 5h1v1H7z"/>' +
   '<path class="bug-legs-b" d="M1 6h1v1H1zM6 6h1v1H6z"/>' +
-  '</svg></span>';
+  '</svg></span></span>';
 // Two pixel stars that blink on the gold bug, one on while the other is off.
 const SPARKS =
   '<svg class="bug-spark bug-spark-a" viewBox="0 0 5 5" width="10" height="10" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M2 0h1v5H2zM0 2h5v1H0z"/></svg>' +
@@ -108,6 +108,7 @@ export function startBug(
   let squashTimer: number | undefined;
   let bug: HTMLButtonElement | null = null;
   let flight: Animation | null = null;
+  let facing: Animation | null = null;
 
   const schedule = ([lo, hi]: [number, number]) => {
     win.clearTimeout(timer);
@@ -115,7 +116,8 @@ export function startBug(
   };
   const leave = () => {
     flight?.cancel();
-    flight = null;
+    facing?.cancel();
+    flight = facing = null;
     bug?.remove();
     bug = null;
     if (!doc.hidden) schedule(NEXT_MS); // onVisibility books one when the tab comes back
@@ -124,6 +126,7 @@ export function startBug(
     if (b.classList.contains('is-squashed')) return;
     b.classList.add('is-squashed');
     flight?.pause?.();
+    facing?.pause?.();
     play('squash');
     for (const [dx, dy] of BITS) {
       const bit = doc.createElement('span');
@@ -158,6 +161,19 @@ export function startBug(
       { duration: FLIGHT_MS[kind], easing: `steps(${(pts.length - 1) * STEPS_PER_SEGMENT})`, fill: 'forwards' },
     );
     flight = anim;
+    // Face where it flies, per path segment. The button's own transform is the flight, so the flip lives on an
+    // inner wrapper; each keyframe holds (steps(1)) until the next, so the flip lands as a segment starts.
+    const face = b.querySelector<HTMLElement>('.bug-face');
+    if (face) {
+      const flips = pts.map((p, i) => {
+        const dx = i < pts.length - 1 ? pts[i + 1].x - p.x : p.x - pts[i - 1].x;
+        return dx < 0 ? -1 : 1;
+      });
+      facing = face.animate(
+        flips.map((f) => ({ transform: `scaleX(${f})`, easing: 'steps(1, end)' })),
+        { duration: FLIGHT_MS[kind], fill: 'forwards' },
+      );
+    }
     anim.finished.then(
       () => {
         if (bug === b && !b.classList.contains('is-squashed')) leave();
@@ -178,7 +194,8 @@ export function startBug(
     win.clearTimeout(squashTimer); // a squash in progress must not book a new bug after stop()
     doc.removeEventListener('visibilitychange', onVisibility);
     flight?.cancel();
-    flight = null;
+    facing?.cancel();
+    flight = facing = null;
     bug?.remove();
     bug = null;
   };
