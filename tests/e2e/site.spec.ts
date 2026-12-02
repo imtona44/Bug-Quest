@@ -998,6 +998,15 @@ test.describe('the battle screen layout', () => {
     expect(await run([])).toEqual([]);
     for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
     await expect(endScreen(page)).toContainText('GAME OVER');
+    // Let the dialog's pop-in finish first: axe reads colours, and a ribbon caught mid-animation is not a real frame.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((an) => an.effect?.getComputedTiming().iterations !== Infinity)
+          .map((an) => an.finished.catch(() => undefined)),
+      ),
+    );
     expect(await run([])).toEqual([]);
   });
   test('a click on option A works in the first frame', async ({ page }) => {
@@ -1796,17 +1805,74 @@ test.describe('boss battle', () => {
   });
 });
 test.describe('boss battle, glide and hit effects', () => {
-  test('no battle animation uses steps()', async ({ page }) => {
+  /** Watch class changes from before the click: when each class first appears (ms since the click), and what else was true then. */
+  const watch = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __t0: number; __log: Record<string, number>; __ctx: Record<string, boolean> };
+      w.__log = {};
+      w.__ctx = {};
+      const q = (sel: string) => document.querySelector(sel)!;
+      const now = () => performance.now() - w.__t0;
+      const scan = () => {
+        const boss = q('.fighter--boss');
+        const hero = q('.fighter--hero');
+        const screen = q('.screen');
+        if (boss.classList.contains('is-attacking') && !('bossAtk' in w.__log)) w.__log.bossAtk = now();
+        if (boss.classList.contains('is-hurt') && !('bossHurt' in w.__log)) {
+          w.__log.bossHurt = now();
+          w.__ctx.heroAttackingAtBossHurt = hero.classList.contains('is-attacking');
+        }
+        if (hero.classList.contains('is-hurt') && !('heroHurt' in w.__log)) {
+          w.__log.heroHurt = now();
+          w.__ctx.bossAttackingAtHeroHurt = boss.classList.contains('is-attacking');
+        }
+        for (const [key, cls] of [['shakeHard', 'is-shaking-hard'], ['shakeLight', 'is-shaking']] as const) {
+          const on = screen.classList.contains(cls);
+          if (on && !(key in w.__log)) w.__log[key] = now();
+          if (!on && key in w.__log && !(key + 'Gone' in w.__log)) w.__log[key + 'Gone'] = now();
+        }
+      };
+      new MutationObserver(scan).observe(q('.battle'), { attributes: true, subtree: true, attributeFilter: ['class'] });
+    });
+  /** Click the right (or a wrong) option, stamping t0 in the same task. */
+  async function pickStamped(page: Page, right: boolean) {
+    const prompt = await currentPrompt(page);
+    const q = bankOf(fileOf('xss')).find((x) => x.prompt.trim() === prompt)!;
+    const texts = await page.locator('.option:not(.is-removed)').allInnerTexts();
+    const i = texts.findIndex((t) => (t.replace(/^[A-D]\s*/, '').trim() === rightText(q)) === right);
+    await page.locator('.option:not(.is-removed)').nth(i).evaluate((el) => {
+      (window as unknown as { __t0: number }).__t0 = performance.now();
+      (el as HTMLElement).click();
+    });
+  }
+  const logOf = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { __log: Record<string, number>; __ctx: Record<string, boolean> };
+      return { __log: w.__log, __ctx: w.__ctx };
+    });
+
+  test('no battle animation uses steps(), also during a hurt and a shake', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
     await pick(page, 'xss', true);
     await expect(page.locator('.fighter--hero.is-attacking')).toHaveCount(1);
-    const steps = await page.evaluate(() =>
-      [...document.querySelectorAll('.battle *')]
-        .map((el) => getComputedStyle(el).animationTimingFunction)
-        .filter((f) => f.includes('steps')),
+    const steps = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('.battle *')]
+          .map((el) => getComputedStyle(el).animationTimingFunction)
+          .filter((f) => f.includes('steps')),
+      );
+    expect(await steps()).toEqual([]);
+    // Mid-hit: the hurt fighter, the floating number and the shaking screen all exist now.
+    await expect(page.locator('.fighter--boss.is-hurt')).toHaveCount(1);
+    const live = await page.evaluate(() =>
+      ['.fighter--boss.is-hurt', '.arena .dmg', '.screen.is-shaking'].map((sel) => {
+        const el = document.querySelector(sel);
+        return el ? getComputedStyle(el).animationTimingFunction : null;
+      }),
     );
-    expect(steps).toEqual([]);
+    for (const f of live) expect(f, JSON.stringify(live)).not.toBeNull();
+    expect(live.join()).not.toContain('steps');
   });
   test('a right answer shows a floating -1 over the boss, gone within a second', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
@@ -1814,21 +1880,52 @@ test.describe('boss battle, glide and hit effects', () => {
     await pick(page, 'xss', true);
     const dmg = page.locator('.arena .dmg');
     await expect(dmg).toHaveCount(1);
-    await expect(dmg).toHaveText('−1');
+    await expect(dmg).toHaveText('\u22121');
     const d = (await dmg.boundingBox())!;
     const boss = (await page.locator('.fighter--boss').boundingBox())!;
     expect(d.x + d.width / 2).toBeGreaterThan(boss.x);
     expect(d.x + d.width / 2).toBeLessThan(boss.x + boss.width);
     await expect(dmg).toHaveCount(0, { timeout: 1000 });
   });
-  test('a wrong answer shakes the screen hard, then the class is gone', async ({ page }) => {
+  test('a right answer hits on contact: the boss is hurt while the hero is still lunging', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
-    await pick(page, 'xss', false);
-    await expect(page.locator('.screen')).toHaveClass(/is-shaking-hard/);
+    await watch(page);
+    await pickStamped(page, true);
+    await expect(page.locator('.fighter--boss.is-hurt')).toHaveCount(1);
+    const { __log, __ctx } = await logOf(page);
+    expect(__ctx.heroAttackingAtBossHurt).toBe(true);
+    expect(__log.bossHurt).toBeLessThan(400);
+    expect(Math.abs(__log.shakeLight - __log.bossHurt)).toBeLessThan(50);
+  });
+  test('a wrong answer hits on contact: the hero is hurt only after the boss has lunged, with a hard shake that ends', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await watch(page);
+    await pickStamped(page, false);
     await expect(page.locator('.arena .dmg')).toHaveCount(1);
-    await expect(page.locator('.screen')).not.toHaveClass(/is-shaking-hard/, { timeout: 600 + 1000 });
+    await expect.poll(async () => 'shakeHardGone' in (await logOf(page)).__log, { timeout: 2000 }).toBe(true);
+    const { __log, __ctx } = await logOf(page);
+    // The hurt starts at contact: about 248 ms after the boss's lunge began (a render later than the click itself).
+    expect(__log.heroHurt).toBeGreaterThanOrEqual(240);
+    expect(__log.heroHurt - __log.bossAtk).toBeGreaterThanOrEqual(235);
+    expect(__log.heroHurt - __log.bossAtk).toBeLessThan(320);
+    expect(__ctx.bossAttackingAtHeroHurt).toBe(true);
+    expect(Math.abs(__log.shakeHard - __log.heroHurt)).toBeLessThan(50);
+    // The class is gone within 600 ms of being added (the animation lasts 300 ms).
+    expect(__log.shakeHardGone - __log.shakeHard).toBeLessThan(600);
     await expect(page.locator('.arena .dmg')).toHaveCount(0, { timeout: 1000 });
+  });
+  test('the hero draws over the CORRECT ribbon', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await pick(page, 'xss', true);
+    await expect(page.locator('.arena .boss-ribbon')).toHaveCount(1);
+    const z = await page.evaluate(() => {
+      const zi = (s: string) => getComputedStyle(document.querySelector(s)!).zIndex;
+      return { ribbon: Number(zi('.boss-ribbon')), hero: Number(zi('.fighter--hero')) };
+    });
+    expect(z.ribbon).toBeLessThanOrEqual(z.hero);
   });
 });
 test.describe('boss battle, reduced motion', () => {
@@ -1851,9 +1948,6 @@ test.describe('boss battle, reduced motion', () => {
     await page.waitForTimeout(1000);
     expect(await page.evaluate(() => (window as unknown as { __seen: number }).__seen)).toBe(0);
   });
-});
-test.describe('boss battle, reduced motion', () => {
-  test.use({ reducedMotion: 'reduce' });
   test('Swap still shows the skipped answer, then the new question', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
     await page.goto('/rooms/xss/quiz/');

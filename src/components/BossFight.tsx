@@ -50,6 +50,10 @@ const HERO_DEFEAT_MS = 500;
 const BOSS_DEFEAT_MS = 900;
 const SWAP_MS = 1500;
 const RIGHT_MARK_MS = 400;
+/** Contact is where the attack keyframes reach their hold (55%): the hit lands then, not when the lunge ends. */
+const CONTACT = 0.55;
+const HERO_CONTACT_MS = Math.round(HERO_ATTACK_MS * CONTACT);
+const BOSS_CONTACT_MS = Math.round(STRIKE_MS * CONTACT);
 /** The boss's line types at 45 characters per second, with a blip every 3rd character. */
 const TYPE_MS = 1000 / 45;
 const BLIP_EVERY = 3;
@@ -332,11 +336,12 @@ export default function BossFight({
       // No XP gained means this question was already solved on an earlier run.
       setRibbon(state.xp === s.xp ? 'CORRECT!' : 'CORRECT! +100 XP');
       patch({ heroAtk: true });
+      later(() => patch({ heroAtk: false }), HERO_ATTACK_MS);
       later(() => {
-        patch({ heroAtk: false, slash: true, bossHurt: true });
+        patch({ slash: true, bossHurt: true });
         hit('boss', false);
-      }, HERO_ATTACK_MS);
-      later(() => patch({ slash: false, bossHurt: false }), HERO_ATTACK_MS + HURT_MS);
+      }, HERO_CONTACT_MS);
+      later(() => patch({ slash: false, bossHurt: false }), HERO_CONTACT_MS + HURT_MS);
       later(() => {
         setRibbon(null);
         nextQuestion();
@@ -363,18 +368,18 @@ export default function BossFight({
     later(() => {
       patch({ heroHurt: true });
       hit('hero', true);
-    }, 200);
-    later(() => {
-      patch({ bossAtk: false });
-      if (over) patch({ heroHurt: false, heroDead: true });
-    }, STRIKE_MS);
+    }, BOSS_CONTACT_MS);
+    later(() => patch({ bossAtk: false }), STRIKE_MS);
+    // The hurt plays in full (to BOSS_CONTACT_MS + HURT_MS) before the hero kneels.
+    const hurtEnd = BOSS_CONTACT_MS + HURT_MS;
     if (over) {
+      later(() => patch({ heroHurt: false, heroDead: true }), hurtEnd);
       // The sad tune follows the hero's fall.
       later(() => {
         play('lose');
         setShowEnd(true);
-      }, STRIKE_MS + HERO_DEFEAT_MS);
-    } else later(() => patch({ heroHurt: false }), STRIKE_MS + 150);
+      }, hurtEnd + HERO_DEFEAT_MS);
+    } else later(() => patch({ heroHurt: false }), hurtEnd);
   }
 
   function tryItem(kind: ItemKind) {

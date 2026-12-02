@@ -95,20 +95,24 @@
   55%, 70% { transform: translate(-150%, 60%); animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1); }
   100% { transform: translate(0, 0); }
 }
-/* Two white flashes and a knockback away from the attacker. */
+/* Two hard white-silhouette flashes (held, not faded) and an eased knockback away from the attacker. */
 @keyframes hurt-boss {
-  0% { filter: brightness(3); transform: translateX(0); }
-  25% { filter: none; }
-  50% { filter: brightness(3); transform: translateX(8px); }
-  75% { filter: none; }
-  100% { filter: none; transform: translateX(0); }
+  0% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+  100% { transform: translateX(0); }
+  0%, 12% { filter: brightness(0) invert(1); }
+  12.1%, 24% { filter: none; }
+  24.1%, 36% { filter: brightness(0) invert(1); }
+  36.1%, 100% { filter: none; }
 }
 @keyframes hurt-hero {
-  0% { filter: brightness(3); transform: translateX(0); }
-  25% { filter: none; }
-  50% { filter: brightness(3); transform: translateX(-8px); }
-  75% { filter: none; }
-  100% { filter: none; transform: translateX(0); }
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+  100% { transform: translateX(0); }
+  0%, 12% { filter: brightness(0) invert(1); }
+  12.1%, 24% { filter: none; }
+  24.1%, 36% { filter: brightness(0) invert(1); }
+  36.1%, 100% { filter: none; }
 }
 /* The screen's shake: five beats of 6 px (hard, when the boss hits) or 3 px (light, at the slash), ending at rest. */
 .screen.is-shaking-hard { animation: shake-hard 300ms ease-out 1; }
@@ -298,7 +302,7 @@
   position: absolute;
   left: 50%;
   top: 40%;
-  z-index: 5;
+  z-index: 1;
   padding: 0.8rem 1.6rem;
   font-size: clamp(0.7rem, 3vw, 0.9rem);
   white-space: nowrap;
