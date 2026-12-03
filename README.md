@@ -13,7 +13,7 @@
 [![Content: CC BY-SA 4.0](https://img.shields.io/badge/content-CC%20BY--SA%204.0-lightgrey.svg)](LICENSE-CONTENT)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/imtona)
 
-<!-- Live demo: add link once hosted -->
+**[▶ Play it live](https://imtona44.github.io/Bug-Quest/)**
 
 </div>
 
@@ -166,8 +166,19 @@ Writing rules:
 <details>
 <summary><b>Deploying under a sub-path</b></summary>
 
-For GitHub Pages project sites, set `site` and `base` in `astro.config.mjs`. All internal links use `url()` from
-`src/lib/site.ts`, so they follow `base`.
+The site is published to GitHub Pages at `https://imtona44.github.io/Bug-Quest/` by
+`.github/workflows/deploy.yml` on every push to `main`. The workflow builds with two environment variables that
+`astro.config.mjs` reads as `site` and `base`:
+
+```sh
+BQ_SITE=https://imtona44.github.io BQ_BASE=/Bug-Quest npm run build
+```
+
+Without them the site is served from `/`, which is what `npm run dev`, `npm run preview` and the e2e tests use. All
+internal links and assets go through `url()` from `src/lib/site.ts`, so they follow `base`.
+
+To check a build for references that skip the base, run `node scripts/check-base-paths.mjs <built dir> /Bug-Quest`.
+In Git Bash on Windows, prefix the build with `MSYS_NO_PATHCONV=1`, or it rewrites `/Bug-Quest` into a file path.
 
 </details>
 
