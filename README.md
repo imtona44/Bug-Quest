@@ -178,7 +178,12 @@ Without them the site is served from `/`, which is what `npm run dev`, `npm run 
 internal links and assets go through `url()` from `src/lib/site.ts`, so they follow `base`.
 
 To check a build for references that skip the base, run `node scripts/check-base-paths.mjs <built dir> /Bug-Quest`.
-In Git Bash on Windows, prefix the build with `MSYS_NO_PATHCONV=1`, or it rewrites `/Bug-Quest` into a file path.
+In Git Bash on Windows, prefix both commands with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/Bug-Quest` into a file path:
+
+```sh
+MSYS_NO_PATHCONV=1 BQ_SITE=https://imtona44.github.io BQ_BASE=/Bug-Quest npm run build
+MSYS_NO_PATHCONV=1 node scripts/check-base-paths.mjs <built dir> /Bug-Quest
+```
 
 </details>
 
