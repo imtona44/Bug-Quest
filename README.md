@@ -65,8 +65,8 @@ followed by a turn-based boss fight, with 10 scenario questions per boss (190 in
 
 ## How to play
 
-1. Press **Start** and pick a world, then a level. Every level is open, so start anywhere.
-2. Read the lesson, then scroll to the boss.
+1. Press **Start** to jump into Level 1, or pick a planet on the map and then a level. Every level is open, so start anywhere.
+2. Read the lesson, then press **Fight the boss** at the end of it.
 3. Answer with a click, or the keys 1–4 or A–D. A right answer hits the boss. A wrong one costs you a heart.
 4. Beat the boss to clear the level and earn up to three stars.
 
@@ -79,11 +79,11 @@ The three items:
 | **Heal** | Restores one heart, up to 3. It does not undo the hit, so the stars still count it. |
 
 You can hold at most 3 of each and use one item per question. Green bugs drop 50/50, blue bugs drop Swap, and the rare
-gold bug drops Heal. You also get one random item the first time you reach the boss call at the end of a lesson (once per room).
+gold bug drops Heal. You also get one random item the first time you reach the boss call at the end of each lesson.
 
 ## Run it locally
 
-You need Node 22.23.5 (see `.nvmrc`; `package.json` asks for 22.23.4 or newer).
+You need Node 22.23.4 or newer (`.nvmrc` pins 22.23.5).
 
 ```sh
 npm ci
@@ -99,7 +99,7 @@ npx vitest run       # unit tests
 npx playwright test  # end-to-end tests (run `npx playwright install chromium` once first)
 ```
 
-The Playwright tests build and serve the site themselves. A `/jukebox` page for listening to the songs exists in
+The Playwright tests build and serve the site themselves. Stop `npm run dev` first, since both use port 4321. A `/jukebox` page for listening to the songs exists in
 development only; it is not part of the production build.
 
 ## Project structure
@@ -113,7 +113,7 @@ src/
   layouts/       the page shell: header, theme toggle, footer
   lib/           battle rules, scoring, saved progress, music and sound, sprites
   pages/         the map, the rooms and the boss pages
-public/          favicon and effect sprites
+public/          favicon and the level-clear sparkle
 tests/
   unit/          Vitest tests (including the content checks)
   e2e/           Playwright tests, including accessibility
@@ -191,7 +191,7 @@ The third-party reports that the lessons link to belong to their authors.
 
 <div align="center">
 
-If Bug Quest helped you learn something, thank you for stopping by. A coffee helps me write more levels.
+Thanks for playing. If Bug Quest helped you learn something, a coffee helps me write more levels.
 
 <a href="https://www.buymeacoffee.com/imtona"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="50"></a>
 
