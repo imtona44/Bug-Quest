@@ -127,7 +127,7 @@ export const SONGS: Record<SongId, Song>;
 - **HP bars.** They animate `width` over 500 ms ease-out. Colour by fraction: above 50% green `#5fb83a`, above 34% yellow `#e6b422`, otherwise red `#d8452f`.
   - Boss: 5/5 to 3/5 is green, 2/5 is yellow, 1/5 is red.
   - Hero: 3/3 and 2/3 are green, 1/3 is red.
-- **Dialog strip (`.boss-says`).** It reserves a `min-height` of 4 lines on desktop and 5 lines at 600 px and below, which covers about 95% of prompts. A rarer, longer prompt grows the strip, so the answers stay above the fold on phones instead of every question paying for the longest one. It reads `BOSS NAME: <prompt>`, with the taunt inline before the prompt on the first question.
+- **Dialog strip (`.boss-says`).** It reserves a `min-height` of 4 lines on desktop and 5 lines at 600 px and below, which covers about 90-95% of prompts (fewer at 320 px). A rarer, longer prompt grows the strip, so the answers stay above the fold on phones instead of every question paying for the longest one. It reads `BOSS NAME: <prompt>`, with the taunt inline before the prompt on the first question.
   - On the first question, before the player acts, the taunt comes first.
   - After a win it reads `<BOSS> fell!`.
   - After a loss it reads `You were defeated…`.
@@ -232,3 +232,17 @@ There is no intro, no typing (the full text shows at once), no shake, no flash, 
 - **Look.**
   - Frame strips of the intro, a slash, a strike, a win and a loss at 1280×800 and 375×812, checked by eye.
   - Lighthouse mobile performance is not below the current baseline (about 80).
+
+## 6. As built (2026-12-03)
+
+What shipped, where it differs from or adds to the sections above. None of this changes the behaviour the sections describe.
+
+- **§3.3 Which song plays.** The resume step saved on `pagehide` is the scheduling frontier, about 0.3 s ahead of what was heard (imperceptible after a page load's silence). A direct `/#world-x` load names its song in an inline parse-time script, before the music starts. After a bfcache restore the page re-reads the music and sound choices (`pageshow` with `persisted`), and `setMusicPaused(false)` never wakes music that is now off.
+- **§3.4 Listening page.** The jukebox has one Stop button, and Stop does not turn `bq-music` off. The page is dev-only and absent from the build, though an orphan 388 B script chunk is emitted that nothing references.
+- **§4.1 Structure.** The strip reserves `7.6em` (desktop) and `9.4em` (600 px and below), which is about p90-95 of prompts (about p90 at 320 px). Q1 at 320 px is one line taller. The sr-only summary ends with `, N XP this run`. At 320 px the boss name wraps to two lines.
+- **§4.2 Typewriter.** A blip never creates or wakes the audio context, so the opening line types silently until the player's first act. Blips are also silent in a hidden tab.
+- **§4.3 Motion.** Hits land at contact. `CONTACT = 0.55`, so the slash, the hurt flash, the shake and the -1 fire at 248 ms, during the 55-70% hold, and the hurt ends at 648 ms. The next question is still at 900 ms. The hurt flashes are hard white silhouettes (`brightness(0) invert(1)`, two pops of about 48 ms). `.boss-ribbon` is at z-index 1, so the hero draws in front of it. The slash and strike sounds and the HP bars still change at the click. A hit also checks `prefers-reduced-motion` live, so switching it on mid-fight leaves no effects behind.
+- **§4.4 Intro.** The opening line keeps its `<BOSS> appears!` lead-in until the first pick or item, also after a key or screen skip, so the strip never jumps when the intro ends. The hero's slide-in from -120% leaves about a 3% sliver at the left edge until about 380 ms.
+- **§4.5 Finales.** Shards were amended inline (see §4.5). Loss: the final blow's hurt plays in full. The kneel starts at 648 ms, and the sad tune and the run dialog come at 1148 ms after the click (950 before). The kneel and `.dim` reach their end state at 70% and hold. The fallen hero (z 2, later in the DOM) is lifted above the dim, and the cards stay on top. Win: the shards (z 4) can pass over the HUNTER card at 375 px.
+- **§2 Non-goals ("about 0 KB").** No assets were added, but the song data makes the music chunk 23.6 KB (7.75 KB gzipped) on every page, because the layout imports it statically while music is off by default. The quiz page's HTML is unchanged at about 44 KB.
+- **Tests.** axe-core 4.10.3 is a devDependency and is injected from `node_modules`, so the accessibility tests run offline. axe also runs at LEVEL CLEAR.
