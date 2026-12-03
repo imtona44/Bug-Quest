@@ -787,6 +787,22 @@ test('every page names its song', async ({ page }) => {
   await expect(page.locator('body[data-music]')).toHaveCount(0);
 });
 
+test('a page restored from the back/forward cache re-reads the music and sound choices', async ({ page }) => {
+  await page.goto('/');
+  const music = page.locator('.music-toggle');
+  const sound = page.locator('.sound-toggle');
+  const restore = () => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  await page.evaluate(() => localStorage.setItem('bq-music', 'on'));
+  await restore();
+  await expect(music).toHaveAttribute('aria-pressed', 'true');
+  await page.evaluate(() => localStorage.setItem('bq-music', 'off'));
+  await restore();
+  await expect(music).toHaveAttribute('aria-pressed', 'false');
+  await page.evaluate(() => localStorage.setItem('bq-sound', 'off'));
+  await restore();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('a world opened by its link names its song before the music starts', async ({ page }) => {
   await page.addInitScript(() => {
     document.addEventListener('readystatechange', () => {

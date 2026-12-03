@@ -396,6 +396,11 @@ export const musicRunning = (): boolean => ctx?.state === 'running';
 /** Pause while the tab is hidden; carry on when it's back. */
 export function setMusicPaused(paused: boolean): void {
   if (!ctx) return;
+  // Another page may have turned music off while this one sat in the back/forward cache.
+  if (!paused && !isMusicOn()) {
+    stopMusic();
+    return;
+  }
   if (!paused && timer === undefined) return;
   void (paused ? ctx.suspend() : ctx.resume()).catch(() => {});
 }

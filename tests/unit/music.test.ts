@@ -275,6 +275,22 @@ describe('scheduler', () => {
     setMusicPaused(false);
     expect(FakeCtx.resumes).toBe(before + 1);
   });
+
+  it('never wakes music that another page turned off (a bfcache restore)', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { setMusicOn, startMusic, setMusicPaused } = await load();
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    localStorage.setItem('bq-music', 'off'); // written by a later page while this one sat in the cache
+    setMusicPaused(true);
+    const resumes = FakeCtx.resumes;
+    setMusicPaused(false);
+    expect(FakeCtx.resumes).toBe(resumes);
+    const starts = FakeCtx.starts;
+    vi.advanceTimersByTime(500);
+    expect(FakeCtx.starts).toBe(starts);
+  });
 });
 
 describe('songs in the engine', () => {

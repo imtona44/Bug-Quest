@@ -171,6 +171,14 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
           if (!isMusicOn()) stopMusic();
         }
       });
+      // A page restored from the back/forward cache missed every storage event: re-read both choices.
+      window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        syncSound();
+        syncMusic();
+        if (isMusicOn()) startMusic();
+        else stopMusic();
+      });
       // One listener for every click blip. It runs after the button's own listener, so turning sound on gives a blip.
       const CLICKY = '.btn, .theme-toggle, .sound-toggle, .music-toggle, .task > summary, .flow-controls button, .link-button';
       document.addEventListener('click', (e) => {
