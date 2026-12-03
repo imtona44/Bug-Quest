@@ -177,6 +177,10 @@ BQ_SITE=https://imtona44.github.io BQ_BASE=/Bug-Quest npm run build
 Without them the site is served from `/`, which is what `npm run dev`, `npm run preview` and the e2e tests use. All
 internal links and assets go through `url()` from `src/lib/site.ts`, so they follow `base`.
 
+Every page also carries Open Graph / Twitter link-preview tags. The preview picture is `public/og.png` (1200×630); with
+`BQ_SITE` set, the tags and `sitemap.xml` use absolute URLs, and `robots.txt` names the sitemap. For the GitHub repo
+card, upload `docs/readme/social-preview.png` (1280×640) under Settings, Social preview.
+
 To check a build for references that skip the base, run `node scripts/check-base-paths.mjs <built dir> /Bug-Quest`.
 In Git Bash on Windows, prefix both commands with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/Bug-Quest` into a file path:
 

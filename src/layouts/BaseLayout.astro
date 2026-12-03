@@ -7,7 +7,7 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import pixelFont from '@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2?url';
 import sansFont from '@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2?url';
-import { BOOK, SITE_NAME, url } from '../lib/site';
+import { BOOK, IMAGE_ALT, SITE_NAME, url } from '../lib/site';
 import Hud from '../components/Hud.tsx';
 import Items from '../components/Items.astro';
 import Sky from '../components/Sky.astro';
@@ -24,6 +24,9 @@ interface Props {
 }
 const { title, description, bug = false, song } = Astro.props;
 const fullTitle = title === SITE_NAME ? title : `${title} · ${SITE_NAME}`;
+// Absolute URLs only exist when the build knows its public address (BQ_SITE); otherwise leave those tags out.
+const pageUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const imageUrl = Astro.site ? new URL(url('/og.png'), Astro.site).href : undefined;
 const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
 ---
 <!doctype html>
@@ -33,9 +36,27 @@ const levels = (await getLevels()).map(({ id, total }) => ({ id, total }));
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    {pageUrl && <link rel="canonical" href={pageUrl} />}
+    {pageUrl && <meta property="og:url" content={pageUrl} />}
+    {
+      imageUrl && (
+        <>
+          <meta property="og:image" content={imageUrl} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta property="og:image:alt" content={IMAGE_ALT} />
+          <meta name="twitter:image" content={imageUrl} />
+          <meta name="twitter:image:alt" content={IMAGE_ALT} />
+        </>
+      )
+    }
     <link rel="preload" href={pixelFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
