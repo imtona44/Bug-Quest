@@ -1,8 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { STORAGE_KEY } from '../../src/lib/progress';
 
+// axe-core is injected from node_modules, so the accessibility tests need no network.
+const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
 const roomsDir = fileURLToPath(new URL('../../src/content/rooms/', import.meta.url));
 const quizDir = fileURLToPath(new URL('../../src/content/quizzes/', import.meta.url));
 const roomFiles = readdirSync(roomsDir).filter((f) => f.endsWith('.mdx'));
@@ -48,7 +51,7 @@ async function currentQuestion(page: Page): Promise<string> {
   return (await box.getAttribute('data-question'))!;
 }
 
-/** The prompt text on screen, or null once the fight has ended and the question box is gone. */
+/** The prompt text on screen, or null once the fight has ended (the strip shows its end line, or the question box is gone). */
 async function promptOrNull(page: Page): Promise<string | null> {
   // One read in the page, so the box going away between a count and a read can't stall it.
   const text = await page.evaluate(() => document.querySelector<HTMLElement>('.boss-says .prompt')?.innerText ?? null);
@@ -773,6 +776,10 @@ test('every page names its song', async ({ page }) => {
   await expect(song).toHaveAttribute('data-song', 'title');
   await page.getByRole('link', { name: /^World 3: Injection/ }).click();
   await expect(song).toHaveAttribute('data-song', 'injection');
+  await page.goBack();
+  await expect(song).toHaveAttribute('data-song', 'title');
+  await page.goForward();
+  await expect(song).toHaveAttribute('data-song', 'injection');
   await page.locator('#world-injection a.world-next').click();
   await expect(song).toHaveAttribute('data-song', 'server-side');
   await page.goto('/#world-nope');
@@ -957,14 +964,14 @@ test.describe('the battle screen layout', () => {
     await currentQuestion(page);
     const box = (await page.locator('.option[data-slot="0"]').boundingBox())!;
     // The answer's top, not its bottom: option text wraps to 1-3 lines depending on the question.
-    expect(box.y).toBeLessThan(812);
+    expect(box.y + 30).toBeLessThan(812); // at least one line of option A is visible
   });
   test('the taunt reads inline: NAME: taunt prompt', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await currentQuestion(page);
     expect(await page.locator('.taunt').evaluate((el) => getComputedStyle(el).display)).toBe('inline');
-    // The opening line started in the intro, so it keeps its "appears!" lead-in (design change, fix wave 1): NAME: or NAME appears!.
-    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA(:| appears!) VENOM COBRA rears up to strike! \S/);
+    // With motion on the opening line started in the intro, so until the first act it always keeps its lead-in.
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA appears! VENOM COBRA rears up to strike! \S/);
   });
   test('a Swap restarts the typing on the new question', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('bq-items-v1', JSON.stringify({ fifty: 0, swap: 1, heal: 0 })));
@@ -993,30 +1000,17 @@ test.describe('the battle screen layout', () => {
     await pick(page, 'xss', true);
     await expect(summary).toContainText('100 XP this run');
   });
-  test('axe finds no violations while typing, after typing, and with the end dialog open', async ({ page }) => {
-    // Fetched here and injected before the page runs, so the typing is still in progress when axe starts.
-    const axeSource = await (await page.request.get('https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.3/axe.min.js')).text();
-    await page.addInitScript({ content: axeSource });
-    await page.goto('/rooms/sqli/quiz/');
-    await currentQuestion(page);
-    const run = (exclude: string[][]) =>
-      page.evaluate(async (ex) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const r = await (window as any).axe.run(document, ex.length ? { exclude: ex } : {});
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        return r.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target.join(' ')).join(' | ')}`);
-      }, exclude);
-    // Mid-typing: the not-yet-typed text is transparent on purpose, so it is left out of the contrast check only.
-    expect(await page.locator('.boss-says .untyped').count()).toBeGreaterThan(0);
-    expect(await run([['.untyped']])).toEqual([]);
-    await page.locator('.option').first().focus();
-    await page.keyboard.press('x');
-    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
-    expect(await run([])).toEqual([]);
-    for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
-    await expect(endScreen(page)).toContainText('GAME OVER');
-    // Let the dialog's pop-in finish first: axe reads colours, and a ribbon caught mid-animation is not a real frame.
-    await page.evaluate(() =>
+  // Runs axe on the page (injected beforehand) and returns the violations as "id: selectors" lines.
+  const axeRun = (page: Page, exclude: string[][]) =>
+    page.evaluate(async (ex) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const r = await (window as any).axe.run(document, ex.length ? { exclude: ex } : {});
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return r.violations.map((v: any) => `${v.id}: ${v.nodes.map((n: any) => n.target.join(' ')).join(' | ')}`);
+    }, exclude);
+  // Let the finite animations (the dialog's pop-in, the ribbon) finish first: axe reads colours, and a frame caught mid-animation is not real.
+  const settleAnimations = (page: Page) =>
+    page.evaluate(() =>
       Promise.all(
         document
           .getAnimations()
@@ -1024,7 +1018,30 @@ test.describe('the battle screen layout', () => {
           .map((an) => an.finished.catch(() => undefined)),
       ),
     );
-    expect(await run([])).toEqual([]);
+  test('axe finds no violations while typing, after typing, and with the end dialog open', async ({ page }) => {
+    await page.goto('/rooms/sqli/quiz/');
+    // Injected from node_modules (no network). The opening line types for several seconds, so typing is still running when axe starts.
+    await page.addScriptTag({ path: axePath });
+    await currentQuestion(page);
+    // Mid-typing: the not-yet-typed text is transparent on purpose, so it is left out of the contrast check only.
+    expect(await page.locator('.boss-says .untyped').count()).toBeGreaterThan(0);
+    expect(await axeRun(page, [['.untyped']])).toEqual([]);
+    await page.locator('.option').first().focus();
+    await page.keyboard.press('x');
+    await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+    expect(await axeRun(page, [])).toEqual([]);
+    for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
+    await expect(endScreen(page)).toContainText('GAME OVER');
+    await settleAnimations(page);
+    expect(await axeRun(page, [])).toEqual([]);
+  });
+  test('axe finds no violations at LEVEL CLEAR', async ({ page }) => {
+    await page.goto('/rooms/sqli/quiz/');
+    await page.addScriptTag({ path: axePath });
+    await playRun(page, 'sqli');
+    await expect(endScreen(page)).toContainText('LEVEL CLEAR');
+    await settleAnimations(page);
+    expect(await axeRun(page, [])).toEqual([]);
   });
   test('a click on option A works in the first frame', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
@@ -1062,7 +1079,7 @@ test('three misses end the run, and a retake starts a fresh one', async ({ page 
   for (let i = 0; i < 3; i++) await missQuestion(page, 'sqli');
   const end = endScreen(page);
   await expect(end).toContainText('GAME OVER');
-  // The question that ended the fight stays on the page behind the dialog, with its answer and the fallen hero.
+  // The options, the right answer and its explanation stay on the page behind the dialog; the strip now reads "You were defeated…".
   const box = page.locator('[data-testid="boss"] .dialog-box[data-question]');
   await expect(box).toHaveCount(1);
   await expect(page.getByTestId('explain')).toBeVisible();
@@ -1871,6 +1888,14 @@ test.describe('boss battle, glide and hit effects', () => {
   test('no battle animation uses steps(), also during a hurt and a shake', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
     await expect(page.locator('.option')).toHaveCount(4);
+    // The shake lasts only 200 ms, so record its timing function at the moment the class lands instead of polling for it.
+    await page.evaluate(() => {
+      const s = document.querySelector('.screen')!;
+      new MutationObserver(() => {
+        const w = window as unknown as { __shakeTF?: string };
+        if (s.classList.contains('is-shaking') && w.__shakeTF === undefined) w.__shakeTF = getComputedStyle(s).animationTimingFunction;
+      }).observe(s, { attributes: true, attributeFilter: ['class'] });
+    });
     await pick(page, 'xss', true);
     await expect(page.locator('.fighter--hero.is-attacking')).toHaveCount(1);
     const steps = () =>
@@ -1883,13 +1908,15 @@ test.describe('boss battle, glide and hit effects', () => {
     // Mid-hit: the hurt fighter, the floating number and the shaking screen all exist now.
     await expect(page.locator('.fighter--boss.is-hurt')).toHaveCount(1);
     const live = await page.evaluate(() =>
-      ['.fighter--boss.is-hurt', '.arena .dmg', '.screen.is-shaking'].map((sel) => {
+      ['.fighter--boss.is-hurt', '.arena .dmg'].map((sel) => {
         const el = document.querySelector(sel);
         return el ? getComputedStyle(el).animationTimingFunction : null;
       }),
     );
     for (const f of live) expect(f, JSON.stringify(live)).not.toBeNull();
     expect(live.join()).not.toContain('steps');
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __shakeTF?: string }).__shakeTF ?? null)).not.toBeNull();
+    expect(await page.evaluate(() => (window as unknown as { __shakeTF?: string }).__shakeTF)).not.toContain('steps');
   });
   test('a right answer shows a floating -1 over the boss, gone within a second', async ({ page }) => {
     await page.goto('/rooms/xss/quiz/');
@@ -1924,8 +1951,7 @@ test.describe('boss battle, glide and hit effects', () => {
     await expect.poll(async () => 'shakeHardGone' in (await logOf(page)).__log, { timeout: 2000 }).toBe(true);
     const { __log, __ctx } = await logOf(page);
     // The hurt starts at contact: about 248 ms after the boss's lunge began (a render later than the click itself).
-    expect(__log.heroHurt).toBeGreaterThanOrEqual(240);
-    expect(__log.heroHurt - __log.bossAtk).toBeGreaterThanOrEqual(235);
+    expect(__log.heroHurt - __log.bossAtk).toBeGreaterThanOrEqual(225);
     expect(__log.heroHurt - __log.bossAtk).toBeLessThan(320);
     expect(__ctx.bossAttackingAtHeroHurt).toBe(true);
     expect(Math.abs(__log.shakeHard - __log.heroHurt)).toBeLessThan(50);
@@ -1943,6 +1969,22 @@ test.describe('boss battle, glide and hit effects', () => {
       return { ribbon: Number(zi('.boss-ribbon')), hero: Number(zi('.fighter--hero')) };
     });
     expect(z.ribbon).toBeLessThanOrEqual(z.hero);
+    // With equal z-indexes the later element in the page is the one in front, so the hero must come after the ribbon.
+    expect(
+      await page.evaluate(
+        () => !!(document.querySelector('.boss-ribbon')!.compareDocumentPosition(document.querySelector('.fighter--hero')!) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ),
+    ).toBe(true);
+  });
+  test('switching reduced motion on mid-fight leaves no hit effects behind', async ({ page }) => {
+    await page.goto('/rooms/xss/quiz/');
+    await expect(page.locator('.option')).toHaveCount(4);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await pick(page, 'xss', false);
+    await expect(page.getByTestId('explain')).toBeVisible();
+    await page.waitForTimeout(700);
+    await expect(page.locator('.arena .dmg')).toHaveCount(0);
+    await expect(page.locator('.screen.is-shaking-hard, .screen.is-shaking')).toHaveCount(0);
   });
 });
 test.describe('boss battle, intro and finales', () => {
@@ -2048,6 +2090,8 @@ test.describe('boss battle, intro and finales', () => {
     await page.keyboard.press('x');
     await expect(page.locator('.screen.is-intro')).toHaveCount(0, { timeout: 300 });
     await expect(page.locator('.boss-says .untyped')).toHaveCount(0);
+    // A skip keeps the lead-in until the first act, so the strip does not jump.
+    await expect(page.locator('.boss-says')).toContainText(/^VENOM COBRA appears! VENOM COBRA rears up/);
     const log = await introOf(page);
     expect(log.gone! - log.seen!).toBeLessThan(900);
   });

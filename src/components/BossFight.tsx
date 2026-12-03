@@ -188,9 +188,9 @@ export default function BossFight({
     setB(s);
   };
   const patch = (p: Partial<Fx>) => setFx((f) => ({ ...f, ...p }));
-  // Never called under reduced motion: pick() returns before any of this.
+  // Read live too: after a mid-fight switch to reduced motion the CSS backstop hides these, animationend never fires, and they would stick.
   const hit = (at: Dmg['at'], hard: boolean) => {
-    if (reduce.current) return;
+    if (reduce.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setShake(hard ? 'is-shaking-hard' : 'is-shaking');
     setDmgs((d) => [...d, { id: ++dmgId.current, at }]);
   };

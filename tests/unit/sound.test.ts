@@ -124,6 +124,22 @@ describe('sound', () => {
     expect(FakeCtx.oscs - before).toBe(1);
   });
 
+  it('a blip is silent while the tab is hidden', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const { play } = await load();
+    play('click');
+    const before = FakeCtx.oscs;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    try {
+      play('blip');
+      expect(FakeCtx.oscs).toBe(before);
+    } finally {
+      delete (document as unknown as { hidden?: boolean }).hidden;
+    }
+    play('blip');
+    expect(FakeCtx.oscs - before).toBe(1);
+  });
+
   it('a blip schedules nothing and does not resume while the context is suspended', async () => {
     let resumed = 0;
     class Suspended extends FakeCtx {

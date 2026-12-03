@@ -112,7 +112,8 @@ function noise(a: Audio, start: number, dur: number): void {
 export function play(name: SoundName): void {
   if (isMuted()) return;
   // The typewriter's blip must never create or wake the audio context: only a player's action may (browsers block it until then, and a queued pile of blips would all start at once).
-  if (name === 'blip' && (!audio || audio.ctx.state !== 'running')) return;
+  // Nor may it sound from a hidden tab, where the typing chain keeps ticking under background-timer throttling.
+  if (name === 'blip' && ((typeof document !== 'undefined' && document.hidden) || !audio || audio.ctx.state !== 'running')) return;
   try {
     const a = getAudio();
     if (!a) return;

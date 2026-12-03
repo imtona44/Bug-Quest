@@ -81,6 +81,10 @@ const TEST_SONG: Song = {
   loop: [{ lead: 'E4 ' + Array(15).fill('-').join(' '), bass: 'E2 ' + Array(15).fill('-').join(' '), drums: 'k ' + Array(15).fill('.').join(' ') }],
 };
 
+// The module the current test loaded, so afterEach can stop its engine even when the test failed halfway.
+let loaded: Awaited<ReturnType<typeof loadModule>> | null = null;
+const loadModule = () => import('../../src/lib/music');
+
 // Fresh module state for every test.
 async function load(withTestSong = false, testSong: Song = TEST_SONG) {
   vi.resetModules();
@@ -90,7 +94,8 @@ async function load(withTestSong = false, testSong: Song = TEST_SONG) {
       return { ...m, songFor: (id: string | undefined) => (id === 'basics' ? testSong : m.songFor(id)) };
     });
   }
-  return import('../../src/lib/music');
+  loaded = await loadModule();
+  return loaded;
 }
 
 beforeEach(() => {
@@ -98,6 +103,13 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // A failed test would otherwise hand its live interval and pagehide listener to the next one.
+  try {
+    loaded?.stopMusic();
+  } catch {
+    // Nothing was running.
+  }
+  loaded = null;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -351,6 +363,20 @@ describe('songs in the engine', () => {
     expect(FakeCtx.targets).toBeGreaterThan(0); // the old bus fades
     expect(FakeCtx.stops).toBeGreaterThan(stopsBefore); // and its live notes are stopped
     expect(FakeCtx.freqs[0]).toBe(noteHz('E4'));
+    stopMusic();
+  });
+
+  it('starts the new song from its intro when data-song changes', async () => {
+    vi.stubGlobal('AudioContext', FakeCtx);
+    const intro = { lead: 'G4 ' + Array(15).fill('-').join(' '), bass: 'G2 ' + Array(15).fill('-').join(' '), drums: 'k ' + Array(15).fill('.').join(' ') };
+    const { setMusicOn, startMusic, stopMusic } = await load(true, { ...TEST_SONG, intro: [intro] });
+    setMusicOn(true);
+    startMusic();
+    vi.advanceTimersByTime(200);
+    FakeCtx.freqs = [];
+    document.body.dataset.song = 'basics';
+    vi.advanceTimersByTime(120);
+    expect(FakeCtx.freqs[0]).toBe(noteHz('G4')); // the intro's first note, not the loop's E4
     stopMusic();
   });
 
