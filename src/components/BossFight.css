@@ -296,7 +296,8 @@
 }
 .boss-says b { color: var(--card-link); font-family: var(--font-pixel); font-weight: 400; font-size: 0.7rem; }
 .taunt { color: var(--card-muted); }
-.untyped { color: transparent; }
+/* Not yet typed: it still takes its space and stays in the text, but opacity 0 keeps the browser from counting its line-wrap jumps as layout shifts. */
+.untyped { color: transparent; opacity: 0; }
 .options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
 .option {
   display: flex;

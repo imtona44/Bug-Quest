@@ -958,6 +958,21 @@ test.describe('the battle screen layout', () => {
       expect(heights[heights.length - 1]).toBeLessThanOrEqual(reserved + 4);
     });
   }
+  test('the page does not shift while the opening line types (CLS stays under 0.02)', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 823 });
+    await page.addInitScript(() => {
+      const w = window as unknown as { __cls: number };
+      w.__cls = 0;
+      new PerformanceObserver((list) => {
+        // @ts-expect-error LayoutShift is not in the DOM typings
+        for (const e of list.getEntries()) if (!e.hadRecentInput) w.__cls += e.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('/rooms/xss/quiz/');
+    await currentQuestion(page);
+    await page.waitForTimeout(3500); // the opening line wraps onto new lines while it types
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.02);
+  });
   test('on a phone the first answer is above the fold on load', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/rooms/xss/quiz/');
